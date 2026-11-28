@@ -59,12 +59,10 @@ def test_overview(d):
     assert "/reviews/split" in text and 'value="dedupe"' in text
 
 
-def test_home_counts_the_same_questions(d):
+def test_home_counts_the_same_questions(d, cta):
     text = page(d, "/")
-    tile = lambda label: text[text.index(label) - 300:text.index(label)]
-    assert '<span class="chip-count">2' in tile("Credits to split")
-    assert '/reviews/split"' in tile("Credits to split")
-    assert '<span class="chip-count">1' in tile("Artists to unify")
+    assert cta(text, "split") == (2, "/reviews/split") and "<b>2</b> credits to split" in text
+    assert cta(text, "dedupe") == (1, "/reviews/dedupe") and "<b>1</b> artist to unify" in text
     assert "Import the Inbox" in text and "Split the credits" not in text        # four passes only
     badge = '<span class="count" title="Questions awaiting an answer">11</span>'   # 8 tracks without lyrics
     assert badge in page(d, "/library")
@@ -236,7 +234,9 @@ def test_counts_while_the_first_build_runs(d, monkeypatch):
         for kind in ("lyrics", "mixed"):
             client.post(f"/reviews/{kind}/switch", data={"csrf": token, "on": "0"})
         home = client.get("/", headers=EN).get_data(as_text=True)
-        assert 'class="chip chip-building"' in home and "chip-todo" not in home
+        artists = home[home.index('data-card="artists"'):]
+        assert 'data-check="split"' not in artists and 'data-check="dedupe"' not in artists
+        assert '<span class="score" title="0 of 2 checks with nothing left"' in artists
     finally:
         release.set()
 
@@ -274,7 +274,7 @@ def test_questions_put_off_counted_round_by_round(tmp_path, monkeypatch):
         [0, 1, 2, 0, 1, 0]
 
 
-def test_a_review_switched_off_leaves_every_count(d):
+def test_a_review_switched_off_leaves_every_count(d, cta):
     badge = '<span class="count" title="Questions awaiting an answer">{n}</span>'
     text = page(d, "/reviews")
     assert badge.format(n=11) in text and 'aria-checked="true"' in text
@@ -287,11 +287,18 @@ def test_a_review_switched_off_leaves_every_count(d):
     assert '<span class="tile-value">2</span> <span>credits to settle</span>' in text      # still shown
     assert 'action="/reviews/split/switch"' in text and 'name="on" value="1"' in text
     home = page(d, "/")
-    off = 'title="review switched off"><span class="chip-mark" aria-hidden="true">–</span>Credits to split'
-    assert off in home
-    d.client.post("/reviews/split/switch", data={"csrf": d.token, "on": "1"})
+    artists = home[home.index('data-card="artists"'):]
+    assert cta(artists, "split") is None and cta(artists, "dedupe") == (1, "/reviews/dedupe")
+    assert '<span class="score" title="0 of 1 check with nothing left · 1 review switched off"' in artists
+    assert ">0/1</span>" in artists
+    d.client.post("/reviews/dedupe/switch", data={"csrf": d.token, "on": "0"})
+    artists = page(d, "/")[page(d, "/").index('data-card="artists"'):]
+    assert '<span class="score off" title="Reviews switched off"' in artists and ">–</span>" in artists
+    assert 'class="cta-btn"' not in artists.split("</article>")[0]
+    for kind in ("split", "dedupe"):
+        d.client.post(f"/reviews/{kind}/switch", data={"csrf": d.token, "on": "1"})
     assert badge.format(n=11) in page(d, "/reviews")
-    assert "chip-off" not in page(d, "/")
+    assert cta(page(d, "/"), "split") == (2, "/reviews/split")
     assert d.client.post("/reviews/nothing/switch", data={"csrf": d.token, "on": "0"}).status_code == 404
 
 

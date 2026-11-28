@@ -58,7 +58,7 @@ def failed_import(ctx, name, reason, folder=True):
 def test_the_tile_opens_the_page(client, ctx):
     failed_import(ctx, "Broken", "unsupported audio format: .wav")
     tiles = client.get("/tiles", headers=EN).get_data(as_text=True)
-    assert 'href="/inbox/failed"' in tiles and "Failed imports" in tiles
+    assert 'href="/inbox/failed"' in tiles and "<b>1</b> failed import in the Inbox" in tiles
 
 
 def test_each_item_with_its_reason_and_run(client, ctx):
@@ -74,7 +74,7 @@ def test_each_item_with_its_reason_and_run(client, ctx):
     assert "file · no title" in page and "Copied by hand</span>" in page
     assert page.count("Retry</button>") == 4
     home = client.get("/tiles", headers=EN).get_data(as_text=True)
-    assert '<span class="chip-count">4</span>' in home
+    assert "<b>4</b> failed imports in the Inbox" in home
 
 
 def test_retry_puts_it_back_in_the_inbox(ctx, post):

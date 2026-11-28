@@ -1,48 +1,170 @@
-{% set entries = [
-    dict(key='split', value=todo.split, label=t.tile_split, href=url_for('review_split')),
-    dict(key='dedupe', value=todo.dedupe, label=t.tile_dedupe, href=url_for('review_dedupe')),
-    dict(key='genres', value=todo.genres if genre_list else None, label=t.tile_genres, href=url_for('review_genres'),
-         note=None if genre_list else t.tile_no_genre_list),
-    dict(value=todo.failed, label=t.tile_failed, href=url_for('failed_imports')),
-    dict(value=todo.repeats, label=t.tile_repeats, href=url_for('repeated_values')),
-    dict(key='mixed', value=todo.mixed, label=t.tile_mixed, href=url_for('album_page', folder=first_mixed, list='mixed', at=0)
-         if first_mixed else url_for('mixed_albums')),
-    dict(key='dates', value=todo.dates, label=t.tile_dates, href=url_for('album_page', folder=first_dated, list='dates', at=0)
-         if first_dated else url_for('dated_albums')),
-    dict(key='lyrics', value=todo.lyrics, label=t.tile_lyrics, href=url_for('album_page', folder=first_bare, list='lyrics', at=0)
-         if first_bare else url_for('missed_lyrics')),
-] %}
-{% if todo.deezer_arl %}{% set entries = entries + [dict(value=todo.deezer_arl, label=t.tile_deezer_arl_missing if deezer_arl_missing else t.tile_deezer_arl,
-                                                         href=url_for('deezer_settings_page'))] %}{% endif %}
-{% if physical_kept %}{% set entries = entries + [dict(key='physical', value=todo.physical, label=t.tile_physical,
-                                                     href=url_for('review_physical'))] %}{% endif %}
-{% if ctx.lyrion %}{% set entries = entries + [dict(value=todo.orphans, label=t.tile_orphans, href=url_for('lyrion_page'))] %}{% endif %}
-{% set ns = namespace(todo=[], ok=[], aside=[], off=[]) %}
-{% for e in entries %}
-    {% if e.key in switched_off %}{% set ns.off = ns.off + [e] %}
-    {% elif e.value is none %}{% set ns.aside = ns.aside + [e] %}
-    {% elif e.value %}{% set ns.todo = ns.todo + [e] %}
-    {% else %}{% set ns.ok = ns.ok + [e] %}{% endif %}
-{% endfor %}
+{% import "_macros.html" as m %}
+{% macro counted(key, n) -%}
+{{ t[key ~ ('_one' if n == 1 else '_many')].format(n='<b>' ~ num(n) ~ '</b>') | safe }}
+{%- endmacro %}
 
-{% set building = ns.aside | rejectattr('note') | list %}
-{% if ns.todo or building %}
-<div class="chips">
-{% for e in ns.todo | sort(attribute='value', reverse=True) %}<a class="chip chip-todo" href="{{ e.href }}"><span class="chip-count">{{ e.value }}</span>{{ e.label }}</a>
-{% endfor %}
-{% for e in building %}<a class="chip chip-building" href="{{ e.href }}"><span class="spinner" aria-hidden="true"></span><span class="visually-hidden">{{ t.tile_building }}</span>{{ e.label }}</a>
+{% macro cta(check, href, label, n=none, runs=none, ticks=none, tag='a') -%}
+<li><{{ tag }} class="cta-btn" data-check="{{ check }}"
+    {%- if tag == 'a' %} href="{{ href }}"{% else %} type="button"{% endif %}
+    {%- if runs %} data-runs-pass="{{ runs }}"{% endif %}{% if ticks %} data-ticks-only="{{ ticks }}"{% endif %}>
+<span class="what">{% if n is not none %}<b>{{ num(n) }}</b> {{ t[label ~ ('_one' if n == 1 else '_many')] }}{% else %}{{ t[label] }}{% endif %}</span>
+<span class="go" aria-hidden="true">›</span></{{ tag }}></li>
+{%- endmacro %}
+
+{% macro cols(label, values, names, axis, spread=false) -%}
+{% set top = values | max %}
+{% set parts = [] %}{% for name in names %}{% set _ = parts.append(name ~ ' ' ~ num(values[loop.index0])) %}{% endfor %}
+<div class="mini-chart" role="img" aria-label="{{ t.lib_value.format(label=label, n=parts | join(', ')) }}">
+    <svg class="mini-cols" viewBox="0 0 {{ 10 * values | length }} 100" preserveAspectRatio="none" aria-hidden="true">
+    {%- for n in values %}{% set h = [100 * n / top, 2] | max if n else 0 %}
+        <rect x="{{ 10 * loop.index0 + 1.5 }}" y="{{ (100 - h) | round(2) }}" width="7" height="{{ (h + 4) | round(2) }}" rx="0.9" ry="3"><title>{{ t.lib_value.format(label=names[loop.index0], n=num(n)) }}</title></rect>
+    {%- endfor %}
+    </svg>
+    <div class="mini-axis{% if spread %} spread{% endif %}">{% for a in axis %}<span>{{ a }}</span>{% endfor %}</div>
+</div>
+{%- endmacro %}
+
+{% macro hbars(label, ranked) -%}
+{% set top = ranked[0][1] if ranked else 0 %}
+<div class="hbars" title="{{ label }}">
+{% for name, n in ranked %}
+    <div class="hbar"><span class="n">{{ name }}</span><span class="v">{{ num(n) }}</span>
+        <svg class="t" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ (100 * n / top) | round(2) }}" height="10"/></svg></div>
 {% endfor %}
 </div>
+{%- endmacro %}
+
+{% macro score(checks) -%}
+{% set carried = checks | rejectattr('off') | rejectattr('unset') | list %}
+{% set off = checks | selectattr('off') | list %}
+{% if not carried %}
+<span class="score off" title="{{ t.lib_off }}" aria-label="{{ t.lib_off }}">–</span>
+{% else %}
+{% set ok = carried | selectattr('n', 'equalto', 0) | list | length %}
+{% set full = ok == carried | length %}
+{% set spelled = t['lib_score_' ~ ('one' if carried | length == 1 else 'many')].format(ok=ok, n=carried | length)
+                 ~ (t['lib_score_off_' ~ ('one' if off | length == 1 else 'many')].format(n=off | length) if off else '') %}
+<span class="score{% if full %} full{% endif %}" title="{{ spelled }}" aria-label="{{ spelled }}">{% if full %}✓ {% endif %}{{ ok }}/{{ carried | length }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro ctas(checks) -%}
+{% set left = checks | rejectattr('off') | selectattr('n') | list %}
+{% if left %}
+<ul class="ctas">
+{% for c in left %}{% if c.unset %}{{ cta(c.check, c.href, c.label) }}{% else %}{{ cta(c.check, c.href, c.label, c.n, c.runs, c.ticks) }}{% endif %}
+{% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{% set pass_dialogs = ctx.requests is not none %}
+{% set has_stats = scanned and stats is not none %}
+{% set c = namespace(albums=[], tracks=[], genres=[], artists=[]) %}
+{% if has_stats %}
+{% set c.albums = [
+    dict(check='cover', n=stats.without_cover, href=url_for('library_page', only='cover'), label='cta_cover'),
+    dict(check='mixed', n=todo.mixed, off='mixed' in switched_off, label='cta_mixed',
+         href=url_for('album_page', folder=first_mixed, list='mixed', at=0) if first_mixed else url_for('mixed_albums')),
+    dict(check='dates', n=todo.dates, off='dates' in switched_off, label='cta_dates',
+         href=url_for('album_page', folder=first_dated, list='dates', at=0) if first_dated else url_for('dated_albums')),
+] + ([dict(check='physical', n=todo.physical, off='physical' in switched_off, label='cta_physical',
+           href=url_for('review_physical'))] if physical_kept else []) %}
+{% set c.tracks = [
+    dict(check='replaygain', n=stats.without_replaygain, label='cta_replaygain',
+         href=url_for('library_page', only='replaygain', view='tracks'),
+         runs='enrich' if pass_dialogs else none, ticks='replaygain' if pass_dialogs else none),
+    dict(check='lyrics', n=todo.lyrics, off='lyrics' in switched_off, label='cta_lyrics',
+         href=url_for('album_page', folder=first_bare, list='lyrics', at=0) if first_bare else url_for('missed_lyrics')),
+    dict(check='repeats', n=todo.repeats, label='cta_repeats', href=url_for('repeated_values')),
+] + ([dict(check='orphans', n=todo.orphans, label='cta_orphans', href=url_for('lyrion_page'))] if ctx.lyrion else []) %}
+{% set c.genres = [
+    dict(check='genres', n=todo.genres if genre_list else 1, unset=not genre_list, off='genres' in switched_off,
+         label='cta_genres' if genre_list else 'cta_no_genre_list', href=url_for('review_genres')),
+    dict(check='genre', n=stats.without_genre, label='cta_genre', href=url_for('library_page', only='genre', view='tracks')),
+] %}
+{% set c.artists = [
+    dict(check='split', n=todo.split, off='split' in switched_off, label='cta_split', href=url_for('review_split')),
+    dict(check='dedupe', n=todo.dedupe, off='dedupe' in switched_off, label='cta_dedupe', href=url_for('review_dedupe')),
+] %}
 {% endif %}
 
-{% set aside = ns.aside | selectattr('note') | list %}
-{% if ns.ok or aside or ns.off %}
-<div class="chips">
-{% for e in ns.ok %}<a class="chip chip-ok" href="{{ e.href }}"><span class="chip-mark" aria-hidden="true">✓</span>{{ e.label }}</a>
+<h2>{{ m.icon('tracks') }}{{ t.lib_title }}
+{%- if has_stats and building %} <span class="aside updating"><span class="spinner" aria-hidden="true"></span>{{ t.lib_updating.format(n=percent) }}</span>{% endif %}</h2>
+
+{% if scanned and stats is none %}
+<div class="lib-progress"><span class="spinner" aria-hidden="true"></span><span>{{ t.lib_building }}</span>
+    <progress class="building" max="100" value="{{ percent }}" aria-label="{{ t.lib_building }}">{{ percent }} %</progress>
+    <span class="num">{{ percent }} %</span></div>
+{% endif %}
+
+{% if todo.failed or todo.deezer_arl %}
+<ul class="ctas loose">
+{% if todo.failed %}{{ cta('failed', url_for('failed_imports'), 'cta_failed', todo.failed) }}{% endif %}
+{% if todo.deezer_arl %}{{ cta('deezer_arl', url_for('deezer_settings_page'),
+                              'cta_deezer_arl_missing' if deezer_arl_missing else 'cta_deezer_arl') }}{% endif %}
+</ul>
+{% endif %}
+
+{% if not scanned %}
+<p class="lib-never">{{ t.lib_never_scanned }}</p>
+{% if pass_dialogs %}
+<ul class="ctas loose">{{ cta('scan', none, 'cta_scan', runs='scan', tag='button') }}</ul>
+{% else %}
+<p class="muted">{{ t.lib_scan_cli | safe }}</p>
+{% endif %}
+{% elif stats is none %}
+<div class="stats" aria-busy="true">
+{% for name, rows in (('lib_albums', false), ('lib_tracks', false), ('lib_genres', true), ('lib_artists', true)) %}
+    <article class="stat building">
+        <span class="stat-name">{{ t[name] }}</span>
+        <span class="ghost big{% if rows %} narrow{% endif %}"></span>
+        {% if rows %}<span class="ghost rows"></span>{% else %}<span class="ghost line"></span><span class="ghost chart"></span>{% endif %}
+    </article>
 {% endfor %}
-{% for e in ns.off %}<a class="chip chip-off" href="{{ e.href }}" title="{{ t.tile_off }}"><span class="chip-mark" aria-hidden="true">–</span>{{ e.label }}<span class="visually-hidden"> ({{ t.tile_off }})</span></a>
-{% endfor %}
-{% for e in aside %}<a class="chip" href="{{ e.href }}"><span class="chip-mark" aria-hidden="true">–</span>{{ e.label }} <span class="muted">({{ e.note }})</span></a>
-{% endfor %}
+</div>
+{% else %}
+<div class="stats">
+    <article class="stat" data-card="albums">
+        <div class="stat-head"><span class="stat-name">{{ t.lib_albums }}</span>{{ score(c.albums) }}</div>
+        <a class="stat-big" href="{{ url_for('library_page') }}">{{ num(stats.albums) }}</a>
+        <p class="facts">{{ counted('lib_physical', stats.physical) }} · {{ counted('lib_compilations', stats.compilations) }}</p>
+        {% if stats.decades %}{% set names = [] %}
+        {% for year, _n in stats.decades %}{% set _ = names.append(t.lib_decade.format(year=year)) %}{% endfor %}
+        {{ cols(t.lib_by_decade, stats.decades | map(attribute=1) | list, names,
+                [stats.decades[0][0], stats.decades[-1][0]]) }}{% endif %}
+        {{ ctas(c.albums) }}
+    </article>
+    <article class="stat" data-card="tracks">
+        <div class="stat-head"><span class="stat-name">{{ t.lib_tracks }}</span>{{ score(c.tracks) }}</div>
+        <a class="stat-big" href="{{ url_for('library_page', view='tracks') }}">{{ num(stats.tracks) }}</a>
+        {% set hours = '<b>' ~ t.lib_hours.format(n=num((stats.seconds / 3600) | round | int)) ~ '</b>' %}
+        <p class="facts">{{ t.lib_listening.format(hours=hours) | safe }}
+        {%- if stats.average is not none %}{% set s = stats.average | round | int %}
+            · {{ t.lib_average.format(average='<b>' ~ t.lib_duration.format(m=s // 60, s='%02d' % (s % 60)) ~ '</b>') | safe }}{% endif %}</p>
+        {% if stats.durations | sum %}{{ cols(t.lib_by_duration, stats.durations | list, t.lib_durations, t.lib_duration_axis, true) }}{% endif %}
+        {{ ctas(c.tracks) }}
+    </article>
+    <article class="stat" data-card="genres">
+        <div class="stat-head"><span class="stat-name">{{ t.lib_genres }}</span>{{ score(c.genres) }}</div>
+        <a class="stat-big" href="{{ url_for('library_page') }}">{{ num(stats.genres) }}</a>
+        {% if stats.top_genres %}
+        <p class="facts">{{ t.lib_top_share.format(n=stats.top_genres | length, share='<b>' ~ t.lib_percent.format(n=stats.top_share) ~ '</b>') | safe }}</p>
+        {{ hbars(t.lib_by_genre, stats.top_genres) }}
+        {% endif %}
+        {{ ctas(c.genres) }}
+    </article>
+    <article class="stat" data-card="artists">
+        <div class="stat-head"><span class="stat-name">{{ t.lib_artists }}</span>{{ score(c.artists) }}</div>
+        <a class="stat-big" href="{{ url_for('library_page') }}">{{ num(stats.artists) }}</a>
+        <ul class="trio" title="{{ t.lib_both }}">
+        {%- for key, n in (('lib_album_artists', stats.album_artists), ('lib_track_artists', stats.track_artists),
+                           ('lib_composers', stats.composers)) %}
+            <li><b>{{ num(n) }}</b><span>{{ t[key ~ ('_one' if n == 1 else '_many')] }}</span></li>
+        {%- endfor %}
+        </ul>
+        {% if stats.top_artists %}{{ hbars(t.lib_by_artist, stats.top_artists) }}{% endif %}
+        {{ ctas(c.artists) }}
+    </article>
 </div>
 {% endif %}

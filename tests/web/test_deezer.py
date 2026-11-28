@@ -270,12 +270,12 @@ def test_an_arl_refused_is_not_kept(ctx, monkeypatch, value, error, status, mess
 
 
 @pytest.mark.usefixtures("configured")
-def test_a_refused_arl_shows_on_the_overview(ctx):
+def test_a_refused_arl_shows_on_the_overview(ctx, cta):
     client, page, _token = dashboard(ctx)
     assert "Deezer arl refused" not in page
     kept.mark_refused(ctx.state_dir, "dummy-arl-value")
     tiles = client.get("/tiles", headers=EN).get_data(as_text=True)
-    assert "Deezer arl refused" in tiles and 'href="/deezer/settings"' in tiles
+    assert "Deezer arl refused" in tiles and cta(tiles, "deezer_arl") == (None, "/deezer/settings")
     assert "Deezer refused this arl on" in client.get("/deezer/settings", headers=EN).get_data(as_text=True)
     kept.save_arl(ctx.state_dir, ARL)
     assert "Deezer arl refused" not in client.get("/tiles", headers=EN).get_data(as_text=True)
@@ -323,14 +323,14 @@ def test_the_environment_tells_the_deezer_state(ctx):
     assert "refused by Deezer" in page and "extension key made" in page
 
 
-def test_a_missing_arl_asks_for_one(ctx, monkeypatch):
+def test_a_missing_arl_asks_for_one(ctx, monkeypatch, cta):
     monkeypatch.setenv("DEEZER_PRE_KEY", "AAAAAAAAAAAAAAAA")
     monkeypatch.setenv("DEEZER_IV", "0001020304050607")
     monkeypatch.delenv("DEEZER_ARL", raising=False)
     client, page, _token = dashboard(ctx)
     assert "data-opens-dialog disabled" in page and "no arl" in page
     tiles = client.get("/tiles", headers=EN).get_data(as_text=True)
-    assert "Deezer arl to set" in tiles and 'href="/deezer/settings"' in tiles
+    assert "Deezer arl to set" in tiles and cta(tiles, "deezer_arl") == (None, "/deezer/settings")
 
 
 def test_the_environment_without_deezer(ctx):

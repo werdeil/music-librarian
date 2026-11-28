@@ -196,9 +196,11 @@ def test_pages_while_the_first_build_runs(dashboard, monkeypatch):
         assert "Being worked out" in page and '<progress class="building" max="100" value="' in page
         assert "Being worked out" in client.get("/library/lyrics", headers=EN).get_data(as_text=True)
         tiles = client.get("/", headers=EN).get_data(as_text=True)
-        assert 'class="chip chip-building"' in tiles and "being worked out" in tiles
+        assert '<div class="lib-progress">' in tiles and "Library being worked out" in tiles
         assert 'data-refresh="/tiles"' in tiles and "data-reload-when-built" not in tiles
-        assert 'class="chip chip-building"' in client.get("/tiles", headers=EN).get_data(as_text=True)
+        fragment = client.get("/tiles", headers=EN).get_data(as_text=True)
+        assert fragment.count('<article class="stat building">') == 4 and 'class="cta-btn"' not in fragment
+        assert 'class="score' not in fragment and 'class="stat-big"' not in fragment
         assert client.get("/built").get_json()["ready"] is False
     finally:
         release.set()
@@ -247,15 +249,15 @@ def test_page_reloads_once_a_stale_list_is_rebuilt(dashboard, lib, tmp_path, mak
     assert dashboard.client.get("/built").get_json() == {"ready": True, "percent": 100}
 
 
-def test_tiles_follow_the_cache(dashboard, lib, tmp_path, make_track, settled):
+def test_tiles_follow_the_cache(dashboard, lib, tmp_path, make_track, settled, cta):
     def lyrics_tile():
         tiles = settled(lambda: dashboard.client.get("/tiles", headers=EN)).get_data(as_text=True)
-        return re.search(r'(\d+)</span>Tracks without lyrics', tiles)[1]
-    assert lyrics_tile() == "4"
+        return cta(tiles, "lyrics")[0]
+    assert lyrics_tile() == 4
     make_track(lib / "Moby/Play/01 Honey.m4a", title="Honey", artist="Moby", albumartist="Moby",
                album="Play", track=1)
     scan.run(lib, tmp_path / "state", Log())
-    assert lyrics_tile() == "5"
+    assert lyrics_tile() == 5
 
 
 def test_no_reload_on_a_page_without_the_lists(dashboard, monkeypatch):
@@ -325,3 +327,70 @@ def test_warmer_reads_the_albums_asked_for_last_once(tmp_path, monkeypatch):
         if thread.name == "web-warm":
             thread.join(5)
     assert read == ["a", "c", "d", "e"]
+
+
+def track(folder, name, duration=None, flags=("cover", "replaygain"), **values):
+    return query.Track(folder, name, {k: list(v) for k, v in values.items()}, {}, frozenset(flags), duration)
+
+
+def album(folder, year="", **kw):
+    return library.Album(folder, "", "", 1, year=year, **kw)
+
+
+def test_stats_of_an_empty_catalog():
+    stats = library.stats_of(library.Catalog([], []))
+    assert stats == library.LibraryStats(
+        albums=0, physical=0, compilations=0, decades=(), without_cover=0, tracks=0, seconds=0.0,
+        average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(), top_share=0,
+        without_genre=0, artists=0, album_artists=0, track_artists=0, composers=0, top_artists=())
+
+
+def test_stats_of_albums():
+    albums = [album("a", "1975", physical=True), album("b", "1999-03-01", compilation=True),
+              album("c", "1994"), album("d"), album("e", "0000"), album("f", "19xx")]
+    tracks = [track("a", "1"), track("a", "2", flags=()), track("b", "1"), track("c", "1", flags=("cover",))]
+    stats = library.stats_of(library.Catalog(albums, tracks))
+    assert (stats.albums, stats.physical, stats.compilations) == (6, 1, 1)
+    assert stats.decades == ((1970, 1), (1980, 0), (1990, 2))
+    assert stats.without_cover == 1 and stats.without_replaygain == 2
+
+
+def test_stats_of_durations():
+    edges = (None, 0, 119.9, 120, 180, 239, 240, 300, 419, 420, 600, 3600)
+    tracks = [track("a", str(i), duration=d) for i, d in enumerate(edges)]
+    stats = library.stats_of(library.Catalog([album("a")], tracks))
+    assert stats.durations == (2, 1, 2, 1, 2, 1, 2)
+    assert stats.tracks == 12 and stats.seconds == sum(edges[1:])
+    assert stats.average == pytest.approx(sum(edges[1:]) / 11)
+
+
+def test_stats_of_genres():
+    tracks = [track("a", "1", genre=["Électro", "Rock"]), track("a", "2", genre=["electro"]),
+              track("a", "3", genre=["Electro"]), track("a", "4", genre=["Électro"]),
+              track("a", "5", genre=["Rock ", "rock"]), track("a", "6", genre=["Pop"]),
+              track("a", "7", genre=["Jazz"]), track("a", "8", genre=["Funk"]),
+              track("a", "9", genre=["Ambient"]),
+              track("a", "10")]
+    stats = library.stats_of(library.Catalog([album("a")], tracks))
+    assert stats.genres == 6 and stats.without_genre == 1
+    assert stats.top_genres == (("Électro", 4), ("Rock", 2), ("Ambient", 1), ("Funk", 1), ("Jazz", 1))
+    assert stats.top_share == 80   # 8 tracks of 10, the first counted once
+
+
+def test_stats_of_artists():
+    tracks = [track("a", "1", albumartist=["Bach; Glenn Gould"], artist=["Glenn Gould"], composer=["Bach"]),
+              track("a", "2", albumartist=["Bach"], artist=["Yo-Yo Ma ;"]),
+              track("b", "1", albumartist=["Glenn Gould"], composer=["J. S. Bach", "Bach"]),
+              track("c", "1", albumartist=["Abba"]), track("d", "1", albumartist=["bach"])]
+    stats = library.stats_of(library.Catalog([album(f) for f in "abcd"], tracks))
+    assert (stats.artists, stats.album_artists, stats.track_artists, stats.composers) == (6, 4, 2, 2)
+    assert stats.top_artists == (("Glenn Gould", 1), ("Yo-Yo Ma", 1))
+
+
+def test_stats_worked_out_once_a_build(lib, tmp_path, monkeypatch):
+    index = library.Index(lib, tmp_path / "state")
+    stats = index.stats()
+    assert (stats.albums, stats.tracks, stats.without_cover, stats.compilations) == (2, 4, 2, 0)
+    assert stats.album_artists == 1 and stats.track_artists == 3 and stats.artists == 4
+    monkeypatch.setattr(library, "stats_of", lambda _catalog: pytest.fail("worked out again"))
+    assert index.stats() is stats

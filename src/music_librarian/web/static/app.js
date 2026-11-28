@@ -136,7 +136,40 @@
     });
 }());
 
-// The parts of a page kept up to date (the passes running, the To do tiles); an open panel stays open.
+// Caught on the document: the calls to action live in a part of the page replaced as it refreshes.
+(function () {
+    "use strict";
+
+    document.addEventListener("click", function (event) {
+        var cta = event.target.closest("[data-runs-pass]");
+        var command = cta && document.querySelector(
+            ".launch-dialog input[name=command][value=\"" + cta.dataset.runsPass + "\"]");
+        if (!command) {
+            return;
+        }
+        event.preventDefault();
+        var form = command.form;
+        var launch = form.closest("dialog");
+        if (!launch.open) {
+            launch.showModal();
+        }
+        var opener = form.querySelector("[data-opens-dialog]");
+        var options = form.querySelector("dialog");
+        if (!opener || !options) {
+            return;
+        }
+        opener.click();
+        if (cta.dataset.ticksOnly !== undefined) {
+            var ticked = cta.dataset.ticksOnly.split(" ");
+            options.querySelectorAll("input[type=checkbox]").forEach(function (box) {
+                box.checked = ticked.indexOf(box.name) !== -1;
+            });
+            options.dispatchEvent(new window.Event("change"));
+        }
+    });
+}());
+
+// The parts of a page kept up to date (the passes running, the Library section); an open panel stays open.
 (function () {
     "use strict";
 
