@@ -6,6 +6,9 @@
     <title>{% block title %}music-librarian{% endblock %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <meta name="theme-color" content="#212121">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <noscript><link rel="stylesheet" href="{{ url_for('static', filename='noscript.css') }}"></noscript>
     {% block head %}{% endblock %}
