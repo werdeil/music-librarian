@@ -2,9 +2,8 @@
 {% import "_macros.html" as m %}
 
 {% block content %}
-<section>
-    <h2>{{ m.icon('todo') }}{{ t.checks }}</h2>
-    <div id="tiles" data-refresh="{{ url_for('tiles_fragment') }}">{% include "_tiles.html" %}</div>
+<section class="library-section" id="tiles" data-refresh="{{ url_for('tiles_fragment') }}">
+    {% include "_tiles.html" %}
 </section>
 
 <section>

@@ -25,10 +25,9 @@ def d(tmp_path, make_track, serve):
     return serve(root, tmp_path / "state", tmp_path / "Inbox")
 
 
-def test_tile_and_list(d):
-    home = d.client.get("/", headers=EN).get_data(as_text=True)
-    tile = home[home.index("Tracks with repeated values") - 300:home.index("Tracks with repeated values")]
-    assert 'class="chip chip-todo"' in tile and '<span class="chip-count">2' in tile
+def test_tile_and_list(d, cta, settled):
+    home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
+    assert cta(home, "repeats") == (2, "/library/repeats")
     library_page = d.client.get("/library", headers=EN).get_data(as_text=True)
     assert 'href="/library?c=repeated:yes">Repeated values <span class="muted">(1)</span></a>' in library_page
     page = d.client.get("/library/repeats", headers=EN).get_data(as_text=True)

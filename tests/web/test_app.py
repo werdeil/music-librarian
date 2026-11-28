@@ -9,15 +9,19 @@ from datetime import datetime, time
 from types import SimpleNamespace
 
 import pytest
+from flask import render_template_string, template_rendered
 
+from music_librarian import scan, watch
 from music_librarian.core import runs
 from music_librarian.core.log import Log
 from music_librarian.integrations import lyrion
 from music_librarian.web import app as web
 from music_librarian.web import history, library
 from music_librarian.web.i18n import TRANSLATIONS
+from music_librarian.web.passes import Requests
 
 EN, FR = {"Accept-Language": "en"}, {"Accept-Language": "fr-FR,fr;q=0.9"}
+JPEG = b"\xff\xd8\xff\xe0" + b"cover" * 10 + b"\xff\xd9"
 
 
 @pytest.fixture
@@ -102,7 +106,7 @@ def test_home_in_french(client, ctx):
     page = client.get("/", headers=FR).get_data(as_text=True)
     assert '<html lang="fr">' in page
     assert "Tous les jours à 02:00" in page and "Chaque dimanche à 03:00" in page
-    assert "Opérations</h2>" in page and "Contrôles</h2>" in page
+    assert "Opérations</h2>" in page and "Bibliothèque</h2>" in page
 
 
 def test_home_shows_latest_runs_problems_and_inbox(client, ctx):
@@ -116,27 +120,27 @@ def test_home_shows_latest_runs_problems_and_inbox(client, ctx):
     assert '<tr class="row-link">' in row
     assert 'Unchecked runs with problems over the last 7 days: 1 · <a href="/runs?problems=1">see</a>' in page
     assert "New Album" not in page and "Operations</h2>" in page
-    failed = page[page.index("Failed imports") - 400:page.index("Failed imports")]
-    assert 'class="chip chip-todo"' in failed and '<span class="chip-count">1' in failed
+    assert 'data-check="failed" href="/inbox/failed">' in page
+    assert "<b>1</b> failed import in the Inbox" in page
 
 
-def test_tiles_at_zero_and_without_a_genre_list(client):
-    page = client.get("/", headers=EN).get_data(as_text=True)
-    assert 'class="chip chip-todo' not in page and page.count('<div class="chips">') == 1
-    assert 'class="chip chip-ok"' in page
-    assert 'Genres outside the list <span class="muted">(no validated list)</span></a>' in page
-    assert "chip-building" not in page
-
-
-def test_counts_to_handle_on_a_line_of_their_own(client, ctx):
+def test_library_section_never_scanned(client, ctx, cta):
     for name in ("One", "Two"):
         (ctx.inbox / "_failed" / name).mkdir(parents=True)
     page = client.get("/tiles", headers=EN).get_data(as_text=True)
-    assert page.count('class="chip chip-todo"') == 1 and "Failed imports" in page
-    assert page.index('class="chip chip-todo"') < page.rindex('<div class="chips">')
-    ok = page[page.rindex('<div class="chips">'):]
-    assert ok.count('class="chip chip-ok"') == 6
-    assert "Credits to split" in ok and "Tracks without lyrics" in ok and "Failed imports" not in ok
+    assert "Library</h2>" in page and "The library has not been read yet" in page
+    assert cta(page, "failed") == (2, "/inbox/failed") and "<b>2</b> failed imports in the Inbox" in page
+    assert '<article class="stat' not in page and cta(page, "scan") is None
+    assert "Run <code>music-librarian scan</code> to read it." in page
+
+
+def test_library_section_never_scanned_offers_the_scan_pass(ctx, cta):
+    ctx.requests = Requests({}, watch.safe)
+    page = web.create_app(ctx).test_client().get("/", headers=EN).get_data(as_text=True)
+    assert cta(page, "scan") == (None, None) and "music-librarian scan</code>" not in page
+    assert re.search(r'<button class="cta-btn" data-check="scan" type="button" data-runs-pass="scan">\s*'
+                     r'<span class="what">Run a scan</span>', page)
+    assert 'name="command" value="scan"' in page                       # the pass card it opens
 
 
 def test_header_searches_the_library_and_follows_the_overview(client):
@@ -448,6 +452,122 @@ def test_progress_of_a_running_pass(ctx):
         assert (shown["step"], shown["url"]) == ("MOVE     A/B/01 T.m4a", f"/runs/{run_id}")
         assert shown["duration"].startswith("1 min")                      # started 90 s ago
         assert history.progress(ctx.state_dir, None) is None
+
+
+def rendered(client, url):
+    seen = []
+    with template_rendered.connected_to(lambda _app, template, context, **_: seen.append(context)):
+        client.get(url, headers=EN)
+    return seen[0]
+
+
+def test_library_section_before_any_scan(client):
+    shown = rendered(client, "/tiles")
+    assert not shown["scanned"] and shown["stats"].tracks == 0 and not shown["building"]
+
+
+def test_library_section_figures_and_their_rebuild(dashboard, settled, monkeypatch):
+    shown = settled(lambda: rendered(dashboard.client, "/tiles"))
+    assert shown["scanned"] and shown["stats"].albums == 2 and shown["stats"].tracks == 4
+    assert not shown["building"] and shown["percent"] == 100
+    monkeypatch.setattr(library.Refreshed, "ready", lambda _self: False)
+    assert rendered(dashboard.client, "/tiles")["building"]
+
+
+@pytest.fixture
+def figures(tmp_path, make_track):
+    """A scanned library of 3 albums over the 1970s to the 1990s, with a track of each check."""
+    root = tmp_path / "Music"
+    gain = {"REPLAYGAIN_TRACK_GAIN": "-6.00 dB"}
+    for n in (1, 2):
+        make_track(root / f"A/One/0{n} T.flac", title="T", artist="A", albumartist="A", album="One",
+                   track=n, cover=JPEG, extra={"GENRE": "Rock", "DATE": "1975", **gain})
+    make_track(root / "A/Two/01 T.flac", title="T", artist="A", albumartist="A", album="Two", track=1,
+               cover=JPEG, extra={"GENRE": "Jazz", "DATE": "1992"})
+    make_track(root / "B/Three/01 T.flac", title="T", artist="B; C", albumartist="B", album="Three", track=1,
+               composer="D", extra={"DATE": "1999", **gain})
+    scan.run(root, tmp_path / "state", Log())
+    return root
+
+
+def card(page, name):
+    return page[page.index(f'data-card="{name}"'):].split("</article>")[0]
+
+
+def test_library_cards(figures, tmp_path, serve, settled, cta):
+    client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
+    page = settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True)
+    albums = card(page, "albums")
+    assert '<a class="stat-big" href="/library">3</a>' in albums
+    assert "<b>0</b> physical · <b>0</b> compilations" in albums
+    assert re.findall(r"<title>([^<]+)</title>", albums) == ["1970s: 1", "1980s: 0", "1990s: 2"]
+    assert 'aria-label="Albums by decade: 1970s 1, 1980s 0, 1990s 2"' in albums
+    assert '<div class="mini-axis"><span>1970</span><span>1990</span></div>' in albums
+    assert cta(albums, "cover") == (1, "/library?only=cover") and "<b>1</b> without cover" in albums
+    assert '<span class="score" title="2 of 3 checks with nothing left"' in albums and ">2/3</span>" in albums
+    tracks = card(page, "tracks")
+    assert '<a class="stat-big" href="/library?view=tracks">4</a>' in tracks
+    assert "<b>0 h</b>" in tracks and "<b>0 min 00</b> per track" in tracks
+    assert "<title>Under 2 min: 4</title>" in tracks and "<span>10\u2032+</span>" in tracks
+    assert cta(tracks, "replaygain") == (1, "/library?only=replaygain&view=tracks")
+    assert cta(tracks, "lyrics") == (4, "/library/album?folder=A/One&list=lyrics&at=0")
+    assert cta(tracks, "repeats") is None and cta(tracks, "orphans") is None
+    genres = card(page, "genres")
+    assert '<a class="stat-big" href="/library">2</a>' in genres
+    assert "top 2: <b>75\u00a0%</b> of the tracks" in genres
+    assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', genres) == \
+        [("Rock", "2"), ("Jazz", "1")]
+    assert cta(genres, "genres") == (None, "/reviews/genres") and "No validated genre list" in genres
+    assert cta(genres, "genre") == (1, "/library?only=genre&view=tracks")
+    assert ">0/1</span>" in genres                              # the genre list missing leaves the count
+    artists = card(page, "artists")
+    assert '<a class="stat-big" href="/library">4</a>' in artists
+    assert re.findall(r"<li><b>(\d+)</b><span>([^<]+)</span></li>", artists) == \
+        [("2", "album artists"), ("3", "track artists"), ("1", "composer")]
+    assert 'title="A name can count in several columns"' in artists
+    assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', artists) == \
+        [("A", "3"), ("B", "1"), ("C", "1")]
+    assert '<span class="score full" title="2 of 2 checks with nothing left"' in artists
+    assert ">✓ 2/2</span>" in artists and 'class="ctas"' not in artists
+
+
+def test_library_cards_with_a_genre_list(figures, tmp_path, serve, settled, cta):
+    (tmp_path / "state" / "genres.txt").write_text("Rock\n", encoding="utf-8")
+    client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
+    genres = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "genres")
+    assert cta(genres, "genres") == (1, "/reviews/genres") and "<b>1</b> genre outside the list" in genres
+    assert genres.index('data-check="genres"') < genres.index('data-check="genre"')
+    assert ">0/2</span>" in genres and "No validated genre list" not in genres
+
+
+def test_replaygain_opens_the_enrich_pass(figures, tmp_path, serve, settled):
+    client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
+    page = settled(lambda: client.get("/", headers=EN)).get_data(as_text=True)
+    assert re.search(r'data-check="replaygain" href="/library\?only=replaygain&amp;view=tracks" '
+                     r'data-runs-pass="enrich" data-ticks-only="replaygain">', page)
+    assert 'name="command" value="enrich"' in page and 'name="replaygain" value="1"' in page
+    without = web.create_app(web.Context(root=figures, inbox=tmp_path / "Inbox",
+                                         state_dir=tmp_path / "state"))
+    page = settled(lambda: without.test_client().get("/tiles", headers=EN)).get_data(as_text=True)
+    assert 'data-check="replaygain" href="/library?only=replaygain&amp;view=tracks">' in page
+    assert "data-runs-pass" not in page
+
+
+def test_library_section_rebuilding_keeps_its_figures(figures, tmp_path, serve, settled, monkeypatch):
+    client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
+    page = settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True)
+    assert 'class="aside updating"' not in page
+    monkeypatch.setattr(library.Refreshed, "ready", lambda _self: False)
+    page = client.get("/tiles", headers=EN).get_data(as_text=True)
+    assert re.search(r'<span class="aside updating"><span class="spinner" aria-hidden="true"></span>'
+                     r'updating · \d+\u00a0%</span></h2>', page)
+    assert '<a class="stat-big" href="/library">3</a>' in page
+
+
+def test_numbers_grouped_as_the_language_writes_them(client):
+    for headers, shown in ((EN, "12,345,678"), (FR, "12\u202f345\u202f678")):
+        with client.application.test_request_context(headers=headers):
+            assert render_template_string("{{ num(12345678) }}") == shown
 
 
 def test_manifest_makes_the_dashboard_installable(client):
