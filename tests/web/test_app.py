@@ -83,7 +83,13 @@ def test_home_without_history(client):
     page = client.get("/", headers=EN).get_data(as_text=True)
     assert 'class="activity"' not in page and "Never" in page
     assert "Every day at 02:00" in page and "Every Sunday at 03:00" in page
-    assert "Read-only (dry run)" in page
+    assert "Read-only (dry run)" in page and "Every Sunday at 04:00" not in page
+
+
+def test_home_schedules_the_weekly_physical(client, ctx):
+    ctx.physical_at = (6, time(4, 0))
+    page = client.get("/", headers=EN).get_data(as_text=True)
+    assert "Every Sunday at 04:00" in page
 
 
 def test_no_mode_badge_when_watch_applies(client, ctx):
