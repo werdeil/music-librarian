@@ -525,7 +525,7 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert "<b>2</b> album artists · <b>3</b> track artists" in artists
     assert 'title="A name can be both an album artist and a track artist"' in artists
     assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', artists) == \
-        [("A", "2"), ("B", "1")]
+        [("A", "3"), ("B", "1"), ("C", "1")]
     assert '<span class="score full" title="2 of 2 checks with nothing left"' in artists
     assert ">✓ 2/2</span>" in artists and 'class="ctas"' not in artists
 

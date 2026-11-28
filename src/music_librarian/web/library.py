@@ -166,7 +166,7 @@ class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per f
     artists: int          # names of the album artist, artist and composer tags cut as dedupe does
     album_artists: int
     track_artists: int
-    top_artists: tuple    # ((album artist, albums), ...)
+    top_artists: tuple    # ((track artist, tracks), ...)
 
 
 def top(counts, shown=lambda name: name):
@@ -190,7 +190,7 @@ def stats_of(catalog):
     uncovered, genre_tracks, spellings = set(), Counter(), defaultdict(Counter)
     held_genres, without_genre = [], 0
     names = {field: set() for field in CREDIT_FIELDS}
-    credited = defaultdict(set)   # {album artist: folders}
+    credited = Counter()   # {track artist: tracks}
     for t in catalog.tracks:
         if "cover" not in t.flags:
             uncovered.add(t.folder)
@@ -204,9 +204,7 @@ def stats_of(catalog):
         without_genre += not genres
         for field in CREDIT_FIELDS:
             names[field].update(n for value in t.values.get(field, []) for n in names_of(value))
-        for value in t.values.get("albumartist", []):
-            for n in names_of(value):
-                credited[n].add(t.folder)
+        credited.update({n for value in t.values.get("artist", []) for n in names_of(value)})
     shown = {g: min(held.items(), key=lambda kept: (-kept[1], kept[0]))[0] for g, held in spellings.items()}
     top_genres = top(genre_tracks)
     kept = {g for g, _ in top_genres}
@@ -223,7 +221,7 @@ def stats_of(catalog):
         top_share=round(100 * in_top / tracks) if tracks else 0, without_genre=without_genre,
         artists=len(set().union(*names.values())), album_artists=len(names["albumartist"]),
         track_artists=len(names["artist"]),
-        top_artists=top({n: len(folders) for n, folders in credited.items()}))
+        top_artists=top(credited))
 
 
 def folder_changed(folder: Path):

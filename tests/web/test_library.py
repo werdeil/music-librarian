@@ -384,7 +384,7 @@ def test_stats_of_artists():
               track("c", "1", albumartist=["Abba"]), track("d", "1", albumartist=["bach"])]
     stats = library.stats_of(library.Catalog([album(f) for f in "abcd"], tracks))
     assert (stats.artists, stats.album_artists, stats.track_artists) == (6, 4, 2)
-    assert stats.top_artists == (("Glenn Gould", 2), ("Abba", 1), ("Bach", 1), ("bach", 1))
+    assert stats.top_artists == (("Glenn Gould", 1), ("Yo-Yo Ma", 1))
 
 
 def test_stats_worked_out_once_a_build(lib, tmp_path, monkeypatch):

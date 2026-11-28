@@ -32,7 +32,7 @@ EN = {
                       "10 min or more"),
     "lib_duration_axis": ("<2′", "2′", "3′", "4′", "5′", "7′", "10′+"),
     "lib_by_genre": "Tracks by genre",
-    "lib_by_artist": "Albums by album artist",
+    "lib_by_artist": "Tracks by artist",
     "lib_score_one": "{ok} of {n} check with nothing left",
     "lib_score_many": "{ok} of {n} checks with nothing left",
     "lib_score_off_one": " · {n} review switched off",

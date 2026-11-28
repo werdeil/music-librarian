@@ -32,7 +32,7 @@ FR = {
                       "10 min ou plus"),
     "lib_duration_axis": ("<2′", "2′", "3′", "4′", "5′", "7′", "10′+"),
     "lib_by_genre": "Morceaux par genre",
-    "lib_by_artist": "Albums par artiste d'album",
+    "lib_by_artist": "Morceaux par artiste",
     "lib_score_one": "{ok} sur {n} contrôle sans rien à revoir",
     "lib_score_many": "{ok} sur {n} contrôles sans rien à revoir",
     "lib_score_off_one": " · {n} revue désactivée",
