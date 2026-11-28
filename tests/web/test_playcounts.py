@@ -79,7 +79,7 @@ def test_no_tab_without_lyrion(lib, tmp_path, serve):
 def test_tab_tile_and_list(d):
     home = page(d, "/")
     assert '<span class="count" title="Orphans awaiting an answer">2</span>' in home
-    assert "Orphan Lyrion play counts" in home
+    assert "<b>2</b> orphan Lyrion play counts" in home
     text = page(d, "/lyrion")
     assert "Waiting (2)" in text and "Settled (0)" in text and "Ignored (0)" in text
     assert text.index(OLD) < text.index(OTHER)                       # the most played first

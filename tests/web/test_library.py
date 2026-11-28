@@ -196,9 +196,11 @@ def test_pages_while_the_first_build_runs(dashboard, monkeypatch):
         assert "Being worked out" in page and '<progress class="building" max="100" value="' in page
         assert "Being worked out" in client.get("/library/lyrics", headers=EN).get_data(as_text=True)
         tiles = client.get("/", headers=EN).get_data(as_text=True)
-        assert 'class="chip chip-building"' in tiles and "being worked out" in tiles
+        assert '<div class="lib-progress">' in tiles and "Library being worked out" in tiles
         assert 'data-refresh="/tiles"' in tiles and "data-reload-when-built" not in tiles
-        assert 'class="chip chip-building"' in client.get("/tiles", headers=EN).get_data(as_text=True)
+        fragment = client.get("/tiles", headers=EN).get_data(as_text=True)
+        assert fragment.count('<article class="stat building">') == 4 and 'class="cta-btn"' not in fragment
+        assert 'class="score' not in fragment and 'class="stat-big"' not in fragment
         assert client.get("/built").get_json()["ready"] is False
     finally:
         release.set()
@@ -247,15 +249,15 @@ def test_page_reloads_once_a_stale_list_is_rebuilt(dashboard, lib, tmp_path, mak
     assert dashboard.client.get("/built").get_json() == {"ready": True, "percent": 100}
 
 
-def test_tiles_follow_the_cache(dashboard, lib, tmp_path, make_track, settled):
+def test_tiles_follow_the_cache(dashboard, lib, tmp_path, make_track, settled, cta):
     def lyrics_tile():
         tiles = settled(lambda: dashboard.client.get("/tiles", headers=EN)).get_data(as_text=True)
-        return re.search(r'(\d+)</span>Tracks without lyrics', tiles)[1]
-    assert lyrics_tile() == "4"
+        return cta(tiles, "lyrics")[0]
+    assert lyrics_tile() == 4
     make_track(lib / "Moby/Play/01 Honey.m4a", title="Honey", artist="Moby", albumartist="Moby",
                album="Play", track=1)
     scan.run(lib, tmp_path / "state", Log())
-    assert lyrics_tile() == "5"
+    assert lyrics_tile() == 5
 
 
 def test_no_reload_on_a_page_without_the_lists(dashboard, monkeypatch):

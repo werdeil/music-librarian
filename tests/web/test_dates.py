@@ -26,12 +26,10 @@ def d(tmp_path, make_track, serve):
     return serve(root, tmp_path / "state", tmp_path / "Inbox")
 
 
-def test_tile_and_list(d):
-    home = d.client.get("/", headers=EN).get_data(as_text=True)
-    at = home.index("Albums with years to fix")
-    tile = home[at - 300:at]
-    assert 'class="chip chip-todo"' in tile and '<span class="chip-count">2' in tile
-    assert 'href="/library/album?folder=B/Whole&amp;list=dates&amp;at=0"' in tile
+def test_tile_and_list(d, cta, settled):
+    home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
+    assert cta(home, "dates") == (2, "/library/album?folder=B/Whole&list=dates&at=0")
+    assert "<b>2</b> with years to fix" in home
     page = d.client.get("/library/dates", headers=EN).get_data(as_text=True)
     assert TO_FIX.format(2) in page and "A/Good" not in page
     assert page.index("folder=B/Whole") < page.index("folder=C/Missing")    # the most problems first
@@ -68,12 +66,11 @@ def test_every_year_alone(tmp_path, make_track, serve):
     assert re.search(opening, before)
 
 
-def test_switched_off(d):
+def test_switched_off(d, cta, settled):
     d.client.post("/reviews/dates/switch", data={"csrf": d.token, "on": "0"})
-    home = d.client.get("/", headers=EN).get_data(as_text=True)
-    chip = home[home.index("Albums with years to fix") - 200:home.index("Albums with years to fix")]
-    assert 'class="chip chip-off"' in chip and 'title="review switched off"' in chip
-    assert '<span class="chip-mark" aria-hidden="true">–</span>' in chip and "chip-count" not in chip
+    home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
+    assert cta(home, "dates") is None and cta(home, "mixed")[0] == 2
+    assert re.search(r'title="[^"]* · 1 review switched off"', home)
     page = d.client.get("/reviews", headers=EN).get_data(as_text=True)
     assert 'class="review-card review-off"' in page and "albums with years to fix" in page
 

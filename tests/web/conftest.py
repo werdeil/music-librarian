@@ -60,3 +60,17 @@ def settled():
                 thread.join()
         return get()
     return again
+
+
+@pytest.fixture
+def cta():
+    """The call to action of the Library section for `check` in a page: (its count, None for none,
+    its href, None for a button), or None when the page has none."""
+    def find(page, check):
+        found = re.search(rf'class="cta-btn" data-check="{check}"(?: href="([^"]*)")?[^>]*>\s*'
+                          r'<span class="what">(?:<b>([\d,]+)</b>)?', page)
+        if not found:
+            return None
+        return (int(found[2].replace(",", "")) if found[2] else None,
+                found[1].replace("&amp;", "&") if found[1] else None)
+    return find

@@ -126,6 +126,7 @@ def create_app(ctx: Context, build_now=False):
     def language():
         lang = pick_lang(request.accept_languages)
         return dict(lang=lang, t=TRANSLATIONS[lang], ctx=ctx, version=__version__, csrf=token,
+                    num=lambda n: f"{n:,}".replace(",", TRANSLATIONS[lang]["thousands"]),
                     waiting_total=lambda: sum(n or 0 for n in waiting().values()), activity=activity(),
                     orphans_waiting=orphans_waiting,
                     rebuilding=request.endpoint in shows and not settled(request.endpoint),

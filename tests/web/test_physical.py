@@ -61,6 +61,10 @@ def test_the_review_asks_about_the_close_release_then_undoes(d, settled):
     settled(lambda: page(d, "/reviews/physical"))
     text = page(d, "/reviews")
     assert '<span class="tile-value">1</span> <span>releases to match</span>' in text
+    home = page(d, "/")
+    assert 'data-check="physical" href="/reviews/physical">' in home
+    assert "<b>1</b> Discogs release to match" in home
+    assert "<b>1</b> physical · <b>0</b> compilations" in home
     text = page(d, "/reviews/physical")
     assert "Question 1 of 1" in text and "Radiohead – OK Computer" in text and "Radiohead/OKNOTOK" in text
     key = pair_key("22", album_key("Radiohead", "OK Computer OKNOTOK 1997 2017"))
@@ -77,7 +81,7 @@ def test_without_a_collection_the_review_says_so(d, settled):
     (d.state / collection.FILE).unlink()
     settled(lambda: page(d, "/reviews/physical"))
     assert "The Discogs collection has not been read yet." in page(d, "/reviews/physical")
-    assert "Discogs releases to match" not in page(d, "/")
+    assert 'data-check="physical"' not in page(d, "/")
     text = page(d, "/reviews")
     assert text.count("The Discogs collection has not been read yet.") == 1
     assert 'name="command" value="physical"' in text and "Read the Discogs collection</button>" in text
