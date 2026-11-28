@@ -157,7 +157,12 @@
     <article class="stat" data-card="artists">
         <div class="stat-head"><span class="stat-name">{{ t.lib_artists }}</span>{{ score(c.artists) }}</div>
         <a class="stat-big" href="{{ url_for('library_page') }}">{{ num(stats.artists) }}</a>
-        <p class="facts" title="{{ t.lib_both }}">{{ counted('lib_album_artists', stats.album_artists) }} · {{ counted('lib_track_artists', stats.track_artists) }}</p>
+        <ul class="trio" title="{{ t.lib_both }}">
+        {%- for key, n in (('lib_album_artists', stats.album_artists), ('lib_track_artists', stats.track_artists),
+                           ('lib_composers', stats.composers)) %}
+            <li><b>{{ num(n) }}</b><span>{{ t[key ~ ('_one' if n == 1 else '_many')] }}</span></li>
+        {%- endfor %}
+        </ul>
         {% if stats.top_artists %}{{ hbars(t.lib_by_artist, stats.top_artists) }}{% endif %}
         {{ ctas(c.artists) }}
     </article>

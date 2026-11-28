@@ -166,6 +166,7 @@ class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per f
     artists: int          # names of the album artist, artist and composer tags cut as dedupe does
     album_artists: int
     track_artists: int
+    composers: int
     top_artists: tuple    # ((track artist, tracks), ...)
 
 
@@ -220,7 +221,7 @@ def stats_of(catalog):
         genres=len(genre_tracks), top_genres=tuple((shown[g], n) for g, n in top_genres),
         top_share=round(100 * in_top / tracks) if tracks else 0, without_genre=without_genre,
         artists=len(set().union(*names.values())), album_artists=len(names["albumartist"]),
-        track_artists=len(names["artist"]),
+        track_artists=len(names["artist"]), composers=len(names["composer"]),
         top_artists=top(credited))
 
 

@@ -342,7 +342,7 @@ def test_stats_of_an_empty_catalog():
     assert stats == library.LibraryStats(
         albums=0, physical=0, compilations=0, decades=(), without_cover=0, tracks=0, seconds=0.0,
         average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(), top_share=0,
-        without_genre=0, artists=0, album_artists=0, track_artists=0, top_artists=())
+        without_genre=0, artists=0, album_artists=0, track_artists=0, composers=0, top_artists=())
 
 
 def test_stats_of_albums():
@@ -383,7 +383,7 @@ def test_stats_of_artists():
               track("b", "1", albumartist=["Glenn Gould"], composer=["J. S. Bach", "Bach"]),
               track("c", "1", albumartist=["Abba"]), track("d", "1", albumartist=["bach"])]
     stats = library.stats_of(library.Catalog([album(f) for f in "abcd"], tracks))
-    assert (stats.artists, stats.album_artists, stats.track_artists) == (6, 4, 2)
+    assert (stats.artists, stats.album_artists, stats.track_artists, stats.composers) == (6, 4, 2, 2)
     assert stats.top_artists == (("Glenn Gould", 1), ("Yo-Yo Ma", 1))
 
 

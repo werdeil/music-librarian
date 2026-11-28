@@ -507,14 +507,14 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert '<span class="score" title="2 of 3 checks with nothing left"' in albums and ">2/3</span>" in albums
     tracks = card(page, "tracks")
     assert '<a class="stat-big" href="/library?view=tracks">4</a>' in tracks
-    assert "<b>0 h</b> of listening" in tracks and "<b>0 min 00</b> on average" in tracks
+    assert "<b>0 h</b>" in tracks and "<b>0 min 00</b> per track" in tracks
     assert "<title>Under 2 min: 4</title>" in tracks and "<span>10\u2032+</span>" in tracks
     assert cta(tracks, "replaygain") == (1, "/library?only=replaygain&view=tracks")
     assert cta(tracks, "lyrics") == (4, "/library/album?folder=A/One&list=lyrics&at=0")
     assert cta(tracks, "repeats") is None and cta(tracks, "orphans") is None
     genres = card(page, "genres")
     assert '<a class="stat-big" href="/library">2</a>' in genres
-    assert "the top 2 make <b>75\u00a0%</b> of the tracks" in genres
+    assert "top 2: <b>75\u00a0%</b> of the tracks" in genres
     assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', genres) == \
         [("Rock", "2"), ("Jazz", "1")]
     assert cta(genres, "genres") == (None, "/reviews/genres") and "No validated genre list" in genres
@@ -522,8 +522,9 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert ">0/1</span>" in genres                              # the genre list missing leaves the count
     artists = card(page, "artists")
     assert '<a class="stat-big" href="/library">4</a>' in artists
-    assert "<b>2</b> album artists · <b>3</b> track artists" in artists
-    assert 'title="A name can be both an album artist and a track artist"' in artists
+    assert re.findall(r"<li><b>(\d+)</b><span>([^<]+)</span></li>", artists) == \
+        [("2", "album artists"), ("3", "track artists"), ("1", "composer")]
+    assert 'title="A name can count in several columns"' in artists
     assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', artists) == \
         [("A", "3"), ("B", "1"), ("C", "1")]
     assert '<span class="score full" title="2 of 2 checks with nothing left"' in artists
