@@ -9,6 +9,7 @@ from datetime import datetime, time
 from types import SimpleNamespace
 
 import pytest
+from flask import template_rendered
 
 from music_librarian.core import runs
 from music_librarian.core.log import Log
@@ -448,3 +449,23 @@ def test_progress_of_a_running_pass(ctx):
         assert (shown["step"], shown["url"]) == ("MOVE     A/B/01 T.m4a", f"/runs/{run_id}")
         assert shown["duration"].startswith("1 min")                      # started 90 s ago
         assert history.progress(ctx.state_dir, None) is None
+
+
+def rendered(client, url):
+    seen = []
+    with template_rendered.connected_to(lambda _app, template, context, **_: seen.append(context)):
+        client.get(url, headers=EN)
+    return seen[0]
+
+
+def test_library_section_before_any_scan(client):
+    shown = rendered(client, "/tiles")
+    assert not shown["scanned"] and shown["stats"].tracks == 0 and not shown["building"]
+
+
+def test_library_section_figures_and_their_rebuild(dashboard, settled, monkeypatch):
+    shown = settled(lambda: rendered(dashboard.client, "/tiles"))
+    assert shown["scanned"] and shown["stats"].albums == 2 and shown["stats"].tracks == 4
+    assert not shown["building"] and shown["percent"] == 100
+    monkeypatch.setattr(library.Refreshed, "ready", lambda _self: False)
+    assert rendered(dashboard.client, "/tiles")["building"]

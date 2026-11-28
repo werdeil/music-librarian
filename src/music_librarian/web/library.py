@@ -8,6 +8,7 @@ import json
 import os
 import threading
 import time
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass, field as dataclass_field, replace
@@ -15,10 +16,12 @@ from pathlib import Path
 
 from music_librarian import dates, repeats
 from music_librarian.core.files import AUDIO_EXT, is_junk, relative
+from music_librarian.dedupe import FIELDS as CREDIT_FIELDS
 from music_librarian.lyrics import INSTRUMENTAL, awaited, is_instrumental
 from music_librarian.media import fields, metadata_cache, tags
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.physical import marks
+from music_librarian.split.rules import names_of
 from music_librarian.web import query
 from music_librarian.web.query import fold
 
@@ -30,6 +33,8 @@ PATIENCE = 1.0
 REBUILD_EVERY = 60
 REPORT_EVERY = 200
 WARM_KEPT = 8   # albums read ahead that are taken as still in the system's cache
+DURATION_EDGES = (120, 180, 240, 300, 420, 600)   # seconds: <2, 2-3, 3-4, 4-5, 5-7, 7-10, >=10 minutes
+TOP = 5
 
 _building = threading.local()
 _one_build = threading.Lock()
@@ -140,6 +145,85 @@ def find(catalog, words, search, sort, view):
               for name in query.PRESETS}
     counts["all"] = len(searched) if view == "tracks" else len({t.folder for t in searched})
     return Found(albums, tracks, matched, counts)
+
+
+@dataclass(frozen=True)
+class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per figure the home page shows
+    albums: int
+    physical: int
+    compilations: int
+    decades: tuple        # ((first year of the decade, albums), ...), contiguous, empty decades 0
+    without_cover: int    # albums with a track without an embedded cover
+    tracks: int
+    seconds: float        # over the tracks of known duration
+    average: float | None
+    durations: tuple      # tracks per bucket of DURATION_EDGES, those of unknown duration left out
+    without_replaygain: int
+    genres: int
+    top_genres: tuple     # ((most written spelling, tracks), ...)
+    top_share: int        # percent of the tracks holding a genre of top_genres
+    without_genre: int
+    artists: int          # names of the album artist, artist and composer tags cut as dedupe does
+    album_artists: int
+    track_artists: int
+    top_artists: tuple    # ((album artist, albums), ...)
+
+
+def top(counts, shown=lambda name: name):
+    ranked = sorted(counts.items(), key=lambda kept: (-kept[1], fold(shown(kept[0])), shown(kept[0])))
+    return tuple((shown(name), n) for name, n in ranked[:TOP])
+
+
+def decades_of(albums):
+    held = Counter(int(a.year[:4]) // 10 * 10 for a in albums if a.year[:4].isdigit() and int(a.year[:4]))
+    if not held:
+        return ()
+    return tuple((d, held[d]) for d in range(min(held), max(held) + 1, 10))
+
+
+def stats_of(catalog):
+    """The LibraryStats of a Catalog."""
+    timed = [t.duration for t in catalog.tracks if t.duration is not None]
+    durations = [0] * (len(DURATION_EDGES) + 1)
+    for seconds in timed:
+        durations[bisect_right(DURATION_EDGES, seconds)] += 1
+    uncovered, genre_tracks, spellings = set(), Counter(), defaultdict(Counter)
+    held_genres, without_genre = [], 0
+    names = {field: set() for field in CREDIT_FIELDS}
+    credited = defaultdict(set)   # {album artist: folders}
+    for t in catalog.tracks:
+        if "cover" not in t.flags:
+            uncovered.add(t.folder)
+        genres = {}
+        for value in t.values.get("genre", []):
+            genres.setdefault(fold(value.strip()), value.strip())
+        for folded, spelling in genres.items():
+            genre_tracks[folded] += 1
+            spellings[folded][spelling] += 1
+        held_genres.append(genres)
+        without_genre += not genres
+        for field in CREDIT_FIELDS:
+            names[field].update(n for value in t.values.get(field, []) for n in names_of(value))
+        for value in t.values.get("albumartist", []):
+            for n in names_of(value):
+                credited[n].add(t.folder)
+    shown = {g: min(held.items(), key=lambda kept: (-kept[1], kept[0]))[0] for g, held in spellings.items()}
+    top_genres = top(genre_tracks)
+    kept = {g for g, _ in top_genres}
+    in_top = sum(1 for genres in held_genres if kept & genres.keys())
+    tracks = len(catalog.tracks)
+    return LibraryStats(
+        albums=len(catalog.albums), physical=sum(a.physical for a in catalog.albums),
+        compilations=sum(a.compilation for a in catalog.albums), decades=decades_of(catalog.albums),
+        without_cover=sum(a.folder in uncovered for a in catalog.albums),
+        tracks=tracks, seconds=float(sum(timed)), average=sum(timed) / len(timed) if timed else None,
+        durations=tuple(durations),
+        without_replaygain=sum("replaygain" not in t.flags for t in catalog.tracks),
+        genres=len(genre_tracks), top_genres=tuple((shown[g], n) for g, n in top_genres),
+        top_share=round(100 * in_top / tracks) if tracks else 0, without_genre=without_genre,
+        artists=len(set().union(*names.values())), album_artists=len(names["albumartist"]),
+        track_artists=len(names["artist"]),
+        top_artists=top({n: len(folders) for n, folders in credited.items()}))
 
 
 def folder_changed(folder: Path):
@@ -326,6 +410,7 @@ class Index:
         self.marked, self.lock = None, threading.Lock()   # (build, what is laid over, Catalog laid over)
         self.settled = {}   # {folder: time.monotonic() its page found nothing to sort out}
         self.reread = {}   # {folder: (time.monotonic() its page read its files, {Album field: value})}
+        self.counted = None   # (build, its LibraryStats)
 
     def settle(self, rel, settled):
         """Note whether the page of the album `rel`, read from its files, found no track left to sort
@@ -363,6 +448,16 @@ class Index:
                 laid = with_awaited(built, awaited.Awaited(self.state_dir))
                 self.marked = built, over, with_reread(with_settled(laid, over[1]), reread)
             return self.marked[2]
+
+    def stats(self):
+        """The LibraryStats of the last build, None until a first one ends; worked out once a build."""
+        built = self.albums.get()
+        if built is None:
+            return None
+        counted = self.counted
+        if counted is None or counted[0] is not built:
+            counted = self.counted = built, stats_of(built)
+        return counted[1]
 
     def _build(self):
         started = time.monotonic()
