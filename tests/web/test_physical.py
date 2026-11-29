@@ -119,7 +119,7 @@ def test_a_release_of_no_album_is_linked_then_undone(d, settled, make_track):
     assert "No album of the library matched this release." in text and 'value="Hôtel Costes 8"' in text
     assert 'value="Compilations/Hotel Costes 8" checked' in text and "Radiohead/OKNOTOK" not in text
     assert "No album holds these words." in page(d, "/reviews/physical?from=1&q=zzz")
-    assert "Air/Moon Safari" not in page(d, "/reviews/physical?from=1&q=safari")
+    assert "Physical · <code>Air/Moon Safari</code>" in page(d, "/reviews/physical?from=1&q=safari")
     assert d.client.post("/reviews/physical/link", data={"csrf": d.token, "key": "55",
                                                          "folder": "Nowhere"}).status_code == 400
     response = d.client.post("/reviews/physical/link", data={"csrf": d.token, "key": "55",
