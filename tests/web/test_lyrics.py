@@ -263,7 +263,7 @@ def test_tracks_without_lyrics_on_the_reviews_page(d):
     mark(d, "02 T2.m4a")
     mark(d, "03 T3.m4a")
     card = settled(d, "/reviews")
-    assert "No question left." in card and "Lyrics awaited (2)" in card and "list=lyrics" not in card
+    assert "No question left<" in card and "Lyrics awaited (2)" in card and "list=lyrics" not in card
     rules = d.client.get("/reviews/lyrics/awaited", headers=EN).get_data(as_text=True)
     assert "<tr><td>Beyonce</td><td>T3</td><td>4</td><td>0:00</td></tr>" in rules
 

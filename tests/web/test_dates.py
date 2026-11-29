@@ -63,7 +63,7 @@ def test_every_year_alone(tmp_path, make_track, serve):
     assert "Every track holds a year alone." in page
     reviews_page = client.get("/reviews", headers=EN).get_data(as_text=True)
     before, card = reviews_page.split("years to fix</h2>")
-    assert "No question left." in card.split("</section>")[0]
+    assert "No question left<" in card.split("</section>")[0]
     opening = r'<section class="review-card review-ok">\s*<header>\s*<h2><svg.*?</svg>Albums with\s*$'
     assert re.search(opening, before)
 

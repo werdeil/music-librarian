@@ -586,7 +586,7 @@ EN = {
     "physical_first_run": "Read the Discogs collection",
     "start_review": "Answer",
     "apply_answers": "Preview these answers",
-    "review_done": "No question left.",
+    "review_done": "No question left",
     "unit_split": "credits to settle",
     "unit_dedupe": "groups to settle",
     "unit_genres": "genres to validate",

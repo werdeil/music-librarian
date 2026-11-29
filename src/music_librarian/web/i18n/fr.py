@@ -594,7 +594,7 @@ FR = {
     "physical_first_run": "Lire la collection Discogs",
     "start_review": "Répondre",
     "apply_answers": "Aperçu de ces réponses",
-    "review_done": "Plus aucune question.",
+    "review_done": "Plus aucune question",
     "unit_split": "crédits à trancher",
     "unit_dedupe": "groupes à trancher",
     "unit_genres": "genres à valider",
