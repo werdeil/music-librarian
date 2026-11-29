@@ -159,7 +159,7 @@ EN = {
     "failed_none": "No failed import.",
     "failed_held": "Still in _failed/, to retry or set aside before checking: {n}",
     "failed_held_refused": "This run still has items in _failed/: retry or set them aside first.",
-    "upload_button": "Add to the Inbox",
+    "upload_button": "Add from this computer",
     "upload_help": "A folder per album, or loose tracks (FLAC, ALAC, MP3), with their covers, booklets "
                    "and lyrics: watch imports them as any copy into the Inbox.",
     "upload_read_only": "Read-only: watch runs without --apply.",
@@ -172,7 +172,7 @@ EN = {
     "upload_too_large": "File too large: {gb} GB at most.",
     "upload_twice": "File sent twice: {name}",
     "upload_added": "Added to the Inbox: {n}. watch imports them within a minute.",
-    "deezer_title": "Download from Deezer",
+    "deezer_title": "Add from Deezer",
     "deezer_help": "Album: address or id. Playlist: address.",
     "deezer_item": "Address or id",
     "deezer_button": "Download",

@@ -161,7 +161,7 @@ FR = {
     "failed_held": "Encore dans _failed/, à réessayer ou écarter avant de vérifier : {n}",
     "failed_held_refused": "Ce passage a encore des éléments dans _failed/ : réessayez-les ou "
                            "écartez-les d'abord.",
-    "upload_button": "Ajouter à l'Inbox",
+    "upload_button": "Ajouter depuis l'ordinateur",
     "upload_help": "Un dossier par album, ou des morceaux isolés (FLAC, ALAC, MP3), avec leurs "
                    "pochettes, livrets et paroles : watch les importe comme toute copie dans l'Inbox.",
     "upload_read_only": "Lecture seule : watch tourne sans --apply.",
@@ -174,7 +174,7 @@ FR = {
     "upload_too_large": "Fichier trop lourd : {gb} Go au plus.",
     "upload_twice": "Fichier envoyé deux fois : {name}",
     "upload_added": "Ajoutés à l'Inbox : {n}. watch les importe dans la minute.",
-    "deezer_title": "Télécharger depuis Deezer",
+    "deezer_title": "Ajouter depuis Deezer",
     "deezer_help": "Album : adresse ou identifiant. Playlist : adresse.",
     "deezer_item": "Adresse ou identifiant",
     "deezer_button": "Télécharger",
