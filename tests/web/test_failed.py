@@ -114,7 +114,7 @@ def test_read_only_without_apply(ctx, client, post):
     failed_import(ctx, "Broken", "no title")
     ctx.apply = False
     page = client.get("/inbox/failed", headers=EN).get_data(as_text=True)
-    assert "Read-only: watch runs without --apply." in page and "disabled>" in page
+    assert "Read-only: previews only." in page and "disabled>" in page
     assert post("retry", "Broken").status_code == 403 and post("dismiss", "Broken").status_code == 403
     assert (ctx.inbox / importer.ERRORS / "Broken").is_dir()
 

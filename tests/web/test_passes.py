@@ -126,7 +126,7 @@ def test_apply_only_when_watch_applies(tmp_path, requests):
     _, client, token = dashboard(tmp_path, requests, apply=False)
     assert client.post("/passes", data={"command": "import", "apply": "1", "csrf": token}).status_code == 403
     page = client.get("/", headers=EN).get_data(as_text=True)
-    assert "watch runs as a dry run" in page
+    assert "Previews only: no pass can be applied" in page
     _, client, token = dashboard(tmp_path, Requests({}, watch.safe), apply=True)
     assert client.post("/passes", data={"command": "import", "apply": "1", "csrf": token}).status_code == 302
 
@@ -142,7 +142,7 @@ def test_request_page_follows_the_request(tmp_path, requests):
     client.post("/passes", data={"command": "scan", "csrf": token})
     page = client.get("/requests/1", headers=EN).get_data(as_text=True)
     assert "Waiting for the current pass to end" in page and 'http-equiv="refresh"' in page
-    assert "<span><code>scan</code></span>" in client.get("/activity", headers=EN).get_data(as_text=True)
+    assert "<span>Library read</span>" in client.get("/activity", headers=EN).get_data(as_text=True)
 
     def recorded(request, log):
         return runs.recorded(lambda: 0, log, ctx.state_dir, "scan", False, "web", request)
@@ -222,7 +222,7 @@ def test_run_page_shows_the_boxes_ticked(library):
     [request] = requests.pending()
     runs.recorded(lambda: 0, Log(), state, "enrich", False, "web", request)
     page = client.get(f"/runs/{runs.recent(state)[0]['id']}", headers=EN).get_data(as_text=True)
-    assert ("<dt>Options</dt><dd>read the whole library again first (--rescan), "
+    assert ("<dt>Options</dt><dd>read the whole library again first, "
             "align the genres with the validated list, look the lyrics up</dd>") in page
 
 
