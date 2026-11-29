@@ -4,8 +4,18 @@ import time
 import requests
 
 from music_librarian.lyrics.common import USER_AGENT
+from music_librarian.lyrics.matching import fold_name
 
 TIMEOUT = 15
+VARIOUS_ARTISTS = "Various Artists"
+# The artist of a compilation on MusicBrainz, on Discogs, and in Apple's stores, in their languages
+VARIOUS = frozenset(fold_name(name) for name in (
+    "Various Artists", "Various", "VA", "Multi-interprètes", "Verschiedene Interpreten", "Varios Artistas",
+    "Varios Intérpretes", "Artisti Vari", "Vários Artistas", "Diverse Artiesten"))
+
+
+def is_various(name):
+    return fold_name(name) in VARIOUS
 
 
 class ProviderUnavailable(Exception):

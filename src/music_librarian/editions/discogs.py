@@ -2,7 +2,7 @@
 number, format). It needs a personal access token, $DISCOGS_TOKEN: without one, it is not asked."""
 import os
 
-from music_librarian.editions.common import edition as an_edition, get_json
+from music_librarian.editions.common import edition as an_edition, get_json, is_various
 
 SEARCH = "https://api.discogs.com/database/search"
 RELEASE = "https://api.discogs.com/releases/"
@@ -57,8 +57,9 @@ def _search(params):
 
 
 def fetch(album):
-    """The editions of `album` ({"artist", "title", "barcode"}): those its barcode names, else those of
-    its artist and title; none without a token. Raises ProviderUnavailable."""
+    """The editions of `album` ({"artist", "title", "barcode", "various"}): those its barcode names, else
+    those of its artist and title, those of Various of its title for "various"; none without a token.
+    Raises ProviderUnavailable."""
     if not token():
         return []
     if album.get("barcode"):
@@ -67,4 +68,7 @@ def fetch(album):
             return [edition(r, exact=True) for r in found]
     if not album.get("title") or not album.get("artist"):
         return []
+    if album.get("various"):
+        found = [edition(r) for r in _search({"release_title": album["title"]})]
+        return [e for e in found if is_various(e["artist"])]
     return [edition(r) for r in _search({"artist": album["artist"], "release_title": album["title"]})]

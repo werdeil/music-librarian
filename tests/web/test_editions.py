@@ -49,7 +49,7 @@ def test_button_on_the_album_page(d):
 def test_editions_listed_and_nothing_written(d, asked):
     found = look_up(d, albumartist="", album="B typed")
     assert asked == [{"artist": "A", "title": "B typed", "mbid": "", "barcode": "", "tracks": 2,
-                     "discogs": ""}]
+                     "discogs": "", "various": False}]
     assert "2 editions on MusicBrainz" in found
     assert '<tr class="edition-match">' in found and found.index("2011-05-02") < found.index("GB")
     assert '<button type="button" data-pick-year="2011">Take 2011</button>' in found
@@ -96,3 +96,17 @@ def test_nothing_found_but_a_provider_did_not_answer(d, monkeypatch):
 def test_outside_the_library(d, asked):
     response = d.client.post("/library/album/editions", data={"csrf": d.token, "folder": "../"})
     assert response.status_code == 404 and not asked
+
+
+def test_a_compilation_looked_up_as_of_various_artists(tmp_path, make_track, serve, asked):
+    root = tmp_path / "Music"
+    for n, artist in ((1, "A"), (2, "B")):
+        make_track(root / f"Compilations/Hits/0{n} T{n}.m4a", title=f"T{n}", artist=artist, album="Hits",
+                   track=n, compilation=True)
+    scan.run(root, tmp_path / "state", Log())
+    d = serve(root, tmp_path / "state", tmp_path / "Inbox")
+    d.client.post("/library/album/editions", headers=EN,
+                  data={"csrf": d.token, "folder": "Compilations/Hits", "albumartist": "", "album": "Hits"})
+    d.client.post("/library/album/editions", headers=EN,
+                  data={"csrf": d.token, "folder": "Compilations/Hits", "compilation": "0"})
+    assert [(a["artist"], a["various"]) for a in asked] == [("Various Artists", True), ("A", False)]
