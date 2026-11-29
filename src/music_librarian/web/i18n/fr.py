@@ -312,7 +312,6 @@ FR = {
     "only_lyrics": "Sans paroles",
     "only_repeats": "Valeurs répétées",
     "only_compilations": "Compilations",
-    "only_composer": "Sans compositeur",
     "only_genre": "Sans genre",
     "only_cover": "Sans pochette intégrée",
     "only_replaygain": "Sans ReplayGain",
