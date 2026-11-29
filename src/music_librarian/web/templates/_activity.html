@@ -3,7 +3,7 @@
 <details class="activity">
     <summary>
         {% if activity.running %}<span class="spinner" aria-hidden="true"></span>{% endif %}
-        {% if activity.running | length == 1 %}{{ t.activity_one.format(command=activity.running[0].command) }}
+        {% if activity.running | length == 1 %}{{ t.activity_one.format(command=t.commands.get(activity.running[0].command, activity.running[0].command)) }}
         {%- elif activity.running %}{{ t.activity_many.format(n=activity.running | length) }}
         {%- else %}{{ t.activity_queued.format(n=activity.queued | length) }}{% endif %}
     </summary>
@@ -11,7 +11,7 @@
         {% if activity.running %}
         <ul>
         {% for run in activity.running %}
-            <li><a href="{{ url_for('run_page', run_id=run.id) }}"><code>{{ run.command }}</code> {{ run.when }}</a>
+            <li><a href="{{ url_for('run_page', run_id=run.id) }}">{{ t.commands.get(run.command, run.command) }} {{ run.when }}</a>
                 <span class="muted">{{ m.origin(t, run) }} · {{ run.duration }}</span>
                 {% if run.stoppable %}{{ m.stop_form(t, csrf, run) }}{% endif %}</li>
         {% endfor %}
@@ -21,7 +21,7 @@
         <p class="muted">{{ t.queued }}</p>
         <ul>
         {% for asked in activity.queued %}
-            <li><code>{{ asked.command }}</code> <span class="muted">{{ t.apply if asked.apply else t.dry_run }}</span>
+            <li>{{ t.commands.get(asked.command, asked.command) }} <span class="muted">{{ t.apply if asked.apply else t.dry_run }}</span>
                 {{ m.cancel_form(t, csrf, asked) }}</li>
         {% endfor %}
         </ul>

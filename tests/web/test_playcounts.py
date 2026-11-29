@@ -128,7 +128,7 @@ def test_orphan_marked_to_delete_is_settled_until_the_answer_is_taken_back(d):
     settled = page(d, "/lyrion?state=settled")
     assert "Settled (1)" in settled and "to delete" in settled
     text = page(d, f"/lyrion/orphans/{d.key(OTHER)}")
-    assert "To delete: the playcounts pass" in text and 'value="delete"' not in text
+    assert "To delete: the next pass" in text and 'value="delete"' not in text
 
     post(d, f"/lyrion/orphans/{d.key(OTHER)}", choice="forget")
     assert decisions.load(d.matches) == ({}, set(), set())

@@ -79,7 +79,7 @@ def test_split_question_then_an_answer_that_settles_another(d):
     assert decided(d) == {"brian may/roger taylor": "split"}
     text = page(d, response.location)
     assert "Recorded:" in text and "Brian May/Roger Taylor =&gt; split" in text
-    assert "No question left." in text                                  # its names settle the other
+    assert "No question left<" in text                                  # its names settle the other
 
 
 def test_split_question_shows_the_tags_today_and_each_answer(d):
@@ -122,7 +122,7 @@ def test_split_answer_with_names_then_undo(d):
 def test_split_later_skips(d):
     text = page(d, "/reviews/split?from=1")
     assert "Question 2 of 2" in text and "Brian May, Roger Taylor, Freddie Mercury" in text
-    assert "No question left." in page(d, "/reviews/split?from=2")
+    assert "No question left<" in page(d, "/reviews/split?from=2")
 
 
 def test_split_answer_refused_without_a_decision(d):
@@ -143,7 +143,7 @@ def test_dedupe_question_then_unify(d):
                                                       "target": "Beyoncé", "names": names_shown(text)})
     assert aliases.load(d.state / aliases.FILE, print)[0] == {"beyonce": "Beyoncé"}
     text = page(d, response.location)
-    assert "Beyonce =&gt; Beyoncé" in text and "No question left." in text
+    assert "Beyonce =&gt; Beyoncé" in text and "No question left<" in text
     entries = html.unescape(re.search(r'name="entries" value="([^"]*)"', text)[1])
     d.client.post("/reviews/dedupe/undo", data={"csrf": d.token, "entries": entries, "position": "0"})
     assert aliases.load(d.state / aliases.FILE, print) == ({}, set())
@@ -205,7 +205,7 @@ def test_a_review_without_question_says_so_on_the_overview(d):
     d.client.post("/reviews/dedupe", data={"csrf": d.token, "choice": "different",
                                            "names": names_shown(page(d, "/reviews/dedupe"))})
     text = page(d, "/reviews")
-    assert "groups to settle" not in text and "No question left." in text
+    assert "groups to settle" not in text and "No question left<" in text
 
 
 def test_split_example_opens_its_album(d):

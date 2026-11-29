@@ -78,7 +78,7 @@ def test_refused_without_token_or_without_apply(ctx):
     assert client.post("/deezer", data={"item": "302127"}).status_code == 403
     ctx.apply = False
     client, page, token = dashboard(ctx)
-    assert "Read-only: watch runs without --apply." in page and "data-opens-dialog disabled" in page
+    assert "Read-only: previews only." in page and "data-opens-dialog disabled" in page
     assert client.post("/deezer", data={"csrf": token, "item": "302127"}).status_code == 403
     assert not ctx.requests.pending()
 

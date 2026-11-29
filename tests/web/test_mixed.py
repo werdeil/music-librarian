@@ -105,7 +105,7 @@ def test_card_cleared(tmp_path, make_track, serve):
     page = serve(root, tmp_path / "state", tmp_path / "Inbox").client.get("/reviews", headers=EN)
     card = page.get_data(as_text=True).split("Albums with inconsistent fields</h2>")[1]
     card = card.split("</section>")[0]
-    assert "No question left." in card and "See the list" not in card
+    assert "No question left<" in card and "See the list" not in card
 
 
 def test_album_fixed_leaves_the_counts_once_its_page_is_read(d):

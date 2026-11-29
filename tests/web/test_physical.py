@@ -72,7 +72,7 @@ def test_the_review_asks_about_the_close_release_then_undoes(d, settled):
                                                         "album": "Radiohead/OKNOTOK"})
     assert marks.load(d.state)["answers"] == {key: True}
     text = page(d, response.location)
-    assert "No question left." in text and "Same album" in text and "Undo this answer" in text
+    assert "No question left<" in text and "Same album" in text and "Undo this answer" in text
     d.client.post("/reviews/physical/undo", data={"csrf": d.token, "key": key})
     assert marks.load(d.state)["answers"] == {}
 
