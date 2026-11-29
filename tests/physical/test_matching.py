@@ -82,3 +82,15 @@ def test_a_release_linked_on_the_dashboard_is_its_album():
     assert found.found["Compilations/Hotel Costes 8"] == (costes, LINK) and not found.absent
     assert found.found["Daft Punk/Homework"][1] == NAME
     assert match([costes], albums, {}, {"3": ""}).absent == [costes]
+
+
+def test_an_album_is_each_of_its_editions():
+    album = LibraryAlbum("Radiohead/OK Computer", "Radiohead", "OK Computer", {"1", "2"})
+    vinyl, cd = release("1", "Radiohead", "OK Computer"), release("2", "Radiohead", "OK Computer")
+    assert match([cd], [album], {}).found == {album.folder: (cd, ID)}
+    named = release("3", "Radiohead", "OK Computer (Collector's Edition)")
+    near, linked = release("4", "Radiohead", "OK Computer OKNOTOK"), release("5", "Radiohead", "Kid A")
+    found = match([vinyl, cd, named, near, linked], [album], {}, {"5": album.folder})
+    assert found.found == {album.folder: (vinyl, ID)} and found.doubtful == [(near, album)]
+    assert not found.absent
+    assert not match([near], [album], {pair_key("4", album.key): True}).doubtful

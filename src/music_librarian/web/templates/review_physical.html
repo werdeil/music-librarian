@@ -58,7 +58,7 @@
         {% for album in item.found %}
             <label><input type="radio" name="folder" value="{{ album.folder }}"{% if loop.first %} checked{% endif %} required>
                 <span>{{ t.field_compilation if album.compilation else album.artist }} – {{ album.title }}</span>
-                <span class="muted"><code>{{ album.folder }}</code> · <a href="{{ url_for('album_page', folder=album.folder) }}">{{ t.see }}</a></span></label>
+                <span class="muted">{% if album.folder in item.matched %}{{ t.physical_badge }} · {% endif %}<code>{{ album.folder }}</code> · <a href="{{ url_for('album_page', folder=album.folder) }}">{{ t.see }}</a></span></label>
         {% endfor %}
         </fieldset>
         {% else %}
@@ -76,7 +76,7 @@
         <ul class="spellings">
             {{ release }}
             <li><span class="part whole">{{ t.field_compilation if item.album.compilation else item.album.artist }} – {{ item.album.title }}</span>
-                <span class="muted">{{ t.physical_in_library }} · <a href="{{ url_for('album_page', folder=item.album.folder) }}"><code>{{ item.album.folder }}</code></a></span></li>
+                <span class="muted">{{ t.physical_in_library }}{% if item.album.folder in item.matched %} · {{ t.physical_badge }}{% endif %} · <a href="{{ url_for('album_page', folder=item.album.folder) }}"><code>{{ item.album.folder }}</code></a></span></li>
         </ul>
     </div>
     <div class="review-choices">
