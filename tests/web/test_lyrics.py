@@ -1,6 +1,7 @@
 """Lyrics on the dashboard: each track's lyrics on its album's page, edited and previewed with the
 album's form, looked up online one track at a time, marked awaited; the tracks without lyrics."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+from functools import partial
 import html
 import re
 import threading
@@ -19,6 +20,7 @@ DETAIL = '<span class="work-detail muted">'
 
 @pytest.fixture
 def lib(tmp_path, make_track):
+    make_track = partial(make_track, disc=1, disctotal=1)   # every album holds its number of discs
     root = tmp_path / "Music"
     for n in (1, 2, 3):
         make_track(root / f"Beyonce/4/0{n} T{n}.m4a", title=f"T{n}", artist="Beyonce",

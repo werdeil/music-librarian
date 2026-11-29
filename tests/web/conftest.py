@@ -1,5 +1,6 @@
 """A dashboard over a library, its passes run by the queue of a real watch."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+from functools import partial
 import re
 import threading
 from types import SimpleNamespace
@@ -33,6 +34,7 @@ def serve():
 
 @pytest.fixture
 def lib(tmp_path, make_track):
+    make_track = partial(make_track, disc=1, disctotal=1)   # every album holds its number of discs
     root = tmp_path / "Music"
     for n, title in ((1, "Run the World"), (2, "Best Thing")):
         make_track(root / f"Beyonce/4/0{n} {title}.m4a", title=title, artist="Beyonce",

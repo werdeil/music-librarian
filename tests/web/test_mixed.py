@@ -19,22 +19,29 @@ def d(tmp_path, make_track, serve):
                    disctotal=2 if n == 1 else None)
     for n in (1, 2):
         make_track(root / f"C/D/0{n} X{n}.flac", title=f"X{n}", artist="C", albumartist="C", album="D",
-                   track=n, extra={"genre": "Pop" if n == 1 else "Rock"})
+                   track=n, disc=1, disctotal=1, extra={"genre": "Pop" if n == 1 else "Rock"})
     for n in (1, 2):
         make_track(root / f"Compilations/E/0{n} Y{n}.flac", title=f"Y{n}", artist=f"Y{n}", album="E",
-                   track=n, compilation=True, extra={"genre": "Pop" if n == 1 else "Rock"})
+                   track=n, disc=1, disctotal=1, compilation=True,
+                   extra={"genre": "Pop" if n == 1 else "Rock"})
     scan.run(root, tmp_path / "state", Log())
     return serve(root, tmp_path / "state", tmp_path / "Inbox")
 
 
+ONE = {"disctotal": ["1"]}
+
+
 @pytest.mark.parametrize("tags, mixed", [
-    ([{"album": ["B"]}, {"album": ["B"]}], ()),
-    ([{"albumartist": ["A"]}, {"album artist": ["A"]}], ()),
-    ([{"albumartist": ["A"]}, {}], ("albumartist",)),
+    ([{"album": ["B"], **ONE}, {"album": ["B"], **ONE}], ()),
+    ([{"albumartist": ["A"], **ONE}, {"album artist": ["A"], **ONE}], ()),
+    ([{"albumartist": ["A"], **ONE}, ONE], ("albumartist",)),
     ([{"discnumber": ["1/2"]}, {"disctotal": ["2"], "discnumber": ["2"]}], ()),
     ([{"discnumber": ["1/2"]}, {"discnumber": ["2"]}], ("disctotal",)),
-    ([{"date": ["2011"], "genre": ["Pop"]}, {"year": ["2012"], "genre": ["Rock"]}], ("year", "genre")),
-    ([{"genre": ["Pop"], "compilation": ["1"]}, {"genre": ["Rock"]}], ("compilation",)),
+    ([{"date": ["2011"], "genre": ["Pop"], **ONE}, {"year": ["2012"], "genre": ["Rock"], **ONE}],
+     ("year", "genre")),
+    ([{"genre": ["Pop"], "compilation": ["1"], **ONE}, {"genre": ["Rock"], **ONE}], ("compilation",)),
+    ([{"album": ["B"]}, {"album": ["B"]}], ("disctotal",)),                 # every album holds its discs
+    ([{"discnumber": ["1/1"]}, {"totaldiscs": ["1"]}], ()),
 ])
 def test_mixed_fields(tags, mixed):
     assert library.mixed_fields(tags) == mixed
@@ -63,7 +70,8 @@ def test_album_page_in_the_list(d):
 
 def test_no_album_inconsistent(tmp_path, make_track, serve):
     root = tmp_path / "Music"
-    make_track(root / "A/B/01 T.m4a", title="T", artist="A", albumartist="A", album="B", track=1)
+    make_track(root / "A/B/01 T.m4a", title="T", artist="A", albumartist="A", album="B", track=1,
+               disc=1, disctotal=1)
     scan.run(root, tmp_path / "state", Log())
     page = serve(root, tmp_path / "state", tmp_path / "Inbox").client.get("/library/mixed", headers=EN)
     assert "The tracks of every album agree on its fields." in page.get_data(as_text=True)
@@ -79,9 +87,19 @@ def test_card_on_the_reviews_page(d):
     assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Fix</a>' in card
 
 
+def test_an_album_without_its_number_of_discs(tmp_path, make_track, serve):
+    root = tmp_path / "Music"
+    for n in (1, 2):
+        make_track(root / f"A/B/0{n} T.m4a", title="T", artist="A", albumartist="A", album="B", track=n)
+    scan.run(root, tmp_path / "state", Log())
+    page = serve(root, tmp_path / "state", tmp_path / "Inbox").client.get("/library/mixed", headers=EN)
+    assert '<span class="work-detail muted">Discs</span>' in page.get_data(as_text=True)
+
+
 def test_card_cleared(tmp_path, make_track, serve):
     root = tmp_path / "Music"
-    make_track(root / "A/B/01 T.m4a", title="T", artist="A", albumartist="A", album="B", track=1)
+    make_track(root / "A/B/01 T.m4a", title="T", artist="A", albumartist="A", album="B", track=1,
+               disc=1, disctotal=1)
     scan.run(root, tmp_path / "state", Log())
     page = serve(root, tmp_path / "state", tmp_path / "Inbox").client.get("/reviews", headers=EN)
     card = page.get_data(as_text=True).split("Albums with inconsistent fields</h2>")[1]
