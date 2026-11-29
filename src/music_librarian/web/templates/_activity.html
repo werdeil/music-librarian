@@ -9,19 +9,25 @@
     </summary>
     <div class="activity-panel">
         {% if activity.running %}
-        <ul>
+        <ul class="activity-items">
         {% for run in activity.running %}
-            <li><a href="{{ url_for('run_page', run_id=run.id) }}"><code>{{ run.command }}</code> {{ run.when }}</a>
-                <span class="muted">{{ m.origin(t, run) }} · {{ run.duration }}</span>
+            <li><div class="activity-what">
+                    <a href="{{ url_for('run_page', run_id=run.id) }}"><code>{{ run.command }}</code></a>
+                    <span class="muted">{{ run.when }} · {{ run.duration }}</span>
+                    <span class="muted">{{ m.origin(t, run) }}</span>
+                </div>
                 {% if run.stoppable %}{{ m.stop_form(t, csrf, run) }}{% endif %}</li>
         {% endfor %}
         </ul>
         {% endif %}
         {% if activity.queued %}
-        <p class="muted">{{ t.queued }}</p>
-        <ul>
+        <p class="muted activity-heading">{{ t.queued }}</p>
+        <ul class="activity-items">
         {% for asked in activity.queued %}
-            <li><code>{{ asked.command }}</code> <span class="muted">{{ t.apply if asked.apply else t.dry_run }}</span>
+            <li><div class="activity-what">
+                    <span><code>{{ asked.command }}</code></span>
+                    <span class="muted">{{ t.apply if asked.apply else t.dry_run }}</span>
+                </div>
                 {{ m.cancel_form(t, csrf, asked) }}</li>
         {% endfor %}
         </ul>

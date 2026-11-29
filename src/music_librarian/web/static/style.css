@@ -261,17 +261,57 @@ main section > :last-child {
     position: absolute;
     right: 0;
     z-index: 1;
-    min-width: 18rem;
+    width: min(24rem, calc(100vw - 2rem));
     margin-top: 0.4rem;
-    padding: 0.6rem 0.8rem;
+    padding: 0.4rem 0.9rem;
     border: 1px solid var(--border-color);
     border-radius: 8px;
     background: var(--surface);
 }
 
-.activity-panel ul {
+.activity-items {
     margin: 0;
-    padding-left: 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.activity-items li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.6rem 0;
+}
+
+.activity-items li + li {
+    border-top: 1px solid var(--border-color);
+}
+
+.activity-what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.activity-what > :first-child {
+    font-weight: 600;
+}
+
+.activity-items form {
+    flex: none;
+}
+
+.activity-heading {
+    margin: 0.6rem 0 0;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.activity-heading:first-child {
+    margin-top: 0.2rem;
+    padding-top: 0;
+    border-top: none;
 }
 
 .spinner {
@@ -2120,6 +2160,13 @@ table.found-tracks td.number {
 }
 
 @media (max-width: 640px) {
+    .activity-panel {
+        position: fixed;
+        right: 1rem;
+        left: 1rem;
+        width: auto;
+    }
+
     .top {
         gap: 0.5rem 0.8rem;
         margin-bottom: 1rem;

@@ -142,7 +142,7 @@ def test_request_page_follows_the_request(tmp_path, requests):
     client.post("/passes", data={"command": "scan", "csrf": token})
     page = client.get("/requests/1", headers=EN).get_data(as_text=True)
     assert "Waiting for the current pass to end" in page and 'http-equiv="refresh"' in page
-    assert "<li><code>scan</code>" in client.get("/activity", headers=EN).get_data(as_text=True)
+    assert "<span><code>scan</code></span>" in client.get("/activity", headers=EN).get_data(as_text=True)
 
     def recorded(request, log):
         return runs.recorded(lambda: 0, log, ctx.state_dir, "scan", False, "web", request)
