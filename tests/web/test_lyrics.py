@@ -199,7 +199,7 @@ def tile(d):
     """The overview's count of the tracks without lyrics, None when it has no tile."""
     home = settled(d, "/")
     found = re.search(r'data-check="lyrics" href="/library/album\?folder=[^"]*&amp;list=lyrics&amp;at=0">\s*'
-                      r'<span class="what"><b>(\d+)</b>', home)
+                      r'<span class="what"><b>(\d+)</b> without lyrics, to review</span>', home)
     return int(found[1]) if found else None
 
 
