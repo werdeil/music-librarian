@@ -41,13 +41,13 @@ def dashboard(ctx, headers=None):
 @pytest.mark.usefixtures("configured")
 def test_a_button_beside_the_upload_opens_the_form(ctx):
     _client, page, _token = dashboard(ctx)
-    assert "Download from Deezer" in page and 'action="/deezer"' in page
+    assert "Add from Deezer" in page and 'action="/deezer"' in page
     actions = page[page.index('<div class="section-actions">'):]
     assert actions.index("data-upload-open") < actions.index("data-opens-dialog>") \
         < actions.index('class="pass-dialog deezer-dialog"') < actions.index("data-shows-dialog")
     assert 'class="pass-dialog deezer-dialog"' in page and 'name="item"' in page
     _client, page, _token = dashboard(ctx, FR)
-    assert "Télécharger depuis Deezer" in page
+    assert "Ajouter depuis Deezer" in page
 
 
 def test_nothing_shown_without_configuration(ctx):
