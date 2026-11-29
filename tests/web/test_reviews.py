@@ -1,5 +1,6 @@
 """The split and dedupe reviews on the dashboard (web/reviews.py)."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+from functools import partial
 import contextlib
 import html
 import json
@@ -22,6 +23,7 @@ EN = {"Accept-Language": "en"}
 
 @pytest.fixture
 def lib(tmp_path, make_track):
+    make_track = partial(make_track, disc=1, disctotal=1)   # every album holds its number of discs
     root = tmp_path / "Music"
     for i in range(3):
         make_track(root / f"Queen/Jazz/0{i} T.m4a", title="T", artist="Queen", albumartist="Queen",

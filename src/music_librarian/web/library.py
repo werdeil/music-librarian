@@ -26,6 +26,7 @@ from music_librarian.web import query
 from music_librarian.web.query import fold
 
 ALBUM_FIELDS = ("albumartist", "album", "year", "genre", "disctotal", "compilation")
+REQUIRED = ("disctotal",)   # the album fields every track must hold, as must its disc number
 TRACK_FIELDS = ("disc", "track", "title", "artist", "composer", "grouping")
 PAGE = 60
 TRACK_PAGE = 100
@@ -261,11 +262,17 @@ def reread_album(tracks):
 
 def mixed_fields(held):
     """The album fields whose values differ between the tracks' cached tags `held`, in
-    ALBUM_FIELDS' order; the genre counts only when no track is flagged compilation."""
+    ALBUM_FIELDS' order, the number of discs once a track holds none, and "disc" before it once a
+    track holds no disc number; the genre counts only when no track is flagged compilation."""
     values = [album_values(t) for t in held]
     compilation = any(v["compilation"] for v in values)
-    return tuple(name for name in ALBUM_FIELDS if len({v[name] for v in values}) > 1
-                 and not (name == "genre" and compilation))
+    differ = lambda name: len({v[name] for v in values}) > 1
+    missing = lambda name: name in REQUIRED and any(not v[name] for v in values)
+    found = [name for name in ALBUM_FIELDS
+             if (differ(name) or missing(name)) and not (name == "genre" and compilation)]
+    if any(not first(t, "discnumber").partition("/")[0].strip() for t in held):
+        found.insert(next((i for i, name in enumerate(found) if name == "disctotal"), len(found)), "disc")
+    return tuple(found)
 
 
 def cache_stamp(state_dir: Path):

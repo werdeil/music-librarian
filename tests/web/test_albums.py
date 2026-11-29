@@ -81,14 +81,16 @@ def test_album_page(dashboard):
 
 
 def test_spread_of_the_album_fields_whose_tracks_differ(lib, make_track):
-    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3)
+    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3,
+               disc=1, disctotal=1)
     spread = library.spread(library.tracks_of(lib / "Beyonce/4"))
     assert spread == {"albumartist": [("Beyonce", [(0, "Run the World"), (1, "Best Thing")]),
                                       ("", [(2, "Bonus")])]}
 
 
 def test_album_page_shows_which_tracks_hold_each_value(dashboard, lib, make_track, tmp_path):
-    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3)
+    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3,
+               disc=1, disctotal=1)
     scan.run(lib, tmp_path / "state", Log())
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
     assert 'aria-label="Values of the field Album artist"' in page
