@@ -326,8 +326,7 @@ main section > :last-child {
 progress.building {
     display: block;
     width: 100%;
-    max-width: 24rem;
-    height: 0.5rem;
+    height: 6px;
     border: 0;
     border-radius: 0.25rem;
     background: var(--progress-track);
@@ -344,6 +343,10 @@ progress.building::-webkit-progress-value {
     border-radius: 0.25rem;
     background: var(--accent-color);
     transition: width 0.5s;
+}
+
+progress.building[hidden] {
+    display: none;
 }
 
 progress.building::-moz-progress-bar {
@@ -531,11 +534,6 @@ form.filters {
 
 .upload-items:empty {
     display: none;
-}
-
-.upload-dialog progress {
-    width: 100%;
-    accent-color: var(--accent-color);
 }
 
 .upload-dialog [data-upload-status] {
@@ -803,7 +801,7 @@ table.schedule td.row-chevron {
     color: var(--text-faint);
 }
 
-.lib-progress {
+.progress-row {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -811,13 +809,11 @@ table.schedule td.row-chevron {
     color: var(--text-muted);
 }
 
-.lib-progress progress.building {
+.progress-row progress.building {
     flex: 1;
-    max-width: none;
-    height: 6px;
 }
 
-.lib-progress .num {
+.progress-row .num {
     font-variant-numeric: tabular-nums;
 }
 

@@ -1,3 +1,2 @@
-<p class="muted">{{ t.still_building }}</p>
-{% set percent = build_percent() %}
-<progress class="building" max="100" value="{{ percent }}" aria-label="{{ t.still_building }}" data-build-progress>{{ percent }} %</progress>
+{% import "_macros.html" as m %}
+{{ m.build_progress(t.still_building, build_percent(), live=true) }}

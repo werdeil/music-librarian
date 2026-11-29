@@ -93,9 +93,7 @@
 {%- if has_stats and building %} <span class="aside updating"><span class="spinner" aria-hidden="true"></span>{{ t.lib_updating.format(n=percent) }}</span>{% endif %}</h2>
 
 {% if scanned and stats is none %}
-<div class="lib-progress"><span class="spinner" aria-hidden="true"></span><span>{{ t.lib_building }}</span>
-    <progress class="building" max="100" value="{{ percent }}" aria-label="{{ t.lib_building }}">{{ percent }} %</progress>
-    <span class="num">{{ percent }} %</span></div>
+{{ m.build_progress(t.lib_building, percent) }}
 {% endif %}
 
 {% if todo.failed or todo.deezer_arl %}

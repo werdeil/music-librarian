@@ -212,6 +212,7 @@
     }
     var url = marker.dataset.reloadWhenBuilt;
     var bars = document.querySelectorAll("[data-build-progress]");
+    var percents = document.querySelectorAll("[data-build-percent]");
     var touched = false;
 
     function touch() {
@@ -230,6 +231,9 @@
                 bars.forEach(function (bar) {
                     bar.value = data.percent;
                     bar.textContent = data.percent + " %";
+                });
+                percents.forEach(function (percent) {
+                    percent.textContent = data.percent + " %";
                 });
                 if (touched) {
                     return;
