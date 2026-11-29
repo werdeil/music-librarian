@@ -136,7 +136,7 @@ EN = {
     "history": "History",
     "mode_dry_run": "Read-only (dry run)",
     "library": "Library",
-    "every_seconds": "Inbox read every {n} s, imported when its content changes and once a day",
+    "every_seconds": "Every {n} s if it changed, and once a day",
     "daily_at": "Every day at {at}",
     "weekly_at": "Every {day} at {at}",
     "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],

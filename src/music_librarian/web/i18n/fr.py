@@ -137,8 +137,7 @@ FR = {
     "history": "Historique",
     "mode_dry_run": "Lecture seule (dry run)",
     "library": "Bibliothèque",
-    "every_seconds": ("Dossier de dépôt lu toutes les {n} s, importé quand son contenu change et une fois "
-                      "par jour"),
+    "every_seconds": "Toutes les {n} s s'il a changé, et une fois par jour",
     "daily_at": "Tous les jours à {at}",
     "weekly_at": "Chaque {day} à {at}",
     "days": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
