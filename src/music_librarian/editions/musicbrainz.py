@@ -6,6 +6,7 @@ API = "https://musicbrainz.org/ws/2"
 SITE = "https://musicbrainz.org/release/"
 INTERVAL = 1.0   # MusicBrainz allows a client one request a second
 SEARCHED = 50
+VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377"   # the MBID of Various Artists
 _last = [0.0]
 
 
@@ -37,9 +38,9 @@ def edition(release, exact=False):
 
 
 def fetch(album):
-    """The editions of `album` ({"artist", "title", "mbid", "barcode"}): the release its MBID names,
-    else those of its barcode, else those of its artist and title, exact for the first two. Raises
-    ProviderUnavailable."""
+    """The editions of `album` ({"artist", "title", "mbid", "barcode", "various"}): the release its MBID
+    names, else those of its barcode, else those of its artist (Various Artists for "various") and
+    title, exact for the first two. Raises ProviderUnavailable."""
     if album.get("mbid"):
         release = _get(f"release/{album['mbid']}", {"inc": "labels artist-credits media"})
         if release and release.get("id"):
@@ -50,6 +51,7 @@ def fetch(album):
             return [edition(r, exact=True) for r in found["releases"]]
     if not album.get("title") or not album.get("artist"):
         return []
-    query = f"release:{_phrase(album['title'])} AND artist:{_phrase(album['artist'])}"
+    artist = f"arid:{VARIOUS_ARTISTS}" if album.get("various") else f"artist:{_phrase(album['artist'])}"
+    query = f"release:{_phrase(album['title'])} AND {artist}"
     found = _get("release", {"query": query, "limit": SEARCHED}) or {}
     return [edition(r) for r in found.get("releases") or []]

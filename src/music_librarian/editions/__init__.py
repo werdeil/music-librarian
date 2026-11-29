@@ -4,12 +4,12 @@ import logging
 import os
 
 from music_librarian.editions import discogs, itunes, musicbrainz
-from music_librarian.editions.common import ProviderUnavailable
+from music_librarian.editions.common import VARIOUS_ARTISTS, ProviderUnavailable, is_various
 from music_librarian.lyrics.matching import fold_name
 
 log = logging.getLogger(__name__)
 
-# A provider takes the album ({"artist", "title", "mbid", "barcode"}) and returns its editions:
+# A provider takes the album ({"artist", "title", "mbid", "barcode", "various"}) and returns its editions:
 # {"title", "artist", "date", "country", "label", "catalog", "barcode", "tracks", "format", "url",
 # "exact"}, exact when the album's MBID or barcode named it.
 PROVIDERS = {"musicbrainz": musicbrainz.fetch, "discogs": discogs.fetch, "itunes": itunes.fetch}
@@ -29,18 +29,24 @@ def enabled_providers():
 
 def album_of(snapshots, typed=None):
     """The album the metadata cache snapshots of its tracks describe, as the providers take it, with
-    the artist and title of `typed` where they are not blank, plus "tracks", its number of tracks."""
+    the artist and title of `typed` where they are not blank, plus "tracks", its number of tracks, and
+    "various", true for a compilation of no album artist or of Various Artists, its artist then that.
+    `typed` "compilation", "1" or "0", stands for the tracks' compilation flag."""
+    typed = typed or {}
+    tags = [{k.lower(): v for k, v in snap.get("tags", {}).items()} for snap in snapshots if snap]
+
     def first(*keys):
-        for snap in snapshots:
-            easy = {k.lower(): v for k, v in (snap or {}).get("tags", {}).items()}
-            value = next((v.strip() for k in keys for v in easy.get(k, []) if v.strip()), "")
-            if value:
-                return value
-        return ""
-    album = {"artist": first("albumartist", "album artist", "artist"), "title": first("album"),
-             "mbid": first("musicbrainz_albumid"), "barcode": first("barcode"), "tracks": len(snapshots),
-             "discogs": first("discogs_release_id")}
-    album.update({k: v.strip() for k, v in (typed or {}).items() if v and v.strip()})
+        return next((v.strip() for easy in tags for k in keys for v in easy.get(k, []) if v.strip()), "")
+    compilation = typed.get("compilation") if typed.get("compilation") in ("1", "0") else \
+        "1" if tags and all((easy.get("compilation") or [""])[0] == "1" for easy in tags) else "0"
+    album_artist = first("albumartist", "album artist")
+    album = {"artist": album_artist or ("" if compilation == "1" else first("artist")),
+             "title": first("album"), "mbid": first("musicbrainz_albumid"), "barcode": first("barcode"),
+             "tracks": len(snapshots), "discogs": first("discogs_release_id")}
+    album.update({k: typed[k].strip() for k in ("artist", "title") if (typed.get(k) or "").strip()})
+    album["various"] = is_various(album["artist"]) or (compilation == "1" and not album["artist"])
+    if album["various"]:
+        album["artist"] = VARIOUS_ARTISTS
     return album
 
 
