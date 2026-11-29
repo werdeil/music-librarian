@@ -32,7 +32,7 @@ SNAPSHOT_KEYS = {"title": ("title",), "artist": ("artist",), "albumartist": ("al
 ANY_FIELDS = ("title", "artist", "albumartist", "album", "composer", "genre", "grouping")
 PRESETS = {"lyrics": ("lyrics:no",), "repeats": ("repeated:yes",),
            "compilations": ("compilation:yes",),
-           "composer": ("composer:empty",), "genre": ("genre:empty",), "cover": ("cover:no",),
+           "genre": ("genre:empty",), "cover": ("cover:no",),
            "replaygain": ("replaygain:no",), "physical": ("physical:yes",)}
 SHOWN_ALWAYS = ("any", "title", "artist", "album")   # the track list's own columns
 
