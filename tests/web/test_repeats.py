@@ -39,7 +39,7 @@ def test_album_page_marks_the_fields(d):
     page = d.client.get("/library/album?folder=A/B", headers=EN).get_data(as_text=True)
     assert "keep only the right one." in page
     assert ('value="T1; T1" aria-label="Title" class="repeated" '
-            'title="A value twice: enrich keeps it only once"') in page
+            'title="A value twice: the fill-in keeps it only once"') in page
     assert ('value="T2; T2 (Remix)" aria-label="Title" class="repeated" '
             'title="Several values: keep only the right one, without &#34;;&#34; in a title or an '
             'album"') in page

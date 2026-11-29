@@ -54,7 +54,7 @@ def test_read_only_without_apply(ctx):
     ctx.apply = False
     client = web.create_app(ctx).test_client()
     page = client.get("/", headers=EN).get_data(as_text=True)
-    assert "data-upload-open disabled" in page and "Read-only: watch runs without --apply." in page
+    assert "data-upload-open disabled" in page and "Read-only: previews only." in page
     token = re.search(r'name="csrf" value="([^"]+)"', page)[1]
     assert client.post("/inbox/uploads", data={"csrf": token}).status_code == 403
     assert not any(ctx.inbox.iterdir())
@@ -76,7 +76,7 @@ def test_a_batch_reaches_the_inbox_only_once_done(d, ctx):
     assert importer.list_items(ctx.inbox) == []
     answer = d.end(batch)
     assert answer.json == {"added": ["Artist - Album", "Loose.mp3"],
-                           "message": "Added to the Inbox: 2. watch imports them within a minute."}
+                           "message": "Added to the Inbox: 2, imported within a minute."}
     assert sorted(p.name for p in ctx.inbox.iterdir()) == ["Artist - Album", "Loose.mp3"]
     assert (ctx.inbox / "Artist - Album" / "CD1" / "01 One.flac").read_bytes() == b"audio"
     assert [it.name for it in importer.list_items(ctx.inbox)] == ["Artist - Album", "Loose.mp3"]

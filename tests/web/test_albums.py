@@ -287,7 +287,7 @@ def test_no_apply_offered_while_watch_runs_without_apply(dashboard):
     dashboard.ctx.apply = False
     form = album_form(dashboard, "Beyonce/4", **{"album.year": "2011"})
     page = dashboard.client.post("/library/album", data=form, headers=EN).get_data(as_text=True)
-    assert "watch runs without --apply" in page and 'name="apply" value="1"' not in page
+    assert "Previews only: these changes cannot" in page and 'name="apply" value="1"' not in page
     form["apply"] = "1"
     assert dashboard.client.post("/library/album", data=form).status_code == 403
 

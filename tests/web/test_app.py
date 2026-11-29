@@ -131,15 +131,15 @@ def test_library_section_never_scanned(client, ctx, cta):
     assert "Library</h2>" in page and "The library has not been read yet" in page
     assert cta(page, "failed") == (2, "/inbox/failed") and "<b>2</b> failed imports in the Inbox" in page
     assert '<article class="stat' not in page and cta(page, "scan") is None
-    assert "Run <code>music-librarian scan</code> to read it." in page
+    assert "Read it from the container to see it here." in page
 
 
 def test_library_section_never_scanned_offers_the_scan_pass(ctx, cta):
     ctx.requests = Requests({}, watch.safe)
     page = web.create_app(ctx).test_client().get("/", headers=EN).get_data(as_text=True)
-    assert cta(page, "scan") == (None, None) and "music-librarian scan</code>" not in page
+    assert cta(page, "scan") == (None, None) and "Read it from the container" not in page
     assert re.search(r'<button class="cta-btn" data-check="scan" type="button" data-runs-pass="scan">\s*'
-                     r'<span class="what">Run a scan</span>', page)
+                     r'<span class="what">Read the library</span>', page)
     assert 'name="command" value="scan"' in page                       # the pass card it opens
 
 
@@ -165,10 +165,10 @@ def test_history_in_pages_of_fifty(client, ctx):
     for _ in range(history.HISTORY_PAGE + 5):
         record(ctx, "scan", code=2)
     page = client.get("/runs?problems=1", headers=EN).get_data(as_text=True)
-    assert page.count('<td>scan</td>') == history.HISTORY_PAGE and "1 / 2" in page
+    assert page.count('<td>Library read</td>') == history.HISTORY_PAGE and "1 / 2" in page
     assert 'href="/runs?problems=1&amp;page=2"' in page
     page = client.get("/runs?problems=1&page=2", headers=EN).get_data(as_text=True)
-    assert page.count('<td>scan</td>') == 5 and "Previous" in page
+    assert page.count('<td>Library read</td>') == 5 and "Previous" in page
     assert '<h1 class="visually-hidden">History</h1>' in page
 
 
@@ -210,9 +210,9 @@ def test_history_filters(client, ctx):
     assert "No run matches" in page
     record(ctx, "organize")
     page = client.get("/runs", headers=EN).get_data(as_text=True)
-    assert 'All <span class="muted">(3)</span>' in page and 'organize <span class="muted">(2)</span>' in page
+    assert 'All <span class="muted">(3)</span>' in page and 'Filing <span class="muted">(2)</span>' in page
     page = client.get("/runs?problems=1", headers=EN).get_data(as_text=True)          # counts follow it
-    assert 'All <span class="muted">(1)</span>' in page and 'organize <span class="muted">(0)</span>' in page
+    assert 'All <span class="muted">(1)</span>' in page and 'Filing <span class="muted">(0)</span>' in page
 
 
 def test_run_page(client, ctx):
@@ -232,6 +232,9 @@ BACK = ('<svg class="icon" aria-hidden="true" focusable="false">'
         '<use href="/static/icons.svg#back"></use></svg>')
 
 
+TITLES = {"scan": "Library read", "split": "Credit split"}
+
+
 @pytest.mark.parametrize("command, back", [
     ("scan", f'<a class="button" href="/runs">{BACK}Back to the history</a>'),
     ("split", f'<a class="button" href="/reviews">{BACK}Back to the reviews</a>')])
@@ -239,7 +242,8 @@ def test_ended_run_leads_with_the_way_back_then_its_outcome(client, ctx, command
     run_id = record(ctx, command, code=2, apply=False)
     page = client.get(f"/runs/{run_id}", headers=EN).get_data(as_text=True)
     assert back in page and "<h2>Ended with problems</h2>" in page
-    assert page.index(back) < page.index(f"<code>{command}") < page.index("Ended with problems")
+    title = page.index(f"<h2 class=\"title\">{TITLES[command]}")
+    assert page.index(back) < title < page.index("Ended with problems")
     assert page.index("Ended with problems") < page.index("<dt>Mode</dt>") < page.index('id="log"')
     assert '<details class="output">' in page
 
@@ -255,15 +259,16 @@ def test_running_run_output_open(client, ctx):
 def test_pass_cards_say_a_preview_comes_first(client, ctx):
     ctx.requests = SimpleNamespace(pending=lambda: [])
     page = html.unescape(client.get("/", headers=FR).get_data(as_text=True))
-    assert "<code>organize</code> · aperçu d'abord, rien n'est modifié" in page
-    assert "<code>scan</code> · ne modifie aucun fichier" in page
+    assert "<code>organize</code>" not in page
+    assert "<span class=\"pass-sub\">aperçu d'abord, rien n'est modifié" in page
+    assert "<span class=\"pass-sub\">ne modifie aucun fichier" in page
 
 
 def test_trigger_shown_with_the_origin(client, ctx):
     runs.recorded(lambda: 0, Log(), ctx.state_dir, "import", True, origin="watch", trigger="start")
     run_id = runs.recent(ctx.state_dir, 1)[0]["id"]
-    assert "watch · at startup" in client.get("/runs", headers=EN).get_data(as_text=True)
-    assert "watch · au démarrage" in client.get(f"/runs/{run_id}", headers=FR).get_data(as_text=True)
+    assert "schedule · at startup" in client.get("/runs", headers=EN).get_data(as_text=True)
+    assert "planning · au démarrage" in client.get(f"/runs/{run_id}", headers=FR).get_data(as_text=True)
 
 
 def test_run_summary_in_french(client, ctx):
@@ -292,8 +297,8 @@ def test_running_run_followed_live(client, ctx):
     assert "Running" in page and f'data-live="/runs/{run_id}/log.json"' in page
     assert "NONE     A/B/01" not in page                     # its line is still being written
     header = client.get("/library", headers=EN).get_data(as_text=True)
-    assert "enrich running" in header and f'href="/runs/{run_id}"' in header
-    assert "enrich running" in client.get("/activity", headers=EN).get_data(as_text=True)
+    assert "Fill-in running" in header and f'href="/runs/{run_id}"' in header
+    assert "Fill-in running" in client.get("/activity", headers=EN).get_data(as_text=True)
     with open(runs.log_path(ctx.state_dir, run_id), "a", encoding="utf-8") as f:
         f.write(" (no lyrics)\nERROR    lrclib\n")
     first = client.get(f"/runs/{run_id}/log.json?from=0").get_json()

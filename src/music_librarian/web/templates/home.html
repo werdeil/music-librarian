@@ -50,12 +50,12 @@
                         <button type="submit"{% if names %} data-opens-dialog{% endif %}>
                             {{ m.icon(command, "pass-icon") }}
                             <span class="pass-title">{{ t.passes[command] }}</span>
-                            <span class="pass-sub"><code>{{ command }}</code> · {{ t.card_scan if command == 'scan' else t.card_preview }}</span>
+                            <span class="pass-sub">{{ t.card_scan if command == 'scan' else t.card_preview }}</span>
                         </button>
                         {% if names %}
                         <dialog class="pass-dialog">
                             <h3>{{ t.passes[command] }}</h3>
-                            <p class="pass-sub"><code>{{ command }}</code> · {{ t.card_scan if command == 'scan' else t.card_preview }}</p>
+                            <p class="pass-sub">{{ t.card_scan if command == 'scan' else t.card_preview }}</p>
                             {% for name in names %}
                             {% set box = name[3:] if name.startswith('no_') else name %}
                             <label><input type="checkbox" name="{{ box }}" value="1"
@@ -94,8 +94,8 @@
         {% for command, text, next in schedule %}
             {% set last = latest.get(command) %}
             <tr{% if last %} class="row-link"{% endif %}>
-                <td>{% if last %}<a href="{{ url_for('run_page', run_id=last.id) }}"><code>{{ command }}</code></a>
-                    {%- else %}<code>{{ command }}</code>{% endif %}</td>
+                <td>{% if last %}<a href="{{ url_for('run_page', run_id=last.id) }}">{{ t.commands[command] }}</a>
+                    {%- else %}{{ t.commands[command] }}{% endif %}</td>
                 <td>{{ text }}</td>
                 <td>
                     {% if last %}
