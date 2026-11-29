@@ -303,7 +303,7 @@ def test_queued_passes_head_the_history(dashboard):
     page = dashboard.client.get("/runs", headers=EN).get_data(as_text=True)
     rows = re.findall(r"<td>([^<]+)</td>\s*<td>[^<]*</td>\s*<td>[^<]*</td>\s*<td></td>\s*"
                       r'<td><span class="status status-queued">Queued</span>', page)
-    assert rows == ["Filing", "Library read"]                     # the next to run just above the runs
+    assert rows == ["Reorganization", "Library read"]          # the next to run just above the runs
     for filtered in ("/runs?command=import", "/runs?problems=1"):
         assert "status-queued" not in dashboard.client.get(filtered, headers=EN).get_data(as_text=True)
 

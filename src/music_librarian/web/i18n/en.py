@@ -111,9 +111,9 @@ EN = {
     "rules_awaited": "Lyrics awaited",
     "rules_awaited_link": "Lyrics awaited ({n})",
     "rules_awaited_intro": ("The tracks whose lyrics no provider carries yet, marked from their album's "
-                            "page: every fill-in looks them up again."),
+                            "page: every tag update looks them up again."),
     "rules_genres_intro": ("Each validated genre, the names that stand for it and the tracks of the "
-                           "library it gathers: the import and the fill-in write these genres."),
+                           "library it gathers: the import and the tag update write these genres."),
     "rules_aliases_intro": ("The spellings rewritten as another name, and the artists known to differ: "
                             "the artist merge no longer proposes them."),
     "rules_decisions_intro": ("What the credit split does with each credit the library cannot settle on "
@@ -217,10 +217,11 @@ EN = {
                   "cancelled": "Sending cancelled, nothing was added."},
     "all_runs": "All runs",
     "command": "Pass",
-    "commands": {"import": "Import", "organize": "Filing", "enrich": "Fill-in", "scan": "Library read",
+    "commands": {"import": "Import", "organize": "Reorganization", "enrich": "Tag update",
+                 "scan": "Library read",
                  "split": "Credit split", "dedupe": "Artist merge", "undo": "Undo", "tag": "Tag edit",
                  "cover": "Cover", "genres": "Genres", "playcounts": "Orphan play counts",
-                 "deezer": "Deezer download", "physical": "Physical albums"},
+                 "deezer": "Deezer download", "physical": "Discogs sync"},
     "started": "Started",
     "duration": "Duration",
     "origin": "Started by",
@@ -513,7 +514,7 @@ EN = {
                          "by \"; \": keep only the right one. The title and the album take one "
                          "value, without \";\"."),
     "repeated_differ": "Several values: keep only the right one, without \";\" in a title or an album",
-    "repeated_same": "A value twice: the fill-in keeps it only once",
+    "repeated_same": "A value twice: the tag update keeps it only once",
     "genre_review": "Genres outside the validated list",
     "no_genre_list": "No validated genre list: copy genres.example.txt to {path} first.",
     "itunes_hint": "iTunes files these albums under \u201c{genre}\u201d.",
@@ -568,7 +569,7 @@ EN = {
     "split_review": "Credits holding several names",
     "dedupe_review": "One artist spelled several ways",
     "physical_question": "Is this release of the Discogs collection this album of the library?",
-    "physical_same_note": ("The next physical albums pass marks the album PHYSICAL and writes the "
+    "physical_same_note": ("The next Discogs sync marks the album PHYSICAL and writes the "
                            "release's id in its tracks."),
     "physical_other_note": "Never asked again.",
     "physical_review": "Discogs releases to match to an album",

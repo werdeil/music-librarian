@@ -210,9 +210,11 @@ def test_history_filters(client, ctx):
     assert "No run matches" in page
     record(ctx, "organize")
     page = client.get("/runs", headers=EN).get_data(as_text=True)
-    assert 'All <span class="muted">(3)</span>' in page and 'Filing <span class="muted">(2)</span>' in page
+    assert 'All <span class="muted">(3)</span>' in page
+    assert 'Reorganization <span class="muted">(2)</span>' in page
     page = client.get("/runs?problems=1", headers=EN).get_data(as_text=True)          # counts follow it
-    assert 'All <span class="muted">(1)</span>' in page and 'Filing <span class="muted">(0)</span>' in page
+    assert 'All <span class="muted">(1)</span>' in page
+    assert 'Reorganization <span class="muted">(0)</span>' in page
 
 
 def test_run_page(client, ctx):
@@ -297,8 +299,8 @@ def test_running_run_followed_live(client, ctx):
     assert "Running" in page and f'data-live="/runs/{run_id}/log.json"' in page
     assert "NONE     A/B/01" not in page                     # its line is still being written
     header = client.get("/library", headers=EN).get_data(as_text=True)
-    assert "Fill-in running" in header and f'href="/runs/{run_id}"' in header
-    assert "Fill-in running" in client.get("/activity", headers=EN).get_data(as_text=True)
+    assert "Tag update running" in header and f'href="/runs/{run_id}"' in header
+    assert "Tag update running" in client.get("/activity", headers=EN).get_data(as_text=True)
     with open(runs.log_path(ctx.state_dir, run_id), "a", encoding="utf-8") as f:
         f.write(" (no lyrics)\nERROR    lrclib\n")
     first = client.get(f"/runs/{run_id}/log.json?from=0").get_json()

@@ -111,9 +111,10 @@ FR = {
     "rules_awaited": "Paroles attendues",
     "rules_awaited_link": "Paroles attendues ({n})",
     "rules_awaited_intro": ("Les morceaux dont aucun fournisseur n'a encore les paroles, marqués depuis "
-                            "la page de leur album : chaque complément les cherche encore."),
+                            "la page de leur album : chaque mise à jour des tags les cherche encore."),
     "rules_genres_intro": ("Chaque genre validé, les noms qui le désignent et les pistes de la "
-                           "bibliothèque qu'il regroupe : l'import et le complément écrivent ces genres."),
+                           "bibliothèque qu'il regroupe : l'import et la mise à jour des tags écrivent ces "
+                           "genres."),
     "rules_aliases_intro": ("Les orthographes réécrites sous un autre nom, et les artistes reconnus "
                             "comme différents : l'unification ne les propose plus."),
     "rules_decisions_intro": ("Ce que le découpage fait de chaque crédit que la bibliothèque ne peut pas "
@@ -221,11 +222,12 @@ FR = {
                   "cancelled": "Envoi annulé, rien n'a été ajouté."},
     "all_runs": "Tous les passages",
     "command": "Passage",
-    "commands": {"import": "Import", "organize": "Rangement", "enrich": "Complément", "scan": "Relecture",
+    "commands": {"import": "Import", "organize": "Réorganisation", "enrich": "Mise à jour des tags",
+                 "scan": "Relecture",
                  "split": "Découpage des crédits", "dedupe": "Unification des artistes", "undo": "Annulation",
                  "tag": "Modification des tags", "cover": "Pochette", "genres": "Genres",
                  "playcounts": "Lectures orphelines", "deezer": "Téléchargement Deezer",
-                 "physical": "Albums physiques"},
+                 "physical": "Synchronisation Discogs"},
     "started": "Début",
     "duration": "Durée",
     "origin": "Lancé par",
@@ -520,7 +522,7 @@ FR = {
                          "valeurs, séparées par « ; » : garder la bonne seule. Le titre et l'album "
                          "ne prennent qu'une valeur, sans « ; »."),
     "repeated_differ": "Plusieurs valeurs : garder la bonne seule, sans « ; » dans un titre ou un album",
-    "repeated_same": "Une valeur en double : le complément n'en garde qu'une",
+    "repeated_same": "Une valeur en double : la mise à jour des tags n'en garde qu'une",
     "genre_review": "Genres hors de la liste validée",
     "no_genre_list": "Pas de liste de genres validés : copiez d'abord genres.example.txt vers {path}.",
     "itunes_hint": "iTunes classe ces albums en « {genre} ».",
@@ -576,7 +578,7 @@ FR = {
     "dedupe_review": "Un artiste écrit de plusieurs façons",
     "physical_question": ("Cette sortie de la collection Discogs est-elle cet album de la "
                                 "bibliothèque ?"),
-    "physical_same_note": ("Le prochain passage des albums physiques marque l'album PHYSICAL et écrit "
+    "physical_same_note": ("La prochaine synchronisation Discogs marque l'album PHYSICAL et écrit "
                            "l'id de la sortie dans ses pistes."),
     "physical_other_note": "Plus jamais demandé.",
     "physical_review": "Sorties Discogs à rapprocher d'un album",
