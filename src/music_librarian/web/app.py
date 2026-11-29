@@ -29,13 +29,15 @@ from music_librarian.web.history import shown, stoppable, to_check
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
 from music_librarian.web.passes import LONG_WHEN, OPTIONS
 
+BACKGROUND = "#212121"
 HOME_PASSES = ("import", "organize", "enrich", "scan")
 
 
 def home_passes():
     """The passes the overview offers: physical too once Discogs can be asked."""
     return HOME_PASSES + (("physical",) if discogs.token() else ())
-POLLED = {"static", "health", "built", "activity_fragment", "run_log", "album_cover", "request_state"}
+POLLED = {"static", "health", "manifest", "built", "activity_fragment", "run_log", "album_cover",
+          "request_state"}
 
 
 @dataclass
@@ -97,6 +99,19 @@ def deezer_state(ctx: Context):
     source = "kept" if deezer_kept.arl(ctx.state_dir) else "env" if current else None
     return dict(arl=source, refused=bool(current) and deezer_kept.refused(ctx.state_dir, current) is not None,
                 extension=bool(deezer_kept.extension_key(ctx.state_dir)))
+
+
+def manifest_of(t):
+    """The web app manifest that lets a browser install the dashboard, its strings from `t`."""
+    def icon(name, size, purpose="any"):
+        return dict(src=url_for("static", filename=name), sizes=f"{size}x{size}", type="image/png",
+                    purpose=purpose)
+    home = url_for("home")
+    return dict(name="music-librarian", short_name="Librarian", description=t["app_description"],
+                lang=pick_lang(request.accept_languages), start_url=home, scope=home,
+                display="standalone", background_color=BACKGROUND, theme_color=BACKGROUND,
+                icons=[icon("icon-192.png", 192), icon("icon-512.png", 512),
+                       icon("icon-maskable-512.png", 512, "maskable")])
 
 
 def create_app(ctx: Context, build_now=False):
@@ -165,6 +180,12 @@ def create_app(ctx: Context, build_now=False):
     @app.get("/health")
     def health():
         return {"status": "ok", "version": __version__}
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        response = jsonify(manifest_of(texts()))
+        response.mimetype = "application/manifest+json"
+        return response
 
     @app.get("/")
     def home():

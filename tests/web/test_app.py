@@ -568,3 +568,17 @@ def test_numbers_grouped_as_the_language_writes_them(client):
     for headers, shown in ((EN, "12,345,678"), (FR, "12\u202f345\u202f678")):
         with client.application.test_request_context(headers=headers):
             assert render_template_string("{{ num(12345678) }}") == shown
+
+
+def test_manifest_makes_the_dashboard_installable(client):
+    page = client.get("/", headers=EN).get_data(as_text=True)
+    assert '<link rel="manifest" href="/manifest.webmanifest">' in page
+    assert 'rel="apple-touch-icon" href="/static/apple-touch-icon.png"' in page
+    response = client.get("/manifest.webmanifest", headers={"Accept-Language": "fr"})
+    assert response.mimetype == "application/manifest+json"
+    manifest = response.get_json()
+    assert (manifest["display"], manifest["start_url"], manifest["lang"]) == ("standalone", "/", "fr")
+    assert manifest["description"].startswith("Range la bibliothèque")
+    assert {"any", "maskable"} == {icon["purpose"] for icon in manifest["icons"]}
+    for icon in manifest["icons"]:
+        assert client.get(icon["src"]).status_code == 200

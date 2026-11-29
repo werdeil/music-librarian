@@ -101,6 +101,7 @@ FR = {
     "uncheck_button": "Remettre à vérifier",
     "request_cancelled": "Demande annulée avant son départ.",
     "see": "voir",
+    "app_description": "Range la bibliothèque musicale et suit ses passages.",
     "rules_genres": "Genres validés",
     "rules_aliases": "Orthographes d'artistes",
     "rules_decisions": "Décisions de découpe",

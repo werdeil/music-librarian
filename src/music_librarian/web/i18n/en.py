@@ -101,6 +101,7 @@ EN = {
     "uncheck_button": "Mark unchecked",
     "request_cancelled": "Request cancelled before it started.",
     "see": "see",
+    "app_description": "Keeps the music library filed and follows its passes.",
     "rules_genres": "Validated genres",
     "rules_aliases": "Artist spellings",
     "rules_decisions": "Split decisions",
