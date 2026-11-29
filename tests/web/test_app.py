@@ -1,5 +1,6 @@
 """The dashboard (web/): its pages, read from a state folder of synthetic runs."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+from functools import partial
 import html
 import os
 import re
@@ -484,6 +485,7 @@ def test_library_section_figures_and_their_rebuild(dashboard, settled, monkeypat
 @pytest.fixture
 def figures(tmp_path, make_track):
     """A scanned library of 3 albums over the 1970s to the 1990s, with a track of each check."""
+    make_track = partial(make_track, disc=1, disctotal=1)   # every album holds its number of discs
     root = tmp_path / "Music"
     gain = {"REPLAYGAIN_TRACK_GAIN": "-6.00 dB"}
     for n in (1, 2):

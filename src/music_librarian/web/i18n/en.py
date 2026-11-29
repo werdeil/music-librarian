@@ -310,7 +310,6 @@ EN = {
     "only_lyrics": "Without lyrics",
     "only_repeats": "Repeated values",
     "only_compilations": "Compilations",
-    "only_composer": "Without composer",
     "only_genre": "Without genre",
     "only_cover": "Without embedded cover",
     "only_replaygain": "Without ReplayGain",

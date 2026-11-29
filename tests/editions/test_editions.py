@@ -14,8 +14,20 @@ def test_album_of():
     snaps = [{"tags": {"ALBUM ARTIST": ["A"], "album": ["B"], "barcode": [" 1234 "]}},
              None, {"tags": {"musicbrainz_albumid": ["r1"]}}]
     assert editions.album_of(snaps) == {"artist": "A", "title": "B", "mbid": "r1", "barcode": "1234",
-                                        "tracks": 3, "discogs": ""}
+                                        "tracks": 3, "discogs": "", "various": False}
     assert editions.album_of(snaps, {"artist": " C ", "title": ""})["artist"] == "C"
+
+
+def test_a_compilation_is_of_various_artists():
+    snaps = [{"tags": {"artist": ["A"], "album": ["Hits"], "compilation": ["1"]}},
+             {"tags": {"artist": ["B"], "album": ["Hits"], "compilation": ["1"]}}]
+    various = {"artist": "Various Artists", "various": True}
+    assert editions.album_of(snaps).items() >= various.items()
+    picked = lambda album: (album["artist"], album["various"])
+    assert picked(editions.album_of(snaps, {"compilation": "0"})) == ("A", False)
+    assert picked(editions.album_of(snaps, {"artist": "DJ C"})) == ("DJ C", False)
+    assert editions.album_of(snaps[:1] + [{"tags": {"artist": ["B"]}}])["artist"] == "A"
+    assert editions.album_of([{"tags": {"albumartist": ["Multi-interprètes"]}}]).items() >= various.items()
 
 
 def test_ranked():

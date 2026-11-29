@@ -87,7 +87,7 @@ def close(a, b):
 
 @dataclass
 class Matches:
-    found: dict      # {folder: (release, ID, LINK, NAME or ANSWER)}
+    found: dict      # {folder: (release, ID, LINK, NAME or ANSWER)}, the first of its releases
     doubtful: list   # [(release, Album)] not answered yet
     absent: list     # the releases no album is, nor may be
 
@@ -95,19 +95,20 @@ class Matches:
 def match(releases, albums, answers, links=None):
     """The Matches of the collection's releases among the library's LibraryAlbum, `answers`
     holding {pair_key: True or False} of the dashboard's answers about the doubtful ones, `links`
-    {release id: folder, or "" for none} the albums the dashboard picked for the absent ones."""
+    {release id: folder, or "" for none} the albums the dashboard picked for the absent ones. An
+    album is any number of releases, its editions: each of them is matched, the first kept in found."""
     found, used = {}, set()
     by_id = {r["id"]: r for r in releases}
     for album in albums:
         held = sorted(album.ids & by_id.keys())
         if held:
             found[album.folder] = (by_id[held[0]], ID)
-            used.add(held[0])
+            used.update(held)
     folders = {album.folder for album in albums}
     for r in releases:
         folder = (links or {}).get(r["id"])
-        if r["id"] not in used and folder in folders and folder not in found:
-            found[folder] = (r, LINK)
+        if r["id"] not in used and folder in folders:
+            found.setdefault(folder, (r, LINK))
             used.add(r["id"])
     by_name = {}
     for album in albums:
@@ -116,15 +117,13 @@ def match(releases, albums, answers, links=None):
     for r in releases:
         for artist in release_artists(r):
             for album in by_name.get((artist, title_key(r["title"])), ()):
-                if album.folder not in found:
-                    found[album.folder] = (r, NAME)
+                found.setdefault(album.folder, (r, NAME))
                 used.add(r["id"])
     by_artist, by_title = {}, {}
     for album in albums:
-        if album.folder not in found:
-            for artist in album_artists(album):
-                by_artist.setdefault(loose(artist), []).append(album)
-            by_title.setdefault(loose(album.title), []).append(album)
+        for artist in album_artists(album):
+            by_artist.setdefault(loose(artist), []).append(album)
+        by_title.setdefault(loose(album.title), []).append(album)
     doubtful, absent = [], []
     for r in releases:
         if r["id"] in used:
@@ -134,10 +133,10 @@ def match(releases, albums, answers, links=None):
         near += [a for a in by_title.get(title, ())
                  if any(close(loose(k), artist) for k in album_artists(a) for artist in artists)]
         asked = False
-        for album in {a.folder: a for a in near if a.folder not in found}.values():
+        for album in {a.folder: a for a in near}.values():
             answer = answers.get(pair_key(r["id"], album.key))
             if answer is True:
-                found[album.folder] = (r, ANSWER)
+                found.setdefault(album.folder, (r, ANSWER))
                 used.add(r["id"])
             elif answer is None:
                 doubtful.append((r, album))

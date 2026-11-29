@@ -64,6 +64,13 @@ def test_unknown_mbid_then_barcode_then_search(mb):
     assert asked[2][1]["query"] == 'release:"Will" AND artist:"Mu\\"se"'
 
 
+def test_a_compilation_searched_by_various_artists(mb):
+    asked, answers = mb
+    answers.append(Answer(200, {"releases": [RELEASE]}))
+    musicbrainz.fetch({"artist": "Various Artists", "title": "Hits", "various": True})
+    assert asked[0][1]["query"] == 'release:"Hits" AND arid:89ad4ac3-39f7-470e-963a-56509c546377'
+
+
 def test_unreachable(mb):
     _, answers = mb
     answers.append(requests.ConnectionError("down"))

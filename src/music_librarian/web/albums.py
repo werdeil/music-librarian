@@ -352,7 +352,8 @@ def register(app, ctx, index, later):
         snapshots = [tags.read_snapshot(p) for p in sorted(folder.iterdir())
                      if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)]
         album = editions.album_of(snapshots, {"artist": request.form.get("albumartist", ""),
-                                              "title": request.form.get("album", "")})
+                                              "title": request.form.get("album", ""),
+                                              "compilation": request.form.get("compilation", "")})
         found, source, unreachable = editions.look_up(album)
         return render_template("_editions.html", editions=found, held=source == editions.HELD,
                                source=editions.NAMES.get(source),

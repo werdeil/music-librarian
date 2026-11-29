@@ -58,6 +58,30 @@ def test_itunes(web, monkeypatch):
     assert itunes.fetch({**ALBUM, "barcode": "123"})[0]["exact"]
 
 
+COMPILATION = {"artist": "Various Artists", "title": "Hits", "mbid": "", "barcode": "", "tracks": 20,
+               "various": True}
+
+
+def test_itunes_compilation(web, monkeypatch):
+    asked, answers = web
+    monkeypatch.setenv("ITUNES_COUNTRY", "FR")
+    answers["/search"] = {"results": [
+        {**ITUNES, "collectionType": "Compilation", "collectionName": "Hits",
+         "artistName": "Multi-interprètes", "collectionViewUrl": "various"},
+        {**ITUNES, "collectionName": "Hits", "collectionViewUrl": "an artist's"}]}
+    assert [e["url"] for e in itunes.fetch(COMPILATION)] == ["various"]
+    assert asked[0][1]["term"] == "Hits"
+
+
+def test_discogs_compilation(web, monkeypatch):
+    asked, answers = web
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    answers["database/search"] = {"results": [{"title": "Various - Hits", "uri": "/release/1"},
+                                              {"title": "Someone - Hits", "uri": "/release/2"}]}
+    assert [e["url"] for e in discogs.fetch(COMPILATION)] == ["https://www.discogs.com/release/1"]
+    assert asked[0][1] == {"release_title": "Hits", "type": "release", "per_page": 50}
+
+
 def test_discogs(web, monkeypatch):
     asked, answers = web
     assert discogs.fetch(ALBUM) == [] and not asked                      # without a token

@@ -48,7 +48,7 @@ def test_find_by_conditions(lib, tmp_path):
     assert [t.name for t in found(index, search=either).tracks] == ["02 Best Thing.m4a", "02 Two.flac"]
     counts = found(index, view="tracks").counts
     assert counts["lyrics"] == 4 and counts["compilations"] == 1 and counts["cover"] == 3
-    assert found(index).counts["compilations"] == 1 and found(index, "beyonce").counts["composer"] == 0
+    assert found(index).counts["compilations"] == 1 and "composer" not in found(index).counts
     by_title = found(index, search=no_composer, sort="title")
     assert [a.folder for a in by_title.albums] == ["Compilations/Hits"]
 

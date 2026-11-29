@@ -1,5 +1,6 @@
 """The albums whose tracks' years break the rule of dates, on the dashboard."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+from functools import partial
 import re
 
 import pytest
@@ -14,6 +15,7 @@ TO_FIX = '<span class="tile-value">{}</span> <span>albums with years to fix</spa
 
 @pytest.fixture
 def d(tmp_path, make_track, serve):
+    make_track = partial(make_track, disc=1, disctotal=1)   # every album holds its number of discs
     root = tmp_path / "Music"
     for folder, years in (("A/Good", ("2011", "2011")), ("B/Whole", ("2011-05-02", "")),
                           ("C/Missing", ("2011", ""))):

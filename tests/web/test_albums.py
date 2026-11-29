@@ -81,14 +81,16 @@ def test_album_page(dashboard):
 
 
 def test_spread_of_the_album_fields_whose_tracks_differ(lib, make_track):
-    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3)
+    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3,
+               disc=1, disctotal=1)
     spread = library.spread(library.tracks_of(lib / "Beyonce/4"))
     assert spread == {"albumartist": [("Beyonce", [(0, "Run the World"), (1, "Best Thing")]),
                                       ("", [(2, "Bonus")])]}
 
 
 def test_album_page_shows_which_tracks_hold_each_value(dashboard, lib, make_track, tmp_path):
-    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3)
+    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", album="4", track=3,
+               disc=1, disctotal=1)
     scan.run(lib, tmp_path / "state", Log())
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
     assert 'aria-label="Values of the field Album artist"' in page
@@ -555,9 +557,9 @@ def test_library_sorted_and_filtered(dashboard, settled):
 
 def test_library_searched_field_by_field(dashboard):
     page = dashboard.client.get("/library?c=composer:empty", headers=EN).get_data(as_text=True)
-    assert "Albums: " not in page and "Beyonce/4" not in page
+    assert '<p class="muted">Albums: 1</p>' in page and "Beyonce/4" not in page
     assert '<span class="track-count" title="2 of 2 tracks match"' not in page        # every track kept
-    assert 'aria-current="true">Without composer' in page and "1 condition" in page
+    assert "Without composer" not in page and "1 condition" in page
     link = "/library/album?folder=Compilations/Hits&amp;list=search&amp;at=0&amp;search=c%3Dcomposer:empty"
     assert f'href="{link}"' in page
     page = dashboard.client.get("/library?c=artist:is:moby", headers=EN).get_data(as_text=True)

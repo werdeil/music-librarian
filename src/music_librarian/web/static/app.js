@@ -430,6 +430,7 @@
             data.append("artist", form.elements.namedItem(button.dataset.track + ".artist").value);
             data.append("title", form.elements.namedItem(button.dataset.track + ".title").value);
             data.append("album", form.elements.namedItem("album.album").value);
+            data.append("compilation", form.elements.namedItem("album.compilation").value);
             button.disabled = true;
             status.textContent = button.dataset.running;
             fetch(button.dataset.lookup, { method: "POST", body: data })
@@ -894,6 +895,7 @@
             data.append("folder", form.elements.namedItem("folder").value);
             data.append("albumartist", form.elements.namedItem("album.albumartist").value);
             data.append("album", form.elements.namedItem("album.album").value);
+            data.append("compilation", form.elements.namedItem("album.compilation").value);
             button.disabled = true;
             status.textContent = button.dataset.running;
             fetch(button.dataset.editions, { method: "POST", body: data })

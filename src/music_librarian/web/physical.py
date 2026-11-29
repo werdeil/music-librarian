@@ -63,11 +63,13 @@ class Doubts:
 
     def __init__(self, ctx, index, later):
         self.ctx, self.index, self.later = ctx, index, later
-        self.built = None   # (catalog, stamps of the collection and of physical.json, albums, [question])
+        # (catalog, stamps of the collection and of physical.json, albums, [question], folders matched)
+        self.built = None
 
     def queue(self):
-        """([LibraryAlbum] no release matches, [(release, LibraryAlbum, or None for a release to
-        link)]), None until the album list is built, no question without a collection kept."""
+        """([LibraryAlbum] a release may be linked to, every one, since an album is any number of
+        editions; [(release, LibraryAlbum, or None for a release to link)]), None until the album list
+        is built, no question without a collection kept."""
         catalog = self.index.catalog()
         if catalog is None:
             return None
@@ -75,14 +77,14 @@ class Doubts:
         if self.built is None or self.built[0] is not catalog or self.built[1] != stamp:
             kept = collection.kept(self.ctx.state_dir)
             albums, tracks = library_of(catalog)
-            found = []
+            found, matched = [], set()
             if kept:
                 answers = marks.load(self.ctx.state_dir)["answers"]
                 found = plan(albums, tracks, kept["releases"], {})[1].doubtful
                 matches = plan(albums, tracks, kept["releases"], answers)[1]
                 found += [(r, None) for r in matches.absent]
-                albums = [a for a in albums if a.folder not in matches.found]
-            self.built = catalog, stamp, albums, found
+                matched = set(matches.found)
+            self.built = catalog, stamp, albums, found, matched
         return self.built[2], self.built[3]
 
     def item(self, start=0, text=None):
@@ -104,7 +106,7 @@ class Doubts:
             return None, len(left)
         release, album = queue[i]
         item = dict(number=number, total=len(queue), later=keys[i], key=keys[i], release=release,
-                    url=DISCOGS_RELEASE + release["id"], album=album, start=start)
+                    url=DISCOGS_RELEASE + release["id"], album=album, start=start, matched=self.built[4])
         if album is None:
             item["text"] = release["title"] if text is None else text
             item["found"] = search(albums, item["text"])
