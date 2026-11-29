@@ -15,7 +15,7 @@
             <div class="upload" data-upload="{{ url_for('inbox_upload_start') }}" data-csrf="{{ csrf }}"
                  data-extensions="{{ upload.extensions | join(' ') }}" data-junk="{{ upload.junk | join('/') }}"
                  data-max-file="{{ upload.max_file }}" data-texts="{{ t.upload_js | tojson | forceescape }}">
-                <button type="button" data-upload-open{% if not ctx.apply %} disabled{% endif %}>{{ m.icon('upload') }}{{ t.upload_button }}</button>
+                <button type="button" data-upload-open{% if not ctx.apply %} disabled{% endif %}>{{ m.icon('import') }}{{ t.upload_button }}</button>
                 <dialog class="pass-dialog upload-dialog">
                     <h3>{{ t.upload_button }}</h3>
                     <p class="pass-sub">{{ t.upload_help }}</p>
@@ -39,7 +39,7 @@
             </div>
         {% if deezer_keys %}{% include "_deezer.html" %}{% endif %}
         {% endif %}
-            <button type="button" class="primary" data-shows-dialog>{{ m.icon('start') }}{{ t.run_a_pass }}…</button>
+            <button type="button" class="primary" data-shows-dialog>{{ m.icon('start') }}{{ t.run_a_pass }}</button>
             <dialog class="pass-dialog launch-dialog">
                 <h3>{{ t.run_a_pass }}</h3>
                 <div class="pass-cards">
