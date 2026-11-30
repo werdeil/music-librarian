@@ -116,6 +116,15 @@ def test_disc_numbers_shown_for_several_discs(dashboard, lib, make_track, tmp_pa
     assert ">Grouping</button>" in page   # no track has a grouping
 
 
+def test_disc_numbers_shown_while_one_is_missing(dashboard, lib, make_track, tmp_path):
+    page = lambda: dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
+    assert '<table class="tracks" id="tracks">' in page()                 # one disc, each track numbered 1
+    make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", albumartist="Beyonce",
+               album="4", track=3)
+    scan.run(lib, tmp_path / "state", Log())
+    assert '<table class="tracks discs" id="tracks">' in page() and 'name="t2.disc" value=""' in page()
+
+
 def test_disc_name_once_per_disc(dashboard, lib, tmp_path):
     for name in ("01 Run the World", "02 Best Thing"):
         fields.write(lib / f"Beyonce/4/{name}.m4a", "discsubtitle", ["Deluxe"])
