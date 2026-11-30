@@ -529,6 +529,8 @@ def test_work_list_kept_through_preview_and_apply(dashboard, settled):
     assert (form["list"], form["at"]) == ("lyrics", "0")
     page = dashboard.client.post("/library/album", data=form, headers=EN).get_data(as_text=True)
     assert "To apply" in page and "Album 1 of 2" in page and 'name="list" value="lyrics"' in page
+    order = [page.index(f'class="{name}"') for name in ("work-list", "panel panel-preview", "album-head")]
+    assert order == sorted(order)                        # the preview between the list's bar and the album
     following = dashboard.client.post("/library/album", data={**form, "apply": "1"}).location
     [asked] = dashboard.requests.pending()
     assert following == f"/library/album?folder=Beyonce/4&request={asked.id}&list=lyrics&at=0"
