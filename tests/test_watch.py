@@ -315,3 +315,9 @@ def test_web_hosts():
     names = watch.host_names(" NAS.example.org., music.example.org ,")
     assert names == {"nas.example.org", "music.example.org"}
     assert watch.host_names("") == set()
+
+
+def test_apply_accepted_but_hidden():
+    ap = importer.parser("watch", "Watch the Inbox.", dry_run=False)
+    assert "--apply" not in ap.format_help()
+    assert ap.parse_args(["--inbox", "i", "--root", "r", "--apply"]).apply
