@@ -14,6 +14,7 @@
     {% block head %}{% endblock %}
 </head>
 <body>
+    <div class="page-loading"><span class="visually-hidden" role="status" data-loading="{{ t.loading }}"></span></div>
     <header class="top">
         <a class="brand" href="{{ url_for('home') }}">
             <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="24" height="24">
