@@ -108,7 +108,7 @@ The dashboard has no authentication, by design: anyone who can reach its port se
 
 ## Documentation
 
-- [Dashboard](docs/web.md): its pages, the statuses of a run, and its routes
+- [Dashboard](docs/web.md): what it lets you do, the rules it keeps, and the statuses of a run
 - [Naming rules](docs/naming-rules.md): how target paths are built, and when a file counts as in place
 - [Splitting credits](docs/splitting.md): which composer and artist credits are split, and the decisions file
 - [Unifying artist names](docs/dedupe.md): which names are grouped, and the aliases file

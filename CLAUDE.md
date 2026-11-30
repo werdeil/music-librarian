@@ -45,6 +45,8 @@ Imports inside the package are absolute (`from music_librarian.core.lock import 
 
 **`README.md` and `README.fr.md` are kept in lockstep**: a change to one lands in the other in the same PR. The pages under `docs/` are in English only, and every link to them from the French README is flagged "(en anglais)". The dashboard is bilingual too: every string it shows lives in `web/i18n/`, in `fr.py` and `en.py` with the same keys, never hardcoded in a template or a script. A link on the dashboard is a few words, the name of what it opens or a short "see", never a whole sentence or line: a count stays text next to its link, or becomes a tile or a button.
 
+**`docs/web.md` documents what the dashboard lets one do and the rules a change must keep, not what its pages look like.** It names what is non-obvious from the screen and the code (nothing applied without `--apply`, a dry run first, an edit refused when the file changed, where an answer is kept, what reaches the network) and points to the code; colours, layout, the order of a page's parts and the wording of its buttons stay out of it, so a purely visual change leaves it alone.
+
 ## Code style & comments
 
 **Comments are the exception, not the norm.** The default is no comment: intent belongs in naming and small functions, not in prose. When you touch a block, delete the comments in it that the rules below don't justify.

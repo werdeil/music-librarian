@@ -110,7 +110,7 @@ Le dashboard n'a pas d'authentification, par choix : quiconque atteint son port 
 
 En anglais :
 
-- [Dashboard](docs/web.md) : ses pages, les états d'un passage, et ses routes
+- [Dashboard](docs/web.md) : ce qu'il permet, les règles qu'il respecte, et les états d'un passage
 - [Règles de nommage](docs/naming-rules.md) : construction des chemins cibles, et quand un fichier est considéré en place
 - [Découpage des crédits](docs/splitting.md) : quels compositeurs et artistes sont découpés, et le fichier de décisions
 - [Unification des noms d'artistes](docs/dedupe.md) : quels noms sont regroupés, et le fichier d'alias
