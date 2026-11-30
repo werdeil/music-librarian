@@ -471,7 +471,6 @@ EN = {
     "editions_partly_unavailable": "Nothing found; no answer from {names}, try again later.",
     "editions_no_metadata": "An album artist and an album are needed to look up.",
     "editions_release": "Edition",
-    "editions_date": "Date",
     "editions_country": "Country",
     "editions_tracks": "Tracks",
     "editions_pick": "Take {year}",

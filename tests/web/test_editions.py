@@ -53,12 +53,13 @@ def test_editions_listed_and_nothing_written(d, asked):
     assert asked == [{"artist": "A", "title": "B typed", "mbid": "", "barcode": "", "tracks": 2,
                      "discogs": "", "various": False}]
     assert "2 editions on MusicBrainz" in found
-    assert '<tr class="edition-match">' in found and found.index("2011-05-02") < found.index("GB")
+    assert '<tr class="edition-match">' in found
+    assert found.index("https://mb/r1") < found.index("https://mb/r2")
     picked = r'<button type="button" class="link" data-pick-year="2011"\s+title="Take 2011">2011</button>'
     assert re.search(picked, found)
     assert '<a href="https://mb/r1" target="_blank" rel="noopener">B</a>' in found
     assert "<th>Label</th>" not in found and "C1" not in found
-    assert "<th>Format</th>" not in found and "<td>CD</td>" not in found
+    assert "<th>Format</th>" not in found and "<td>CD</td>" not in found and "2011-05-02" not in found
     assert fields.read(str(d.ctx.root / "A/B/01 T1.m4a"))["year"] == ["1973"]
 
 
