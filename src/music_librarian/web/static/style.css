@@ -412,6 +412,8 @@ progress.building::-moz-progress-bar {
 
 .table-wrap {
     overflow-x: auto;
+    margin: -4px;
+    padding: 4px;   /* room for a focused field's outline, which the overflow would clip */
 }
 
 table {
