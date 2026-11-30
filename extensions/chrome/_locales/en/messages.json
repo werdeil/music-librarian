@@ -117,7 +117,7 @@
     "message": "Connected, downloads off"
   },
   "errorDashboardOff": {
-    "message": "The dashboard cannot download: watch runs without --apply, or the Deezer download is off"
+    "message": "The dashboard cannot download: the Deezer download is off"
   },
   "kindAlbum": {
     "message": "album"

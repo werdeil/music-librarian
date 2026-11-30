@@ -61,7 +61,7 @@ def test_empty_inbox_runs_once_per_day(inbox_dir, calls, ticks, monkeypatch):
 def test_passes_recorded_as_started_by_watch(inbox_dir, calls, ticks):
     assert ticks(inbox_dir, [nothing]) == 0
     [record] = runs.recent(state_path())
-    assert (record["command"], record["origin"], record["apply"]) == ("import", "watch", False)
+    assert (record["command"], record["origin"], record["apply"]) == ("import", "watch", True)
 
 
 def test_dashboard_served_while_watching(inbox_dir, calls, ticks, capsys):
@@ -141,7 +141,7 @@ def test_options_passed_to_import(inbox_dir, calls, ticks):
     calls.clear()
     STOP.clear()
     ticks(inbox_dir, [])
-    assert not calls[0].apply
+    assert calls[0].apply                                  # watch applies with or without --apply
 
 
 def test_missing_inbox(tmp_path, calls, ticks):
@@ -262,11 +262,11 @@ def test_organize_retried_while_locked(nightly):
     assert len(nightly.passes) == 2
 
 
-def test_organize_dry_run_once_a_day(nightly):
+def test_organize_once_a_day_whatever_its_last_run(nightly):
     nightly.clock[0] = datetime(2026, 10, 18, 3, 0)
-    nightly.last_run(datetime(2026, 10, 17, 2, 0))    # a dry run does not move last_run forward
+    nightly.last_run(datetime(2026, 10, 17, 2, 0))    # the stub's pass leaves last_run where it was
     nightly.run([nothing, nothing, nothing])
-    assert [(p.since, p.apply) for p in nightly.passes] == [(True, False)]
+    assert [(p.since, p.apply) for p in nightly.passes] == [(True, True)]
 
 
 def test_organize_crash_logged(nightly, monkeypatch, capsys):

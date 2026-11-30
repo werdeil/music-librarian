@@ -72,9 +72,8 @@ def place():
 
 def submit(ctx, command, options, apply, album=None):
     """Queue the pass for watch and redirect to its page, or to the page of `album` (a folder
-    relative to the root) that follows it; 403 without a queue, for an unknown command, or to
-    apply while watch runs without --apply."""
-    if ctx.requests is None or command not in OPTIONS or (apply and not ctx.apply):
+    relative to the root) that follows it; 403 without a queue or for an unknown command."""
+    if ctx.requests is None or command not in OPTIONS:
         abort(403)
     request_id = ctx.requests.submit(command, options, apply).id
     if album is not None:

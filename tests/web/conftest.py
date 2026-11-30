@@ -23,7 +23,7 @@ def serve():
         organize_opts = organize.Options(root=lib, since=True, state_dir=state)
         enrich_opts = enrich.Options(root=lib, state_dir=state, rescan=True)
         requests = Requests(passes(import_opts, organize_opts, enrich_opts, Log()), watch.safe)
-        ctx = web.Context(root=lib, inbox=inbox, state_dir=state, apply=True, requests=requests,
+        ctx = web.Context(root=lib, inbox=inbox, state_dir=state, requests=requests,
                           lyrion=lyrion)
         client = web.create_app(ctx).test_client()
         page = client.get("/", headers={"Accept-Language": "en"}).get_data(as_text=True)

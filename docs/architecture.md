@@ -200,7 +200,7 @@ Each pass is kept in the state folder, whichever way it was started: one row in 
 
 ## Conventions
 
-- Everything is a dry run without `--apply`.
+- Every command is a dry run without `--apply`, but `watch`, which applies the passes it runs: its own, and the dashboard's once their dry run is applied.
 - `organize`, `import`, `enrich`, `split`, `dedupe`, `playcounts`, `deezer` and `physical` each parse their arguments in `main(argv)` into an `Options` dataclass, then do the work in `run(opts, log)`. Commands call each other through these functions, never by building an argument list: `watch` builds the options of each pass once, at startup.
 - Only one `--apply` pass runs at a time, through a lock in the state folder that `run` takes. The lock is not reentrant: `import` files through `organize_pass`, the unlocked function under `organize.run`, while it holds the lock itself, and `import` and `enrich` call `split_pass` and `dedupe_pass` the same way. `deezer` takes no lock: it writes only to a hidden folder of the Inbox, then moves into it.
 - A stop request (SIGTERM from `docker stop`, or Ctrl-C) lets the current file operation finish, then stops. A second Ctrl-C stops at once.

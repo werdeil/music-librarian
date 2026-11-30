@@ -1,6 +1,5 @@
 """A Deezer download asked from the overview's Inbox or from the Chrome extension: queued for watch as
-any pass, applied at once as an upload is, refused while watch runs without --apply or the download is
-off (deezer/config.py).
+any pass, applied at once as an upload is, refused while the download is off (deezer/config.py).
 
 The extension's routes (/deezer/ext/…) answer only a request bearing the key made on the Deezer settings
 page from a chrome-extension:// origin, and 404 before a key is made. They only queue a download and tell how
@@ -72,7 +71,7 @@ def register(app, ctx):
 
     @app.post("/deezer")
     def deezer_download():
-        if ctx.requests is None or not ctx.apply or not config.enabled(state_dir=ctx.state_dir):
+        if ctx.requests is None or not config.enabled(state_dir=ctx.state_dir):
             abort(403)
         value = request.form.get("item", "")
         kind = deezer.kind_of(value) or "album"
@@ -122,7 +121,7 @@ def register_extension(app, ctx):
     @app.route("/deezer/ext/health", methods=["GET", "OPTIONS"])
     def deezer_ext_health():
         return guarded(lambda: (jsonify(status="ok", enabled=config.enabled(state_dir=ctx.state_dir),
-                                       apply=ctx.apply), 200))
+                                       apply=True), 200))
 
     @app.route("/deezer/ext/request", methods=["POST", "OPTIONS"])
     def deezer_ext_request():
@@ -133,8 +132,8 @@ def register_extension(app, ctx):
         return guarded(lambda: _state(request_id))
 
     def _queue():
-        if ctx.requests is None or not ctx.apply or not config.enabled(state_dir=ctx.state_dir):
-            reason = ("watch runs without --apply" if ctx.requests is None or not ctx.apply
+        if ctx.requests is None or not config.enabled(state_dir=ctx.state_dir):
+            reason = ("the dashboard queues no pass" if ctx.requests is None
                       else "the Deezer download is off: no arl, or DEEZER_PRE_KEY and DEEZER_IV not set")
             return jsonify(error=f"the dashboard cannot download: {reason}"), 403
         body = request.get_json(silent=True)

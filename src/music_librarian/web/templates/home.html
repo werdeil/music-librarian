@@ -15,7 +15,7 @@
             <div class="upload" data-upload="{{ url_for('inbox_upload_start') }}" data-csrf="{{ csrf }}"
                  data-extensions="{{ upload.extensions | join(' ') }}" data-junk="{{ upload.junk | join('/') }}"
                  data-max-file="{{ upload.max_file }}" data-texts="{{ t.upload_js | tojson | forceescape }}">
-                <button type="button" data-upload-open{% if not ctx.apply %} disabled{% endif %}>{{ m.icon('import') }}{{ t.upload_button }}</button>
+                <button type="button" data-upload-open>{{ m.icon('import') }}{{ t.upload_button }}</button>
                 <dialog class="pass-dialog upload-dialog">
                     <h3>{{ t.upload_button }}</h3>
                     <p class="pass-sub">{{ t.upload_help }}</p>
@@ -82,8 +82,6 @@
     </div>
     {% if inbox is none %}
     <p class="warning">{{ t.inbox_missing.format(path=ctx.inbox) }}</p>
-    {% elif ctx.requests and not ctx.apply %}
-    <p class="muted">{{ t.upload_read_only }}</p>
     {% endif %}
     <div class="table-wrap">
     <table class="schedule">
@@ -122,7 +120,6 @@
         <dt>{{ t.library }}</dt><dd><code class="path">{{ ctx.root }}</code></dd>
         <dt>{{ t.inbox }}</dt><dd><code class="path">{{ ctx.inbox }}</code></dd>
         <dt>{{ t.state }}</dt><dd><code class="path">{{ ctx.state_dir }}</code></dd>
-        <dt>{{ t.env_mode }}</dt><dd>{{ t.env_applies if ctx.apply else t.env_dry_runs }}</dd>
         <dt>Lyrion</dt><dd>{% if env.lyrion_db %}<code class="path">{{ env.lyrion_db }}</code>
             {%- if env.lyrion_url %} · <code class="path">{{ env.lyrion_url }}</code>{% endif %}
             · {{ t.env_rescans if env.lyrion_rescans else t.env_no_rescan }}{% else %}{{ t.env_none }}{% endif %}</dd>

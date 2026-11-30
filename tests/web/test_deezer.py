@@ -73,13 +73,9 @@ def test_a_short_link_is_explained(ctx):
 
 
 @pytest.mark.usefixtures("configured")
-def test_refused_without_token_or_without_apply(ctx):
-    client, page, token = dashboard(ctx)
+def test_refused_without_token(ctx):
+    client, _page, _token = dashboard(ctx)
     assert client.post("/deezer", data={"item": "302127"}).status_code == 403
-    ctx.apply = False
-    client, page, token = dashboard(ctx)
-    assert "Read-only: previews only." in page and "data-opens-dialog disabled" in page
-    assert client.post("/deezer", data={"csrf": token, "item": "302127"}).status_code == 403
     assert not ctx.requests.pending()
 
 
@@ -206,9 +202,6 @@ def test_the_extension_is_refused_what_the_dashboard_is(ctx):
     refused = ext(client, "POST", "/deezer/ext/request", json={"id": "https://link.deezer.com/s/abc"})
     assert refused.status_code == 400 and "short links" in refused.json["error"]
     assert ext(client, "POST", "/deezer/ext/request", json=["302127"]).status_code == 400
-    ctx.apply = False
-    refused = ext(client, "POST", "/deezer/ext/request", json={"kind": "album", "id": "1"})
-    assert refused.status_code == 403 and "watch runs without --apply" in refused.json["error"]
     assert not ctx.requests.pending()
 
 

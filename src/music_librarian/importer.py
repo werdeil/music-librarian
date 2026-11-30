@@ -26,6 +26,7 @@ following ones stay in the Inbox for the next pass.
 Exit codes: 0 = OK, 2 = at least one item failed or an enrichment failed,
 3 = another pass is running, 4 = stopped before the end.
 """
+import argparse
 import contextlib
 import os
 import shutil
@@ -439,13 +440,18 @@ def purge(opts, log):
                 shutil.rmtree(p)
 
 
-def parser(command="import", description="Import the Inbox into the library."):
+def parser(command="import", description="Import the Inbox into the library.", dry_run=True):
+    """The import's arguments; without `dry_run` (watch), --apply is accepted but neither shown nor
+    needed."""
     ap = arguments.parser(command, description)
     inbox_env = os.environ.get("MUSIC_LIBRARIAN_INBOX")
     ap.add_argument("--inbox", type=Path, default=inbox_env, required=not inbox_env,
                     help="drop folder (default: $MUSIC_LIBRARIAN_INBOX)")
     arguments.add_root(ap, type=Path)
-    arguments.add_apply(ap)
+    if dry_run:
+        arguments.add_apply(ap)
+    else:
+        ap.add_argument("--apply", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--settle", type=float, default=10,
                     help="seconds without change before handling an item")
     ap.add_argument("--keep-days", type=int, default=7, help="days _done/ is kept")

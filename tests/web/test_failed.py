@@ -18,7 +18,7 @@ EN = {"Accept-Language": "en"}
 def ctx(tmp_path):
     inbox = tmp_path / "Inbox"
     (inbox / importer.ERRORS).mkdir(parents=True)
-    return web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state", apply=True,
+    return web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state",
                        requests=Requests({}, watch.safe))
 
 
@@ -109,14 +109,6 @@ def test_only_an_item_of_failed(ctx, post, tmp_path):
         assert post("dismiss", name).status_code == 404
     assert (tmp_path / "outside").is_dir() and (ctx.inbox / "Waiting").is_dir()
 
-
-def test_read_only_without_apply(ctx, client, post):
-    failed_import(ctx, "Broken", "no title")
-    ctx.apply = False
-    page = client.get("/inbox/failed", headers=EN).get_data(as_text=True)
-    assert "Read-only: previews only." in page and "disabled>" in page
-    assert post("retry", "Broken").status_code == 403 and post("dismiss", "Broken").status_code == 403
-    assert (ctx.inbox / importer.ERRORS / "Broken").is_dir()
 
 
 def test_the_dry_run_of_an_import_gives_no_reason(client, ctx):

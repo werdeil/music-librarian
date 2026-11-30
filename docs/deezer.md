@@ -69,7 +69,7 @@ The extension, in [`extensions/chrome`](../extensions/chrome), sends the album o
 2. In Chrome, open `chrome://extensions`, turn on the developer mode, then **Load unpacked** and pick the `extensions/chrome` folder.
 3. In the extension's popup, open the settings (⚙️), type the dashboard's address (`https://nas.local:8443`) and the key, and click **Save**: Chrome asks for access to that address, which the extension needs to reach it.
 
-The badge then reads **Connected**, **Connected, downloads off** when `watch` runs without `--apply` or no arl is given, or **Key refused** when the key is not the dashboard's latest. On a Deezer album or playlist page, its address fills the popup's field, which also takes an album id; the line below says what will be downloaded, and **Download** queues the pass. When the dashboard refuses, the popup shows its reason. The extension's routes answer only a `chrome-extension://` origin bearing the key, and only queue: see [web.md](web.md#downloading-from-deezer).
+The badge then reads **Connected**, **Connected, downloads off** when no arl is given, or **Key refused** when the key is not the dashboard's latest. On a Deezer album or playlist page, its address fills the popup's field, which also takes an album id; the line below says what will be downloaded, and **Download** queues the pass. When the dashboard refuses, the popup shows its reason. The extension's routes answer only a `chrome-extension://` origin bearing the key, and only queue: see [web.md](web.md#downloading-from-deezer).
 
 ## Troubleshooting
 

@@ -92,9 +92,8 @@
     <pre class="log">{% for line in preview.problems %}<span class="line warning">{{ line }}</span>
 {% endfor %}</pre>
     {% endif %}
-    {% if changed and not ctx.apply %}<p class="warning">{{ t.album_read_only }}</p>{% endif %}
     <div class="actions">
-        {% if changed and ctx.apply %}
+        {% if changed %}
         <button type="submit" form="album-form" name="apply" value="1" class="primary">{{ m.icon('apply') }}{{ t.album_apply }}</button>
         {% endif %}
         <a class="button" href="{{ url_for('album_page', folder=folder, **place) }}" data-discards>{{ m.icon('cancel') }}{{ t.album_discard }}</a>

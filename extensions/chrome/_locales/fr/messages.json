@@ -117,7 +117,7 @@
     "message": "Connecté, téléchargement désactivé"
   },
   "errorDashboardOff": {
-    "message": "Le tableau de bord ne peut pas télécharger : watch tourne sans --apply, ou le téléchargement Deezer est désactivé"
+    "message": "Le tableau de bord ne peut pas télécharger : le téléchargement Deezer est désactivé"
   },
   "kindAlbum": {
     "message": "album"

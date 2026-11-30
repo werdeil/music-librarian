@@ -46,7 +46,6 @@ class Context:  # pylint: disable=too-many-instance-attributes  # one per settin
     root: Path
     inbox: Path
     state_dir: Path
-    apply: bool = False
     interval: float = 30
     organize_at: time | None = None
     enrich_at: tuple | None = None   # (weekday, time), as watch.weekly parses it

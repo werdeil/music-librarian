@@ -21,7 +21,7 @@ EN = {"Accept-Language": "en"}
 def ctx(tmp_path):
     inbox = tmp_path / "Inbox"
     inbox.mkdir()
-    return web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state", apply=True,
+    return web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state",
                        requests=Requests({}, watch.safe))
 
 
@@ -50,20 +50,11 @@ def test_home_offers_the_upload(d):
     assert 'data-upload="/inbox/uploads"' in page and ".flac" in page and "Read-only" not in page
 
 
-def test_read_only_without_apply(ctx):
-    ctx.apply = False
-    client = web.create_app(ctx).test_client()
-    page = client.get("/", headers=EN).get_data(as_text=True)
-    assert "data-upload-open disabled" in page and "Read-only: previews only." in page
-    token = re.search(r'name="csrf" value="([^"]+)"', page)[1]
-    assert client.post("/inbox/uploads", data={"csrf": token}).status_code == 403
-    assert not any(ctx.inbox.iterdir())
-
 
 def test_no_upload_without_a_queue(tmp_path):
     (tmp_path / "Inbox").mkdir()
-    client = web.create_app(web.Context(root=tmp_path, inbox=tmp_path / "Inbox", state_dir=tmp_path / "s",
-                                        apply=True)).test_client()
+    ctx = web.Context(root=tmp_path, inbox=tmp_path / "Inbox", state_dir=tmp_path / "s")
+    client = web.create_app(ctx).test_client()
     assert "data-upload" not in client.get("/", headers=EN).get_data(as_text=True)
 
 
