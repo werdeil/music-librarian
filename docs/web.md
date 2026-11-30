@@ -4,7 +4,7 @@
 
 ## Rules
 
-- **Nothing is applied without `watch --apply`**: the dashboard then runs dry runs only and disables what would change the library or the Inbox.
+- **`watch` applies**: its own passes and the dashboard's are applied, `--apply` being accepted and doing nothing; only the commands run by hand stay dry runs without it.
 - **A dry run first**: a pass is queued as a dry run, and applying it queues the same command again, planning anew. An album's form previews itself before **Apply**; its page's **Undo** is applied at once. Act at once, without a pass: the Deezer download, an upload, a failed import retried or set aside, and every answer.
 - **`watch` runs the passes**, between its own jobs and under the lock (`web/passes.py`). A request that finds the lock taken is dropped; a restart drops the queue.
 - **Every pass is journaled**, so it can be undone from its run's page or with `undo`.

@@ -13,9 +13,11 @@ date): a container restart or a manual pass does not make it run twice.
 Without a known last pass nothing runs (a full pass is long, it is done by
 hand).
 
-  music-librarian watch           # dry-run import on every new drop
-  music-librarian watch --apply   # actually import
-  music-librarian watch --apply --organize-at 02:00 --enrich-at "sun 03:00"
+  music-librarian watch
+  music-librarian watch --organize-at 02:00 --enrich-at "sun 03:00"
+
+watch applies every pass it runs, its own and the dashboard's; --apply is accepted and does
+nothing. The commands run by hand stay dry runs without --apply.
 
 With --enrich-at "DAY HH:MM" (mon … sun, French names accepted), the enrichment of the whole
 library (enrich: missing gain, covers, lyrics) runs every week from that
@@ -30,7 +32,7 @@ without $DISCOGS_TOKEN the slot is left out.
 With --listen [HOST:]PORT, the dashboard (web/) is served on that address
 (every interface without a host): the recent runs and their output, the
 schedule and the Inbox. The passes it asks for are queued and run by this
-loop, between its other jobs; it can only apply them when watch does. It
+loop, between its other jobs, each as a dry run first. It
 answers to an address, a name without a dot or under a local suffix (.local,
 .lan…), and the names of --web-hosts, never to another name (DNS rebinding).
 
@@ -201,7 +203,7 @@ class Weekly:
 def start_dashboard(args, physical_at, import_opts, requests, log):
     from music_librarian.web import server  # pylint: disable=import-outside-toplevel  # Flask only with --listen
     ctx = server.Context(root=import_opts.root, inbox=import_opts.inbox, state_dir=import_opts.state_dir,
-                         apply=args.apply, interval=args.interval, organize_at=args.organize_at,
+                         interval=args.interval, organize_at=args.organize_at,
                          enrich_at=args.enrich_at, physical_at=physical_at, requests=requests,
                          hosts=frozenset(args.web_hosts),
                          lyrion=import_opts.lyrion)
@@ -218,7 +220,7 @@ def pause(seconds, wake):
 
 
 def main(argv=None):
-    ap = importer.parser("watch", "Watch the Inbox and run the import.")
+    ap = importer.parser("watch", "Watch the Inbox and run the import.", dry_run=False)
     ap.add_argument("--interval", type=float, default=30,
                     help="seconds between two reads of the Inbox")
     ap.add_argument("--organize-at", type=hhmm, metavar="HH:MM",
@@ -236,6 +238,7 @@ def main(argv=None):
                          "or under .local, .lan, .home, .home.arpa or .internal "
                          "(default: $MUSIC_LIBRARIAN_WEB_HOSTS)")
     args = ap.parse_args(argv)
+    args.apply = True
     import_opts = importer.options(args)
     state_dir = import_opts.state_dir
     organize_opts = organize.Options(root=import_opts.root, since=True, apply=args.apply,
@@ -264,7 +267,7 @@ def main(argv=None):
     if args.physical_at and not physical_at:
         log("SKIPPED  weekly physical: $DISCOGS_TOKEN is not set")
     server = start_dashboard(args, physical_at, import_opts, requests, log) if args.listen else None
-    log(f"[{'APPLY' if args.apply else 'DRY-RUN'}] watching {args.inbox} "
+    log(f"[APPLY] watching {args.inbox} "
         f"every {args.interval:g} s"
         + (f", organize every day at {args.organize_at:%H:%M}" if args.organize_at else "")
         + (f", enrich every {DAYS[args.enrich_at[0]]} at {args.enrich_at[1]:%H:%M}"

@@ -91,7 +91,7 @@ def test_home_without_history(client):
     assert "No pass running" in page and 'class="button activity-history" href="/runs"' in page
     assert "spinner" not in page.split("</details>")[0]
     assert "Every day at 02:00" in page and "Every Sunday at 03:00" in page
-    assert "Read-only (dry run)" in page and "Every Sunday at 04:00" not in page
+    assert "Read-only" not in page and "Every Sunday at 04:00" not in page
 
 
 def test_home_schedules_the_weekly_physical(client, ctx):
@@ -99,10 +99,6 @@ def test_home_schedules_the_weekly_physical(client, ctx):
     page = client.get("/", headers=EN).get_data(as_text=True)
     assert "Every Sunday at 04:00" in page
 
-
-def test_no_mode_badge_when_watch_applies(client, ctx):
-    ctx.apply = True
-    assert "Read-only" not in client.get("/", headers=EN).get_data(as_text=True)
 
 
 def test_home_in_french(client, ctx):
@@ -182,7 +178,7 @@ def test_environment_at_the_bottom_of_the_overview(client, ctx, monkeypatch):
     page = client.get("/", headers=EN).get_data(as_text=True)
     env = page[page.index("<summary>Environment</summary>"):page.index("<footer>")]
     assert str(ctx.root) in env and str(ctx.inbox) in env and str(ctx.state_dir) in env
-    assert "<dd>previews only</dd>" in env and "<dt>Lyrion</dt><dd>none</dd>" in env
+    assert "<dt>Mode</dt>" not in env and "<dt>Lyrion</dt><dd>none</dd>" in env
     assert "<dd>netease</dd>" in env and "no validated list · iTunes lookup (US)" in env
     assert str(ctx.state_dir) not in client.get("/runs", headers=EN).get_data(as_text=True)
 

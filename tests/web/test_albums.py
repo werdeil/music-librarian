@@ -294,14 +294,6 @@ def test_queued_pass_cancelled_from_the_album_page(dashboard):
     assert "Request cancelled" in dashboard.client.get(back, headers=EN).get_data(as_text=True)
 
 
-def test_no_apply_offered_while_watch_runs_without_apply(dashboard):
-    dashboard.ctx.apply = False
-    form = album_form(dashboard, "Beyonce/4", **{"album.year": "2011"})
-    page = dashboard.client.post("/library/album", data=form, headers=EN).get_data(as_text=True)
-    assert "Previews only: these changes cannot" in page and 'name="apply" value="1"' not in page
-    form["apply"] = "1"
-    assert dashboard.client.post("/library/album", data=form).status_code == 403
-
 
 def test_edit_refused_when_the_track_changed_meanwhile(dashboard, lib):
     form = album_form(dashboard, "Beyonce/4", **{"t0.composer": "The-Dream"})

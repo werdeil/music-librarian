@@ -416,18 +416,6 @@ progress.building::-moz-progress-bar {
     }
 }
 
-.mode {
-    display: inline-flex;
-    box-sizing: border-box;
-    align-items: center;
-    height: 34px;
-    font-size: var(--fs-sm);
-    padding: 0 0.7rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-color);
-    color: var(--warning);
-}
-
 .visually-hidden {
     position: absolute;
     width: 1px;

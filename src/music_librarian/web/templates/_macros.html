@@ -60,7 +60,7 @@
     </dl>
     {% endif %}
     <div class="actions">
-        {% if run and not asked.apply and ctx.apply and run.options is not none %}
+        {% if run and not asked.apply and run.options is not none %}
         <form method="post" action="{{ url_for('apply_run', run_id=run.id) }}">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="album" value="{{ album }}">

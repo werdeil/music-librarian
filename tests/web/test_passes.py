@@ -37,10 +37,10 @@ def requests(fake):
                                                    "dedupe", "undo")}, watch.safe)
 
 
-def dashboard(tmp_path, requests, apply=True):
+def dashboard(tmp_path, requests):
     inbox = tmp_path / "Inbox"
     inbox.mkdir(exist_ok=True)
-    ctx = web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state", apply=apply,
+    ctx = web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state",
                       organize_at=time(2, 0), requests=requests)
     client = web.create_app(ctx).test_client()
     token = re.search(r'name="csrf" value="([^"]+)"', client.get("/", headers=EN).get_data(as_text=True))[1]
@@ -122,12 +122,8 @@ def test_enrich_options_shown_ticked(tmp_path, requests):
     assert 'data-long="since" data-long-when="unchecked"' in page
 
 
-def test_apply_only_when_watch_applies(tmp_path, requests):
-    _, client, token = dashboard(tmp_path, requests, apply=False)
-    assert client.post("/passes", data={"command": "import", "apply": "1", "csrf": token}).status_code == 403
-    page = client.get("/", headers=EN).get_data(as_text=True)
-    assert "Previews only: no pass can be applied" in page
-    _, client, token = dashboard(tmp_path, Requests({}, watch.safe), apply=True)
+def test_a_pass_queued_applied(tmp_path):
+    _, client, token = dashboard(tmp_path, Requests({}, watch.safe))
     assert client.post("/passes", data={"command": "import", "apply": "1", "csrf": token}).status_code == 302
 
 

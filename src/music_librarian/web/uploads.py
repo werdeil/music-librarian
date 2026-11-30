@@ -30,13 +30,13 @@ def sent_path(rel):
 
 
 def register(app, ctx):
-    """Add the routes that send files to the Inbox, refused while watch runs without --apply."""
+    """Add the routes that send files to the Inbox, refused without a queue of passes."""
 
     def error(key, status, **values):
         return jsonify(error=texts()[key].format(**values)), status
 
     def allowed():
-        if ctx.requests is None or not ctx.apply:
+        if ctx.requests is None:
             abort(403)
         if not ctx.inbox.is_dir():
             abort(404)

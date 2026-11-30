@@ -264,7 +264,7 @@ def register(app, ctx):
             "run.html", run=shown(run), lines=list(zip(lines, kinds(lines))), offset=offset,
             boxes=boxes_ticked(run["command"], run["options"])
             if run["options"] is not None and FORMS.get(run["command"]) else None,
-            can_apply=bool(ctx.requests and ctx.apply and run["options"] is not None and not run["apply"]),
+            can_apply=bool(ctx.requests and run["options"] is not None and not run["apply"]),
             can_stop=stoppable(ctx, run), journal=journal, back=back,
             held=held_in_failed(run_id) if runs.status(run) in PROBLEMS and not run["checked"] else [],
             filters=filters, history_url=url_for("history", **filters))

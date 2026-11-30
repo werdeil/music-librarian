@@ -1,5 +1,5 @@
 {# The overview's Deezer download, shown once its keys are set: a button beside the upload's. #}
-{% set deezer_off = not ctx.apply or not deezer_ready %}
+{% set deezer_off = not deezer_ready %}
 <form method="post" action="{{ url_for('deezer_download') }}" class="deezer">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <button type="button" data-opens-dialog{% if deezer_off %} disabled{% endif %}>{{ m.icon('import') }}{{ t.deezer_title }}</button>

@@ -15,7 +15,8 @@ music-librarian — single entry point.
   music-librarian deezer ID|URL...            download from Deezer into the Inbox (deezer/)
   music-librarian physical [options]          mark the albums of the Discogs collection (physical/)
 
-Everything is a dry run without --apply. `music-librarian <command> --help` for the options,
+Every command is a dry run without --apply, but watch, which applies its passes.
+`music-librarian <command> --help` for the options,
 `music-librarian --version` for the version.
 """
 import sys

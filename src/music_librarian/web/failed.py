@@ -52,10 +52,10 @@ def held(state_dir: Path, inbox: Path, run_id):
 
 
 def register(app, ctx):
-    """Add the page of the failed imports and its two actions, refused while watch runs without --apply."""
+    """Add the page of the failed imports and its two actions, refused without a queue of passes."""
 
     def chosen():
-        if ctx.requests is None or not ctx.apply:
+        if ctx.requests is None:
             abort(403)
         name = request.form.get("name", "")
         if name not in entries(ctx.inbox):
