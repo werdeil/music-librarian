@@ -239,6 +239,7 @@
                     return;
                 }
                 if (data.ready) {
+                    window.showLoading();
                     window.location.reload();
                 } else {
                     setTimeout(poll, POLL_MS);
@@ -297,6 +298,7 @@
                 if (data.status === "running") {
                     setTimeout(poll, POLL_INTERVAL_MS);
                 } else {
+                    window.showLoading();
                     window.location.reload();
                 }
             })
@@ -534,8 +536,10 @@
                     shown(data.progress);
                     setTimeout(poll, POLL_MS);
                 } else if (data.album) {
+                    window.showLoading();
                     window.location.replace(data.album);
                 } else {
+                    window.showLoading();
                     window.location.reload();
                 }
             })
@@ -1238,6 +1242,7 @@
     close.addEventListener("click", function () { dialog.close(); });
     dialog.addEventListener("close", function () {
         if (finished) {
+            window.showLoading();
             window.location.reload();
         }
     });
@@ -1247,4 +1252,58 @@
             event.returnValue = "";
         }
     });
+}());
+
+// While the next page is on its way, which can take long during a pass, the page shows it is loading:
+// a link followed, a form sent, a reload. A page left in a prompt to stay, or come back to, is itself again.
+(function () {
+    "use strict";
+
+    var status = document.querySelector("[data-loading]");
+
+    function leaving(control) {
+        document.documentElement.classList.add("leaving");
+        if (control) {
+            control.classList.add("loading-from");
+        }
+        if (status) {
+            status.textContent = status.dataset.loading;
+        }
+    }
+
+    function stayed() {
+        document.documentElement.classList.remove("leaving");
+        document.querySelectorAll(".loading-from").forEach(function (control) {
+            control.classList.remove("loading-from");
+        });
+        if (status) {
+            status.textContent = "";
+        }
+    }
+
+    window.showLoading = leaving;
+    document.addEventListener("submit", function (event) {
+        if (!event.defaultPrevented && !event.target.getAttribute("target")) {
+            leaving(event.submitter);
+        }
+    });
+    document.addEventListener("click", function (event) {
+        var link = event.target.closest ? event.target.closest("a[href]") : null;
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey
+                || event.shiftKey || event.altKey || link.getAttribute("target") || link.hasAttribute("download")
+                || link.getAttribute("href").charAt(0) === "#"
+                || new URL(link.href, window.location.href).origin !== window.location.origin) {
+            return;
+        }
+        leaving(link);
+    });
+    // registered after the other scripts' own, so that a prompt to stay is known
+    window.addEventListener("beforeunload", function (event) {
+        if (event.defaultPrevented) {
+            stayed();
+        } else {
+            leaving();
+        }
+    });
+    window.addEventListener("pageshow", stayed);
 }());

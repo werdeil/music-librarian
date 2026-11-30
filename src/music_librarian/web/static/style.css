@@ -2685,3 +2685,91 @@ table.tracks .lyrics-row input[type="checkbox"] {
 .failed-rows .actions {
     margin: 0;
 }
+
+.page-loading {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    height: 3px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.page-loading::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: var(--accent-color);
+    animation: sweep 1.2s ease-in-out infinite;
+}
+
+.leaving {
+    cursor: progress;
+}
+
+.leaving .page-loading,
+.leaving main {
+    transition: opacity 0.2s 0.15s;
+}
+
+.leaving .page-loading {
+    opacity: 1;
+}
+
+.leaving main {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.leaving button.loading-from > .icon:first-child {
+    display: none;
+}
+
+.leaving button.loading-from:has(> .icon:first-child)::before,
+.leaving button.loading-from:not(:has(> .icon:first-child))::after {
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    width: 1.1em;
+    height: 1.1em;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.2em;
+    animation: spin 0.9s linear infinite;
+}
+
+.leaving button.loading-from:has(> .icon:first-child)::before {
+    margin-right: 0.45em;
+}
+
+.leaving button.loading-from:not(:has(> .icon:first-child))::after {
+    margin-left: 0.45em;
+}
+
+@keyframes sweep {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-loading::before {
+        width: 100%;
+        animation: none;
+    }
+
+    .leaving button.loading-from::before,
+    .leaving button.loading-from::after {
+        animation: none;
+    }
+}
