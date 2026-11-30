@@ -54,6 +54,7 @@ def test_editions_listed_and_nothing_written(d, asked):
     assert '<tr class="edition-match">' in found and found.index("2011-05-02") < found.index("GB")
     assert '<button type="button" data-pick-year="2011">Take 2011</button>' in found
     assert '<a href="https://mb/r1" target="_blank" rel="noopener">B</a>' in found
+    assert "<th>Label</th>" not in found and "C1" not in found
     assert fields.read(str(d.ctx.root / "A/B/01 T1.m4a"))["year"] == ["1973"]
 
 

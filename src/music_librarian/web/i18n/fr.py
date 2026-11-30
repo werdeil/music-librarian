@@ -480,7 +480,6 @@ FR = {
     "editions_release": "Édition",
     "editions_date": "Date",
     "editions_country": "Pays",
-    "editions_label": "Label",
     "editions_tracks": "Morceaux",
     "editions_pick": "Prendre {year}",
     "editions_exact": "Désignée par l'identifiant MusicBrainz ou le code-barres de l'album",
