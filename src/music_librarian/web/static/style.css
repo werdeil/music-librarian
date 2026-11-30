@@ -417,8 +417,12 @@ progress.building::-moz-progress-bar {
 }
 
 .mode {
+    display: inline-flex;
+    box-sizing: border-box;
+    align-items: center;
+    height: 34px;
     font-size: var(--fs-sm);
-    padding: 0.2rem 0.6rem;
+    padding: 0 0.7rem;
     border-radius: 999px;
     border: 1px solid var(--border-color);
     color: var(--warning);
@@ -2237,6 +2241,11 @@ table.found-tracks td.number {
 }
 
 @media (max-width: 640px) {
+    #activity {
+        order: 1;
+        min-width: 0;
+    }
+
     .activity-panel {
         position: fixed;
         right: 1rem;
