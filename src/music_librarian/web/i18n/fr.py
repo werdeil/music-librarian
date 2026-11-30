@@ -133,6 +133,7 @@ FR = {
     "recent_problems": "Passages à problème non vérifiés ces 7 derniers jours : {n}",
     "activity_one": "{command} en cours",
     "activity_many": "{n} passages en cours",
+    "activity_none": "Aucun passage en cours",
     "activity_queued": "En file : {n}",
     "history": "Historique",
     "mode_dry_run": "Lecture seule (dry run)",

@@ -236,6 +236,12 @@ main section > :last-child {
     margin-left: auto;
 }
 
+#activity {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 4.2rem;
+}
+
 .activity {
     position: relative;
     font-size: var(--fs-sm);
@@ -243,14 +249,35 @@ main section > :last-child {
 
 .activity summary {
     display: flex;
+    box-sizing: border-box;
     align-items: center;
+    justify-content: center;
     gap: 0.4rem;
-    padding: 0.2rem 0.6rem;
-    border: 1px solid var(--accent-color);
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border-color);
     border-radius: 999px;
-    color: var(--text-bright);
+    background: var(--input-bg);
+    color: var(--text-muted);
+    font-size: var(--fs-md);
     cursor: pointer;
     list-style: none;
+}
+
+.activity summary .icon {
+    margin: 0;
+}
+
+.activity.busy summary {
+    width: auto;
+    min-width: 34px;
+    padding: 0 0.7rem;
+    border-color: var(--accent-color);
+    color: var(--text-bright);
+}
+
+.activity summary .num {
+    font-variant-numeric: tabular-nums;
 }
 
 .activity summary::-webkit-details-marker {
@@ -292,10 +319,32 @@ main section > :last-child {
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
+    margin: -0.3rem -0.4rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+a.activity-what:hover,
+a.activity-what:focus-visible {
+    background: var(--input-bg);
 }
 
 .activity-what > :first-child {
     font-weight: 600;
+    color: var(--text-bright);
+}
+
+.activity-history.button {
+    display: flex;
+    justify-content: center;
+    margin: 0.6rem 0 0.5rem;
+}
+
+.activity-items + .activity-history,
+.activity-heading + .activity-items + .activity-history {
+    margin-top: 0.4rem;
 }
 
 .activity-items form {
@@ -368,8 +417,12 @@ progress.building::-moz-progress-bar {
 }
 
 .mode {
+    display: inline-flex;
+    box-sizing: border-box;
+    align-items: center;
+    height: 34px;
     font-size: var(--fs-sm);
-    padding: 0.2rem 0.6rem;
+    padding: 0 0.7rem;
     border-radius: 999px;
     border: 1px solid var(--border-color);
     color: var(--warning);
@@ -2188,6 +2241,11 @@ table.found-tracks td.number {
 }
 
 @media (max-width: 640px) {
+    #activity {
+        order: 1;
+        min-width: 0;
+    }
+
     .activity-panel {
         position: fixed;
         right: 1rem;

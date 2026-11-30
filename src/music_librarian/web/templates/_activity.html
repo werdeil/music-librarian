@@ -1,21 +1,22 @@
 {% import "_macros.html" as m %}
-{% if activity.running or activity.queued %}
-<details class="activity">
-    <summary>
-        {% if activity.running %}<span class="spinner" aria-hidden="true"></span>{% endif %}
-        {% if activity.running | length == 1 %}{{ t.activity_one.format(command=t.commands.get(activity.running[0].command, activity.running[0].command)) }}
-        {%- elif activity.running %}{{ t.activity_many.format(n=activity.running | length) }}
-        {%- else %}{{ t.activity_queued.format(n=activity.queued | length) }}{% endif %}
+{% set busy = activity.running | length + activity.queued | length %}
+{% set label = (t.activity_one.format(command=t.commands.get(activity.running[0].command, activity.running[0].command))
+                if activity.running | length == 1 else t.activity_many.format(n=activity.running | length)
+                if activity.running else t.activity_queued.format(n=activity.queued | length)) if busy else t.history %}
+<details class="activity{% if busy %} busy{% endif %}">
+    <summary title="{{ label }}" aria-label="{{ label }}">
+        {%- if busy %}<span class="spinner" aria-hidden="true"></span><span class="num">{{ busy }}</span>
+        {%- else %}{{ m.icon('clock') }}{% endif -%}
     </summary>
     <div class="activity-panel">
         {% if activity.running %}
         <ul class="activity-items">
         {% for run in activity.running %}
-            <li><div class="activity-what">
-                    <a href="{{ url_for('run_page', run_id=run.id) }}">{{ t.commands.get(run.command, run.command) }}</a>
+            <li><a class="activity-what" href="{{ url_for('run_page', run_id=run.id) }}">
+                    <span>{{ t.commands.get(run.command, run.command) }}</span>
                     <span class="muted">{{ run.when }} · {{ run.duration }}</span>
                     <span class="muted">{{ m.origin(t, run) }}</span>
-                </div>
+                </a>
                 {% if run.stoppable %}{{ m.stop_form(t, csrf, run) }}{% endif %}</li>
         {% endfor %}
         </ul>
@@ -32,6 +33,7 @@
         {% endfor %}
         </ul>
         {% endif %}
+        {% if not busy %}<p class="muted activity-heading">{{ t.activity_none }}</p>{% endif %}
+        <a class="button activity-history" href="{{ url_for('history') }}">{{ m.icon('clock') }}{{ t.history }}</a>
     </div>
 </details>
-{% endif %}
