@@ -2224,23 +2224,35 @@ table.found-tracks td.number {
         display: none;
     }
 
-    table.tracks,
-    table.tracks tbody {
+    table.tracks {
         display: block;
+    }
+
+    table.tracks tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
     }
 
     table.tracks tr {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 0.4rem 0.6rem;
-        padding: 0.6rem 0;
-        border-bottom: 1px solid var(--border-color);
+        padding: 0.6rem;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+    }
+
+    table.tracks tr.disc-row {
+        margin-top: 0.4rem;
+        padding: 0;
+        border: 0;
     }
 
     table.tracks tr.to-sort {
+        border-color: color-mix(in srgb, var(--warning) 45%, transparent);
         background: color-mix(in srgb, var(--warning) 12%, transparent);
         box-shadow: inset 3px 0 0 var(--warning);
-        padding-left: 0.6rem;
     }
 
     table.tracks tr.to-sort > td {
