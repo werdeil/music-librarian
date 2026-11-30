@@ -379,7 +379,7 @@ EN = {
     "work_search": "Search",
     "no_album": "No album matches",
     "library_empty": "The metadata cache is empty: read the library first.",
-    "still_building": "Being worked out: the page updates by itself.",
+    "still_building": "Being worked out",
     "tracks_count": "Tracks: {n}",
     "track_one": "{n} track",
     "track_many": "{n} tracks",

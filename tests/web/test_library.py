@@ -194,9 +194,10 @@ def test_pages_while_the_first_build_runs(dashboard, monkeypatch):
     try:
         page = client.get("/library", headers=EN).get_data(as_text=True)
         assert "Being worked out" in page and '<progress class="building" max="100" value="' in page
+        assert '<div class="progress-row">' in page and " %</span></div>" in page    # the overview's own row
         assert "Being worked out" in client.get("/library/lyrics", headers=EN).get_data(as_text=True)
         tiles = client.get("/", headers=EN).get_data(as_text=True)
-        assert '<div class="lib-progress">' in tiles and "Library being worked out" in tiles
+        assert '<div class="progress-row">' in tiles and "Library being worked out" in tiles
         assert 'data-refresh="/tiles"' in tiles and "data-reload-when-built" not in tiles
         fragment = client.get("/tiles", headers=EN).get_data(as_text=True)
         assert fragment.count('<article class="stat building">') == 4 and 'class="cta-btn"' not in fragment

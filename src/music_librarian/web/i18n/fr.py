@@ -386,7 +386,7 @@ FR = {
     "work_search": "Recherche",
     "no_album": "Aucun album ne correspond",
     "library_empty": "Le cache des métadonnées est vide : lisez d'abord la bibliothèque.",
-    "still_building": "Calcul en cours : la page se met à jour d'elle-même.",
+    "still_building": "Calcul en cours",
     "tracks_count": "Pistes : {n}",
     "track_one": "{n} piste",
     "track_many": "{n} pistes",

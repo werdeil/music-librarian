@@ -134,3 +134,9 @@
       title="{{ t.physical_badge_title }}{% if partly %} ({{ partly }}){% endif %}">{{ icon('physical') }}
     <span class="visually-hidden">{{ t.physical_badge }}{% if partly %} {{ partly }}{% endif %}</span></span>
 {%- endmacro %}
+
+{% macro build_progress(label, percent, live=false) -%}
+<div class="progress-row"><span class="spinner" aria-hidden="true"></span><span>{{ label }}</span>
+    <progress class="building" max="100" value="{{ percent }}" aria-label="{{ label }}"{% if live %} data-build-progress{% endif %}>{{ percent }} %</progress>
+    <span class="num"{% if live %} data-build-percent{% endif %}>{{ percent }} %</span></div>
+{%- endmacro %}
