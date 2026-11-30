@@ -473,7 +473,6 @@ EN = {
     "editions_release": "Edition",
     "editions_date": "Date",
     "editions_country": "Country",
-    "editions_label": "Label",
     "editions_tracks": "Tracks",
     "editions_pick": "Take {year}",
     "editions_exact": "Named by the album's MusicBrainz id or barcode",

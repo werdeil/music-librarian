@@ -4,7 +4,7 @@
 <div class="table-wrap">
 <table class="editions">
     <thead><tr><th>{{ t.field_year }}</th><th>{{ t.editions_release }}</th><th>{{ t.editions_date }}</th>
-        <th>{{ t.editions_country }}</th><th>{{ t.editions_label }}</th><th>{{ t.editions_tracks }}</th>
+        <th>{{ t.editions_country }}</th><th>{{ t.editions_tracks }}</th>
         <th>{{ t.format }}</th><th></th></tr></thead>
     <tbody>
     {% for e in editions %}
@@ -15,7 +15,6 @@
                 {% if e.exact %}<span class="edition-exact" title="{{ t.editions_exact }}">✓</span>{% endif %}</td>
             <td>{{ e.date }}</td>
             <td>{{ e.country }}</td>
-            <td>{{ e.label }}{% if e.catalog %} <span class="muted">{{ e.catalog }}</span>{% endif %}</td>
             <td>{{ e.tracks or '' }}</td>
             <td>{{ e.format }}</td>
             <td>{% if e.year %}<button type="button" data-pick-year="{{ e.year }}">{{ t.editions_pick.format(year=e.year) }}</button>{% endif %}</td>
