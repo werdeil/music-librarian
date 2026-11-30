@@ -651,11 +651,10 @@ def disc_names(tracks):
     return {disc: names.pop() if len(names) == 1 else None for disc, names in seen.items()}
 
 
-def several_discs(tracks):
-    """Whether the album page opens with the discs shown: not for one disc numbered 1 or not at
-    all, without a name."""
-    return (any(values and (values["disc"] not in ([], ["1"]) or values["discsubtitle"])
-                for _, values in tracks)
+def discs_shown(tracks):
+    """Whether the album page opens with the discs shown: not for one disc numbered 1 on every
+    track, without a name."""
+    return (any(values and (values["disc"] != ["1"] or values["discsubtitle"]) for _, values in tracks)
             or common(tracks)["disctotal"] not in ("", "1"))
 
 

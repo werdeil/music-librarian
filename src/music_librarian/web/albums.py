@@ -183,7 +183,7 @@ def register(app, ctx, index, later):
         owned = physical.album_state(tracks)
         page = render_template("album.html", folder=rel, tracks=tracks, common=library.common(tracks),
                                spread=library.spread(tracks),
-                               discs=library.several_discs(tracks), groupings=library.has_groupings(tracks),
+                               discs=library.discs_shown(tracks), groupings=library.has_groupings(tracks),
                                disc_of=library.disc_of,
                                disc_names=library.disc_names(tracks),
                                seen=library.seen_state(tracks), genres=sorted(set(mapping.values())),
