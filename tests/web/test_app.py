@@ -86,7 +86,10 @@ def test_translations_have_the_same_keys():
 
 def test_home_without_history(client):
     page = client.get("/", headers=EN).get_data(as_text=True)
-    assert 'class="activity"' not in page and "Never" in page
+    assert "Never" in page
+    assert '<details class="activity">' in page and 'title="History"' in page
+    assert "No pass running" in page and 'class="button activity-history" href="/runs"' in page
+    assert "spinner" not in page.split("</details>")[0]
     assert "Every day at 02:00" in page and "Every Sunday at 03:00" in page
     assert "Read-only" not in page and "Every Sunday at 04:00" not in page
 
@@ -297,6 +300,7 @@ def test_running_run_followed_live(client, ctx):
     assert "NONE     A/B/01" not in page                     # its line is still being written
     header = client.get("/library", headers=EN).get_data(as_text=True)
     assert "Tag update running" in header and f'href="/runs/{run_id}"' in header
+    assert '<details class="activity busy">' in header and '<span class="num">1</span>' in header
     assert "Tag update running" in client.get("/activity", headers=EN).get_data(as_text=True)
     with open(runs.log_path(ctx.state_dir, run_id), "a", encoding="utf-8") as f:
         f.write(" (no lyrics)\nERROR    lrclib\n")

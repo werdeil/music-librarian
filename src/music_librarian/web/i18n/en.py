@@ -129,6 +129,7 @@ EN = {
     "recent_problems": "Unchecked runs with problems over the last 7 days: {n}",
     "activity_one": "{command} running",
     "activity_many": "{n} passes running",
+    "activity_none": "No pass running",
     "activity_queued": "Queued: {n}",
     "history": "History",
     "library": "Library",
