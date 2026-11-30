@@ -2727,17 +2727,30 @@ table.tracks .lyrics-row input[type="checkbox"] {
     pointer-events: none;
 }
 
-.leaving button.loading-from::after {
+.leaving button.loading-from > .icon:first-child {
+    display: none;
+}
+
+.leaving button.loading-from:has(> .icon:first-child)::before,
+.leaving button.loading-from:not(:has(> .icon:first-child))::after {
     content: "";
     display: inline-block;
-    width: 0.8em;
-    height: 0.8em;
-    margin-left: 0.4em;
+    box-sizing: border-box;
+    width: 1.1em;
+    height: 1.1em;
     border: 2px solid currentColor;
     border-top-color: transparent;
     border-radius: 50%;
-    vertical-align: -0.1em;
+    vertical-align: -0.2em;
     animation: spin 0.9s linear infinite;
+}
+
+.leaving button.loading-from:has(> .icon:first-child)::before {
+    margin-right: 0.45em;
+}
+
+.leaving button.loading-from:not(:has(> .icon:first-child))::after {
+    margin-left: 0.45em;
 }
 
 @keyframes sweep {
@@ -2755,6 +2768,7 @@ table.tracks .lyrics-row input[type="checkbox"] {
         animation: none;
     }
 
+    .leaving button.loading-from::before,
     .leaving button.loading-from::after {
         animation: none;
     }
