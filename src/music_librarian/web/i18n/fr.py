@@ -478,7 +478,6 @@ FR = {
     "editions_partly_unavailable": "Rien trouvé ; sans réponse de {names}, réessayez plus tard.",
     "editions_no_metadata": "Il faut un artiste de l'album et un album pour chercher.",
     "editions_release": "Édition",
-    "editions_date": "Date",
     "editions_country": "Pays",
     "editions_tracks": "Morceaux",
     "editions_pick": "Prendre {year}",
