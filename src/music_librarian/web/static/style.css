@@ -2243,6 +2243,24 @@ table.found-tracks td.number {
         border-radius: 8px;
     }
 
+    table.tracks tr:has(+ .lyrics-row:not([hidden])) {
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+    }
+
+    table.tracks tr.lyrics-row {
+        margin-top: -0.6rem;
+        padding-top: 0;
+        border-top: 0;
+        border-radius: 0 0 8px 8px;
+    }
+
+    table.tracks tr.to-sort + tr.lyrics-row {
+        border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+        background: color-mix(in srgb, var(--warning) 12%, transparent);
+        box-shadow: inset 3px 0 0 var(--warning);
+    }
+
     table.tracks tr.disc-row {
         margin-top: 0.4rem;
         padding: 0;
