@@ -1914,15 +1914,38 @@ form.inline {
 }
 
 .panel {
+    --tone: var(--accent-color);
     margin: 16px 0;
-    padding: 16px;
-    border: 1px solid var(--accent-color);
+    padding: 16px 16px 16px 20px;
+    border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent);
     border-radius: 10px;
+    background: color-mix(in srgb, var(--tone) 10%, var(--card-bg));
+    box-shadow: inset 4px 0 0 var(--tone);
+}
+
+.panel-done {
+    --tone: var(--ok);
+}
+
+.panel-problem {
+    --tone: var(--warning);
     background: var(--card-bg);
+}
+
+.panel-muted {
+    --tone: var(--text-faint);
 }
 
 .panel h2 {
     margin-top: 0;
+    font-size: var(--fs-lg);
+    color: var(--text-bright);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.panel h2 .icon {
+    color: var(--tone);
 }
 
 .panel {
