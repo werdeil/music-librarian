@@ -26,7 +26,9 @@
 
 {% macro followed_pass(t, ctx, csrf, f, album, place) -%}
 {% set asked, run = f.asked, f.run %}
-<section class="panel" aria-live="polite"{% if not f.done %} data-follow="{{ f.poll }}"{% endif %}>
+{% set state = 'running' if not f.done else 'muted' if asked.state == 'cancelled'
+               else 'problem' if f.locked or asked.code != 0 else 'done' if asked.apply else 'preview' %}
+<section class="panel panel-{{ state }}" aria-live="polite"{% if not f.done %} data-follow="{{ f.poll }}"{% endif %}>
 {% if f.done %}<a class="panel-close" href="{{ url_for('album_page', folder=album, **place) }}" title="{{ t.close }}"
    aria-label="{{ t.close }}">{{ icon('cancel') }}</a>{% endif %}
 {% if not f.done %}
@@ -47,7 +49,7 @@
     <p class="warning">{{ t.request_locked }}</p>
 {% else %}
     {% set ok = asked.code == 0 %}
-    <h2>{{ t.follow_undone if asked.command == 'undo' and ok else t.follow_applied if asked.apply and ok
+    <h2>{{ icon({'preview': 'preview', 'done': 'checked', 'problem': 'warning'}[state]) }}{{ t.follow_undone if asked.command == 'undo' and ok else t.follow_applied if asked.apply and ok
            else t.follow_preview if ok else t.follow_problems }}</h2>
     {% if run and run.summary %}
     <dl class="summary">
