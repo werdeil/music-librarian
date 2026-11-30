@@ -88,8 +88,8 @@ def test_home_without_history(client):
     page = client.get("/", headers=EN).get_data(as_text=True)
     assert "Never" in page
     assert '<details class="activity">' in page and 'title="History"' in page
-    assert "No pass running" in page
-    assert 'class="button activity-history" href="/runs"' in page and "spinner" not in page.split("</details>")[0]
+    assert "No pass running" in page and 'class="button activity-history" href="/runs"' in page
+    assert "spinner" not in page.split("</details>")[0]
     assert "Every day at 02:00" in page and "Every Sunday at 03:00" in page
     assert "Read-only (dry run)" in page and "Every Sunday at 04:00" not in page
 
