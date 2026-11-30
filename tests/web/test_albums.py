@@ -263,7 +263,7 @@ def test_edit_applied_then_undone_from_the_album_page(dashboard, lib, settled):
     state = dashboard.client.get(f"/requests/{asked.id}.json?folder=Beyonce/4").get_json()
     assert state == {"done": True, "album": f"/library/album?folder=Beyonc%C3%A9/4&request={asked.id}"}
     page = dashboard.client.get(state["album"], headers=EN).get_data(as_text=True)
-    assert "<h2>Applied</h2>" in page and ">Undo</button>" in page and "see the details" in page
+    assert "Applied</h2>" in page and ">Undo</button>" in page and "see the details" in page
     assert 'class="panel-close" href="/library/album?folder=Beyonc%C3%A9/4"' in page          # no request
     moved = lib / "Beyoncé/4/01 Run the World.m4a"
     assert fields.read(moved)["albumartist"] == ["Beyoncé"] and fields.read(moved)["year"] == ["2011"]
@@ -280,7 +280,7 @@ def test_edit_applied_then_undone_from_the_album_page(dashboard, lib, settled):
     dashboard.requests.tick(Log())
     state = dashboard.client.get(f"/requests/{undoing.id}.json?folder=Beyoncé/4").get_json()
     assert state["album"] == f"/library/album?folder=Beyonce/4&request={undoing.id}"
-    assert "<h2>Undone</h2>" in dashboard.client.get(state["album"], headers=EN).get_data(as_text=True)
+    assert "Undone</h2>" in dashboard.client.get(state["album"], headers=EN).get_data(as_text=True)
     assert fields.read(lib / "Beyonce/4/01 Run the World.m4a")["albumartist"] == ["Beyonce"]
 
 

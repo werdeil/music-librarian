@@ -1470,8 +1470,15 @@ table.tracks input {
     width: 8rem;
 }
 
-table.tracks tr.to-sort > td {
-    background: color-mix(in srgb, var(--warning) 12%, transparent);
+table.tracks.discs tbody td.t-disc,
+table.tracks:not(.discs) tbody td.t-track {
+    border-left: 3px solid transparent;
+    padding-left: 0.5rem;
+}
+
+table.tracks.discs tr.to-sort > td.t-disc,
+table.tracks:not(.discs) tr.to-sort > td.t-track {
+    border-left-color: var(--warning);
 }
 
 table.tracks tr.spread-hit > td {
@@ -1914,15 +1921,38 @@ form.inline {
 }
 
 .panel {
+    --tone: var(--accent-color);
     margin: 16px 0;
-    padding: 16px;
-    border: 1px solid var(--accent-color);
+    padding: 16px 16px 16px 20px;
+    border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent);
     border-radius: 10px;
+    background: color-mix(in srgb, var(--tone) 10%, var(--card-bg));
+    box-shadow: inset 4px 0 0 var(--tone);
+}
+
+.panel-done {
+    --tone: var(--ok);
+}
+
+.panel-problem {
+    --tone: var(--warning);
     background: var(--card-bg);
+}
+
+.panel-muted {
+    --tone: var(--text-faint);
 }
 
 .panel h2 {
     margin-top: 0;
+    font-size: var(--fs-lg);
+    color: var(--text-bright);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.panel h2 .icon {
+    color: var(--tone);
 }
 
 .panel {
@@ -2259,7 +2289,6 @@ table.found-tracks td.number {
 
     table.tracks tr.to-sort + tr.lyrics-row {
         border-color: color-mix(in srgb, var(--warning) 45%, transparent);
-        background: color-mix(in srgb, var(--warning) 12%, transparent);
         box-shadow: inset 3px 0 0 var(--warning);
     }
 
@@ -2271,12 +2300,13 @@ table.found-tracks td.number {
 
     table.tracks tr.to-sort {
         border-color: color-mix(in srgb, var(--warning) 45%, transparent);
-        background: color-mix(in srgb, var(--warning) 12%, transparent);
         box-shadow: inset 3px 0 0 var(--warning);
     }
 
-    table.tracks tr.to-sort > td {
-        background: none;
+    table.tracks.discs tbody td.t-disc,
+    table.tracks:not(.discs) tbody td.t-track {
+        padding-left: 0;
+        border-left: 0;
     }
 
     table.tracks tr[hidden] {

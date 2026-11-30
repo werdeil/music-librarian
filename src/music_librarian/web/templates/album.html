@@ -64,7 +64,7 @@
 {% if followed %}{{ m.followed_pass(t, ctx, csrf, followed, folder, place) }}{% endif %}
 
 {% if preview %}
-<section class="panel" aria-live="polite">
+<section class="panel panel-preview" aria-live="polite">
     <h2>{{ m.icon('preview') }}{{ t.album_preview }}</h2>
     {% set changed = preview.fields or preview.cover %}
     {% if changed %}

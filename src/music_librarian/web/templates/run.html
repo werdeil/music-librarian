@@ -13,8 +13,9 @@
     <div class="actions run-actions">{{ m.stop_form(t, csrf, run) }}</div>
     {% endif %}
     {% if done %}
-    <div class="panel">
-        <h2>{{ t.follow_undone if run.command == 'undo' and run.code == 0 else t.follow_applied if run.apply and run.code == 0
+    {% set state = 'problem' if run.code != 0 else 'done' if run.apply else 'preview' %}
+    <div class="panel panel-{{ state }}">
+        <h2>{{ m.icon({'preview': 'preview', 'done': 'checked', 'problem': 'warning'}[state]) }}{{ t.follow_undone if run.command == 'undo' and run.code == 0 else t.follow_applied if run.apply and run.code == 0
                else t.follow_preview if run.code == 0 else t.follow_problems }}</h2>
         {% if run.summary %}
         <dl class="summary">

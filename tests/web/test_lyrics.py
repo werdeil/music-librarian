@@ -89,7 +89,7 @@ def test_lyrics_previewed_applied_then_undone(d, lib):
     assert tags.read_lyrics(track) == "la la"
     page = apply(d, **{"t0.lyrics": "la la\r\nlo lo  \r\n"})
     assert tags.read_lyrics(track) == "la la\nlo lo"
-    assert "<h2>Applied</h2>" in page and ">la la\nlo lo</textarea>" in page
+    assert "Applied</h2>" in page and ">la la\nlo lo</textarea>" in page
     journal = re.search(r'name="journal" value="([^"]+)"', page)[1]
     d.client.post("/passes", data={"csrf": d.token, "command": "undo", "journal": journal, "apply": "1"})
     d.requests.tick(Log())
