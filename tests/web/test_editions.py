@@ -1,5 +1,7 @@
 """An album's editions looked up online from its page, by hand only."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+import re
+
 import pytest
 
 from music_librarian import editions, scan
@@ -52,7 +54,8 @@ def test_editions_listed_and_nothing_written(d, asked):
                      "discogs": "", "various": False}]
     assert "2 editions on MusicBrainz" in found
     assert '<tr class="edition-match">' in found and found.index("2011-05-02") < found.index("GB")
-    assert '<button type="button" data-pick-year="2011">Take 2011</button>' in found
+    picked = r'<button type="button" class="link" data-pick-year="2011"\s+title="Take 2011">2011</button>'
+    assert re.search(picked, found)
     assert '<a href="https://mb/r1" target="_blank" rel="noopener">B</a>' in found
     assert "<th>Label</th>" not in found and "C1" not in found
     assert "<th>Format</th>" not in found and "<td>CD</td>" not in found
