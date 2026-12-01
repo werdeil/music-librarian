@@ -111,15 +111,15 @@ def test_an_id_names_an_album_and_a_playlist_needs_its_address():
     playlists = ["https://www.deezer.com/playlist/9", "deezer.com/playlist/8"]
     assert deezer.items(playlists) == ("playlist", ["9", "8"])
     assert deezer.items(["https://link.deezer.com/s/abc"]) == ("album", ["https://link.deezer.com/s/abc"])
-    for values, message in ((["https://link.deezer.com/s/abc", "deezer.com/playlist/2"], "separate passes"),
+    for values, message in ((["302127", "link.deezer.com/s/abc", "deezer.com/playlist/2"], "separate passes"),
                             (["302127", "deezer.com/playlist/2"], "separate passes"),
                             ([], "no id nor address")):
         with pytest.raises(ValueError, match=message):
             deezer.items(values)
     with pytest.raises(ValueError, match="an id alone names an album"):
         deezer.item_id("playlist", "908622995")
-    with pytest.raises(ValueError, match="a short link is taken for an album"):
-        deezer.item_id("playlist", "https://link.deezer.com/s/abc")
+    assert deezer.items(["deezer.com/playlist/2", "link.deezer.com/s/abc"]) == (
+        "playlist", ["2", "https://link.deezer.com/s/abc"])
 
 
 def landing(target):
@@ -137,18 +137,26 @@ def test_a_short_link_is_followed_to_its_album(inbox, cfg, site, http):
     assert followed["allow_redirects"] is False and followed["cookies"] is None
 
 
+def test_a_short_link_in_an_album_pass_is_followed_to_its_playlist(inbox, cfg, site, http):
+    sent_on = http.Response(301, headers={"Location": landing("https://www.deezer.com/fr/playlist/9")})
+    client = site({SHORT: sent_on, "https://api.deezer.com/playlist/9": http.answer(
+        {"title": "Mix", "tracks": {"data": [{"id": 107}]}})})
+    code, out = run(inbox, cfg, client, "302127", SHORT)
+    assert code == 0 and "PLAN     Alpha - Fake Album (3 tracks)" in out
+    assert "PLAN     playlist Mix (1 track)" in out
+
+
 @pytest.mark.parametrize("target, message", [
-    ("https://www.deezer.com/playlist/9", "short link leads to a playlist, not an album"),
-    ("https://www.deezer.com/track/9", "short link leads to no album (HTTP 200)"),
-    (None, "short link leads to no album (HTTP 404)"),
+    ("https://www.deezer.com/track/9", "short link leads to no album nor playlist (HTTP 200)"),
+    (None, "short link leads to no album nor playlist (HTTP 404)"),
 ])
-def test_a_short_link_to_no_album_fails(inbox, cfg, site, http, target, message):
+def test_a_short_link_to_no_album_nor_playlist_fails(inbox, cfg, site, http, target, message):
     routes = {SHORT: http.Response(404)}
     if target:
         routes = {SHORT: http.Response(301, headers={"Location": landing(target)}),
                   landing(target): http.Response(200, "<html></html>")}
     code, out = run(inbox, cfg, site(routes), SHORT)
-    assert code == 1 and f"ERROR    album {SHORT}: {message}" in out
+    assert code == 1 and f"ERROR    {SHORT}: {message}" in out
 
 
 def test_a_dry_run_reads_the_metadata_only(inbox, cfg, site):

@@ -67,29 +67,25 @@ def kind_of(value):
 
 def items(values):
     """(kind, ids) of the command line's items: album ids or addresses, or playlist addresses, never
-    both. Raises ValueError."""
+    both; short links join either, the pass finding what each leads to. Raises ValueError."""
     if not values:
         raise ValueError("no id nor address given")
-    named = {kind_of(value) or "album" for value in values}
+    named = {kind_of(value) or "album" for value in values if not SHORT_URL.match(value.strip())}
     if len(named) > 1:
         raise ValueError("albums and playlists are asked for in separate passes")
-    kind = named.pop()
+    kind = named.pop() if named else "album"
     return kind, [item_id(kind, value) for value in values]
 
 
 def item_id(kind, value):
     """The id of an album given as its id or its deezer.com address, or of a playlist given as its
-    address; a link.deezer.com link, taken for an album, is kept whole for the pass to follow.
-    Raises ValueError."""
+    address; a link.deezer.com link is kept whole for the pass to follow. Raises ValueError."""
     value = value.strip()
     if value.isascii() and value.isdigit():
         if kind != "album":
             raise ValueError(f"{value}: an id alone names an album, give the playlist's deezer.com address")
         return value
     if SHORT_URL.match(value):
-        if kind != "album":
-            raise ValueError(f"{value}: a short link is taken for an album, give the playlist's deezer.com "
-                             "address")
         return value if "://" in value else f"https://{value}"
     found = ADDRESS.match(value)
     if not found:
@@ -180,11 +176,13 @@ def run(opts: Options, log, cfg=None, client=None):
         for item in opts.ids:
             if STOP.is_set():
                 break
-            pass_one = _album if opts.kind == "album" else _playlist
+            what = item if SHORT_URL.match(item) else f"{opts.kind} {item}"
             try:
-                pass_one(opts, api, cfg, staging, item, tally, log)
+                kind, found = api.short_link(item) if SHORT_URL.match(item) else (opts.kind, item)
+                what = f"{kind} {found}"
+                (_album if kind == "album" else _playlist)(opts, api, cfg, staging, found, tally, log)
             except (DeezerError, OSError) as exc:
-                log(f"ERROR    {opts.kind} {item}: {exc}")
+                log(f"ERROR    {what}: {exc}")
                 tally.failed += 1
     return _summary(opts, tally, log)
 
@@ -198,8 +196,6 @@ class _NoStaging:
 
 
 def _album(opts, api, cfg, staging, album_id, tally, log):
-    if SHORT_URL.match(album_id):
-        album_id = api.short_link(album_id)
     album = api.album(album_id)
     tracks = api.album_tracks(album_id)
     name = f"{album.artist} - {album.title}"

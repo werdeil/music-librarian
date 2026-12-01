@@ -220,23 +220,20 @@ class Api:
         return app_state(self._ok(self.client.get(f"{SITE}/{kind}/{item_id}"), f"{kind} {item_id}").text)
 
     def short_link(self, url):
-        """The album id a link.deezer.com link leads to. Raises DeezerError, for a link that leads
-        elsewhere too."""
+        """(kind, id) of the album or playlist a link.deezer.com link leads to. Raises DeezerError,
+        for a link that leads elsewhere too."""
         for _hop in range(REDIRECTS):
             response = self.client.get(url, cookie=False, allow_redirects=False)
             location = response.headers.get("Location", "") if 300 <= response.status_code < 400 else ""
             if not location:
-                raise DeezerError(f"short link leads to no album (HTTP {response.status_code})")
+                raise DeezerError(f"short link leads to no album nor playlist (HTTP {response.status_code})")
             # link.deezer.com redirects to itself, the deezer.com address in its query's dest
             for candidate in [location] + [v for _k, v in parse_qsl(urlsplit(location).query)]:
                 found = ADDRESS.match(candidate)
-                if found and found[1].lower() == "album":
-                    return found[2]
                 if found:
-                    raise DeezerError(f"short link leads to a {found[1].lower()}, not an album: "
-                                      "give its deezer.com address")
+                    return found[1].lower(), found[2]
             url = location
-        raise DeezerError("short link leads to no album")
+        raise DeezerError("short link leads to no album nor playlist")
 
     def album(self, album_id):
         """The album as the public API describes it. Raises DeezerError."""
