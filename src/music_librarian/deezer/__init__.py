@@ -25,15 +25,14 @@ from music_librarian.core.log import Log, count
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import state_path
 from music_librarian.deezer import config, crypto, download, kept, tags
-from music_librarian.deezer.api import FORMATS, Album, Api, ArlRefused, disc_total, user_license_token
+from music_librarian.deezer.api import (ADDRESS, FORMATS, Album, Api, ArlRefused, disc_total,
+                                        user_license_token)
 from music_librarian.deezer.client import Client, DeezerError
 from music_librarian.deezer.staging import Staging, clean
 from music_librarian.importer import free_name
 
 EXIT_FAILED, EXIT_MISSING = 1, 2
-URL = re.compile(r"^(?:https?://)?(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(album|playlist)/(\d+)"
-                 r"(?:[/?#].*)?$", re.IGNORECASE)
-SHORT_URL = re.compile(r"^(?:https?://)?(?:link\.deezer\.com|deezer\.page\.link)/", re.IGNORECASE)
+SHORT_URL = re.compile(r"^(?:https?://)?link\.deezer\.com/s/[A-Za-z0-9]+/?$", re.IGNORECASE)
 
 
 @dataclass
@@ -62,33 +61,33 @@ class Tally:
 
 def kind_of(value):
     """The kind a deezer.com address names, None for anything else."""
-    found = URL.match(value.strip())
+    found = ADDRESS.match(value.strip())
     return found[1].lower() if found else None
 
 
 def items(values):
     """(kind, ids) of the command line's items: album ids or addresses, or playlist addresses, never
-    both. Raises ValueError."""
+    both; short links join either, the pass finding what each leads to. Raises ValueError."""
     if not values:
         raise ValueError("no id nor address given")
-    named = {kind_of(value) or "album" for value in values}
+    named = {kind_of(value) or "album" for value in values if not SHORT_URL.match(value.strip())}
     if len(named) > 1:
         raise ValueError("albums and playlists are asked for in separate passes")
-    kind = named.pop()
+    kind = named.pop() if named else "album"
     return kind, [item_id(kind, value) for value in values]
 
 
 def item_id(kind, value):
     """The id of an album given as its id or its deezer.com address, or of a playlist given as its
-    address. Raises ValueError."""
+    address; a link.deezer.com link is kept whole for the pass to follow. Raises ValueError."""
     value = value.strip()
     if value.isascii() and value.isdigit():
         if kind != "album":
             raise ValueError(f"{value}: an id alone names an album, give the playlist's deezer.com address")
         return value
     if SHORT_URL.match(value):
-        raise ValueError(f"{value}: short links are not followed, open it and give the deezer.com address")
-    found = URL.match(value)
+        return value if "://" in value else f"https://{value}"
+    found = ADDRESS.match(value)
     if not found:
         raise ValueError(f"{value}: neither an id nor a deezer.com address")
     if found[1].lower() != kind:
@@ -177,11 +176,13 @@ def run(opts: Options, log, cfg=None, client=None):
         for item in opts.ids:
             if STOP.is_set():
                 break
-            pass_one = _album if opts.kind == "album" else _playlist
+            what = item if SHORT_URL.match(item) else f"{opts.kind} {item}"
             try:
-                pass_one(opts, api, cfg, staging, item, tally, log)
+                kind, found = api.short_link(item) if SHORT_URL.match(item) else (opts.kind, item)
+                what = f"{kind} {found}"
+                (_album if kind == "album" else _playlist)(opts, api, cfg, staging, found, tally, log)
             except (DeezerError, OSError) as exc:
-                log(f"ERROR    {opts.kind} {item}: {exc}")
+                log(f"ERROR    {what}: {exc}")
                 tally.failed += 1
     return _summary(opts, tally, log)
 

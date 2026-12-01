@@ -14,7 +14,7 @@
 |---|---|---|
 | D1 | Language | A rewrite in Python, no Go subprocess nor binary in the image. |
 | D2 | Activation | Off until `DEEZER_PRE_KEY` and `DEEZER_IV` are set and an arl is given (`DEEZER_ARL`, or the dashboard's Deezer settings): the command then exits with a clear error, and the dashboard shows nothing of it. |
-| D3 | Dry run | Without `--apply`, only the metadata is read (album, playlist, tracks): `get_url` is not called and nothing is downloaded; the format is shown as "best of FLAC/MP3_320/MP3_128". This is the one dry run that reaches the network. |
+| D3 | Dry run | Without `--apply`, only the metadata is read (album, playlist, tracks, and where a short link leads): `get_url` is not called and nothing is downloaded; the format is shown as "best of FLAC/MP3_320/MP3_128". This is the one dry run that reaches the network. |
 | D4 | Missing tracks | An incomplete album is still dropped, its summary listing `unavailable: N tracks` with their titles. An album without any track is not dropped. `--complete-only`, on the command line only, refuses an incomplete album. |
 | D5 | Lock | A download writes only to a hidden folder of the Inbox and does not take the `--apply` lock. From the dashboard and the extension it goes through the `Requests` queue of `watch`, and holds it while it runs. |
 | D6 | Extension | A route of its own, guarded by a key made on the dashboard's Deezer settings, with CORS open to `chrome-extension://` origins only. The route only queues a request. |
@@ -46,7 +46,7 @@ A value that is malformed is reported by its name, never shown. With the compose
 music-librarian deezer ID|URL... [--apply] [--complete-only] [--inbox INBOX] [--state-dir DIR]
 ```
 
-An album is given by its id or its address (`https://www.deezer.com/fr/album/302127`), a playlist by its address only (`https://www.deezer.com/fr/playlist/908622995`): an id alone always names an album. Albums and playlists are asked for in separate passes. A short `link.deezer.com` link is refused, its deezer.com address is to be given instead. The dashboard and the extension take the same values. The Inbox is `--inbox`, else `MUSIC_LIBRARIAN_INBOX`.
+An album is given by its id or its address (`https://www.deezer.com/fr/album/302127`), a playlist by its address only (`https://www.deezer.com/fr/playlist/908622995`): an id alone always names an album. Albums and playlists are asked for in separate passes. A short `link.deezer.com/s/…` link may name either, and joins a pass of albums or of playlists: the pass follows its redirect, without the arl, to the deezer.com address, and downloads the album or the playlist it leads to; a link that leads to anything else (a track) fails. Other short links (`deezer.page.link`) are refused. The dashboard and the extension take the same values. The Inbox is `--inbox`, else `MUSIC_LIBRARIAN_INBOX`.
 
 - **A dry run** prints `PLAN` and the number of tracks of each album or playlist, and changes nothing.
 - **With `--apply`**, each track is announced `DOWNLOAD` with its format (`FLAC 24-bit/96kHz`), `FALLBACK` when its fallback recording is downloaded, `SKIPPED` with the reason when it is unavailable; each album moved into the Inbox is announced `ADDED`. A tag or cover that could not be written is a `WARNING`, the track kept.
@@ -57,7 +57,9 @@ Exit codes: 0 OK, 1 failed (not configured, an album or a playlist not found, no
 
 ## On the dashboard
 
-Once `DEEZER_PRE_KEY` and `DEEZER_IV` are set, the overview's Operations show an **Add from Deezer** button beside **Add from this computer**. Its dialog takes an album, by its deezer.com address or its id, or a playlist, by its address. **Download** queues the pass applied at once, as **Add from this computer** does, and opens its run's page, which follows it live; there is no preview, and an incomplete album is dropped with its unavailable tracks listed. The button is disabled while `watch` runs without `--apply` or no arl is given. A short link is refused with a word on what to give instead.
+Once `DEEZER_PRE_KEY` and `DEEZER_IV` are set, the overview's Operations show an **Add from Deezer** button beside **Add from this computer**. Its dialog takes an album, by its deezer.com address or its id, or a playlist, by its address. **Download** queues the pass applied at once, as **Add from this computer** does, and opens its run's page, which follows it live; there is no preview, and an incomplete album is dropped with its unavailable tracks listed. The button is disabled while `watch` runs without `--apply` or no arl is given. A short link is queued as is; the pass follows it.
+
+Once the dashboard is installed as an app on Android (over HTTPS), it is offered in the share sheet: sharing an album or a playlist from Deezer's app opens the same form, filled with the first Deezer link of what was shared, and **Download** queues it. Sharing alone downloads nothing.
 
 The overview's environment, folded at the bottom, holds a Deezer line: where the arl comes from, whether Deezer refused it, whether the extension has its key, and a link to the **Deezer settings**. That page takes a new arl, checks it with Deezer and keeps it; it also makes the extension's key. A missing or refused arl raises a row above the overview's Library cards that opens it. Details of the routes in [web.md](web.md#downloading-from-deezer).
 

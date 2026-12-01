@@ -65,11 +65,32 @@ def test_no_license_token_is_needed(ctx):
 
 
 @pytest.mark.usefixtures("configured")
-def test_a_short_link_is_explained(ctx):
+def test_a_short_link_is_queued_for_the_pass_to_follow(ctx):
     client, _page, token = dashboard(ctx)
-    answer = client.post("/deezer", data={"csrf": token, "item": "https://link.deezer.com/s/abc"}, headers=EN)
-    assert answer.status_code == 400
-    assert "Short links are not followed" in answer.get_data(as_text=True)
+    assert client.post("/deezer", data={"csrf": token, "item": "link.deezer.com/s/abc"}).status_code == 302
+    assert ctx.requests.pending()[0].options == {"kind": "album", "ids": ["https://link.deezer.com/s/abc"]}
+
+
+@pytest.mark.usefixtures("configured")
+def test_a_share_fills_the_form_and_queues_nothing(ctx):
+    client = web.create_app(ctx).test_client()
+    shared = {"text": "Listen to Mix on Deezer: https://link.deezer.com/s/357jT7HQ", "title": "Mix"}
+    page = client.get("/deezer/share", query_string=shared, headers=EN).get_data(as_text=True)
+    assert 'value="https://link.deezer.com/s/357jT7HQ"' in page and 'action="/deezer"' in page
+    assert not ctx.requests.pending()
+    token = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+    item = re.search(r'name="item"[^>]*value="([^"]+)"', page)[1]
+    assert client.post("/deezer", data={"csrf": token, "item": item}).status_code == 302
+    page = client.get("/deezer/share", query_string={"url": "https://www.deezer.com/fr/album/302127?utm=x"},
+                      headers=EN).get_data(as_text=True)
+    assert 'value="https://www.deezer.com/fr/album/302127?utm=x"' in page
+
+
+def test_a_share_tells_when_the_download_is_off(ctx):
+    client = web.create_app(ctx).test_client()
+    page = client.get("/deezer/share", query_string={"url": "https://link.deezer.com/s/abc"}, headers=EN)
+    assert page.status_code == 200 and "The Deezer download is off." in page.get_data(as_text=True)
+    assert 'action="/deezer"' not in page.get_data(as_text=True)
 
 
 @pytest.mark.usefixtures("configured")
@@ -199,8 +220,8 @@ def test_the_extension_is_refused_what_the_dashboard_is(ctx):
     client = web.create_app(ctx).test_client()
     refused = ext(client, "POST", "/deezer/ext/request", json={"id": "x"})
     assert refused.status_code == 400 and "expected an album id" in refused.json["error"]
-    refused = ext(client, "POST", "/deezer/ext/request", json={"id": "https://link.deezer.com/s/abc"})
-    assert refused.status_code == 400 and "short links" in refused.json["error"]
+    refused = ext(client, "POST", "/deezer/ext/request", json={"id": "https://deezer.page.link/abc"})
+    assert refused.status_code == 400 and "expected an album id" in refused.json["error"]
     assert ext(client, "POST", "/deezer/ext/request", json=["302127"]).status_code == 400
     assert not ctx.requests.pending()
 

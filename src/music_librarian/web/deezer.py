@@ -23,6 +23,8 @@ EXTENSION_ORIGIN = "chrome-extension://"
 TOTAL = re.compile(r"^(?:ALBUM|PLAYLIST) .* \((\d+) tracks?\)$")
 TRACK_DONE = ("DOWNLOAD ", "SKIPPED  ")
 ARL_SHAPE = re.compile(r"^[0-9A-Za-z]{100,400}$")
+SHARED_LINK = re.compile(r"(?:https?://)?(?:link\.deezer\.com/s/[A-Za-z0-9]+|(?:www\.)?deezer\.com/\S+)",
+                         re.IGNORECASE)
 
 
 def register(app, ctx):
@@ -69,14 +71,22 @@ def register(app, ctx):
             return arl_page(500, error="deezer_arl_not_kept")
         return arl_page(saved=True)
 
+    @app.get("/deezer/share")
+    def deezer_share():
+        """The page Android's share sheet opens: the form filled with the Deezer link shared, which
+        downloads only once sent, as a GET may come from any site."""
+        shared = " ".join(request.args.get(name, "") for name in ("url", "text", "title"))
+        found = SHARED_LINK.search(shared)
+        ready = ctx.requests is not None and config.enabled(state_dir=ctx.state_dir)
+        return render_template("deezer_share.html", ready=ready,
+                               item=found[0] if found else shared.strip())
+
     @app.post("/deezer")
     def deezer_download():
         if ctx.requests is None or not config.enabled(state_dir=ctx.state_dir):
             abort(403)
         value = request.form.get("item", "")
         kind = deezer.kind_of(value) or "album"
-        if deezer.SHORT_URL.match(value.strip()):
-            return refused("deezer_short_link", value=value)
         try:
             item = deezer.item_id(kind, value)
         except ValueError:
@@ -139,8 +149,6 @@ def register_extension(app, ctx):
         body = request.get_json(silent=True)
         value = str(body.get("id", "")) if isinstance(body, dict) else ""
         kind = deezer.kind_of(value) or "album"
-        if deezer.SHORT_URL.match(value.strip()):
-            return jsonify(error="short links are not followed: give the deezer.com address"), 400
         try:
             item = deezer.item_id(kind, value)
         except ValueError:

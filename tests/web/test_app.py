@@ -589,5 +589,7 @@ def test_manifest_makes_the_dashboard_installable(client):
     assert (manifest["display"], manifest["start_url"], manifest["lang"]) == ("standalone", "/", "fr")
     assert manifest["description"].startswith("Range la bibliothèque")
     assert {"any", "maskable"} == {icon["purpose"] for icon in manifest["icons"]}
+    assert manifest["share_target"] == {"action": "/deezer/share", "method": "GET",
+                                        "params": {"title": "title", "text": "text", "url": "url"}}
     for icon in manifest["icons"]:
         assert client.get(icon["src"]).status_code == 200
