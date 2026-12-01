@@ -1,6 +1,8 @@
 """What Deezer says of an album, a playlist and a track, and where a track's stream is."""
 import json
+import re
 from dataclasses import dataclass, field
+from urllib.parse import parse_qsl, urlsplit
 
 from music_librarian.deezer.client import DeezerError
 
@@ -10,6 +12,9 @@ GET_URL = "https://media.deezer.com/v1/get_url"
 GW = "https://www.deezer.com/ajax/gw-light.php"
 TOKEN_EXPIRED = "1001"
 FORMATS = ("FLAC", "MP3_320", "MP3_128")
+ADDRESS = re.compile(r"^(?:https?://)?(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?"
+                     r"(album|playlist)/(\d+)(?:[/?#].*)?$", re.IGNORECASE)
+REDIRECTS = 3
 # The pages carry their data as a script assigning it; Deezer has no public API for the track tokens.
 STATE_START, STATE_END = "window.__DZR_APP_STATE__ = ", "</script>"
 
@@ -213,6 +218,25 @@ class Api:
 
     def _page(self, kind, item_id):
         return app_state(self._ok(self.client.get(f"{SITE}/{kind}/{item_id}"), f"{kind} {item_id}").text)
+
+    def short_link(self, url):
+        """The album id a link.deezer.com link leads to. Raises DeezerError, for a link that leads
+        elsewhere too."""
+        for _hop in range(REDIRECTS):
+            response = self.client.get(url, cookie=False, allow_redirects=False)
+            location = response.headers.get("Location", "") if 300 <= response.status_code < 400 else ""
+            if not location:
+                raise DeezerError(f"short link leads to no album (HTTP {response.status_code})")
+            # link.deezer.com redirects to itself, the deezer.com address in its query's dest
+            for candidate in [location] + [v for _k, v in parse_qsl(urlsplit(location).query)]:
+                found = ADDRESS.match(candidate)
+                if found and found[1].lower() == "album":
+                    return found[2]
+                if found:
+                    raise DeezerError(f"short link leads to a {found[1].lower()}, not an album: "
+                                      "give its deezer.com address")
+            url = location
+        raise DeezerError("short link leads to no album")
 
     def album(self, album_id):
         """The album as the public API describes it. Raises DeezerError."""

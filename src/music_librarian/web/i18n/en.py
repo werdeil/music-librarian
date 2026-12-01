@@ -175,7 +175,6 @@ EN = {
     "deezer_item": "Address or id",
     "deezer_button": "Download",
     "deezer_refused": "Not a Deezer album or playlist: {value}",
-    "deezer_short_link": "Short links are not followed: open {value}, then give the deezer.com address.",
     "deezer_arl_link": "settings",
     "deezer_settings_title": "Deezer settings",
     "deezer_arl_title": "arl",

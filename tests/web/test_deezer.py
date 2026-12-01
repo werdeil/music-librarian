@@ -65,11 +65,10 @@ def test_no_license_token_is_needed(ctx):
 
 
 @pytest.mark.usefixtures("configured")
-def test_a_short_link_is_explained(ctx):
+def test_a_short_link_is_queued_for_the_pass_to_follow(ctx):
     client, _page, token = dashboard(ctx)
-    answer = client.post("/deezer", data={"csrf": token, "item": "https://link.deezer.com/s/abc"}, headers=EN)
-    assert answer.status_code == 400
-    assert "Short links are not followed" in answer.get_data(as_text=True)
+    assert client.post("/deezer", data={"csrf": token, "item": "link.deezer.com/s/abc"}).status_code == 302
+    assert ctx.requests.pending()[0].options == {"kind": "album", "ids": ["https://link.deezer.com/s/abc"]}
 
 
 @pytest.mark.usefixtures("configured")
@@ -199,8 +198,8 @@ def test_the_extension_is_refused_what_the_dashboard_is(ctx):
     client = web.create_app(ctx).test_client()
     refused = ext(client, "POST", "/deezer/ext/request", json={"id": "x"})
     assert refused.status_code == 400 and "expected an album id" in refused.json["error"]
-    refused = ext(client, "POST", "/deezer/ext/request", json={"id": "https://link.deezer.com/s/abc"})
-    assert refused.status_code == 400 and "short links" in refused.json["error"]
+    refused = ext(client, "POST", "/deezer/ext/request", json={"id": "https://deezer.page.link/abc"})
+    assert refused.status_code == 400 and "expected an album id" in refused.json["error"]
     assert ext(client, "POST", "/deezer/ext/request", json=["302127"]).status_code == 400
     assert not ctx.requests.pending()
 

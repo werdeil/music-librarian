@@ -3,6 +3,7 @@ import hashlib
 import os
 import sys
 import time
+from urllib.parse import quote
 
 import pytest
 from Crypto.Cipher import Blowfish
@@ -18,6 +19,7 @@ from music_librarian.deezer.crypto import CHUNK, blowfish_key
 
 ALBUM_API = "https://api.deezer.com/album/302127"
 ALBUM_PAGE = "https://www.deezer.com/de/album/302127"
+SHORT = "https://link.deezer.com/s/357jmyrKPCJ9jRtRSEYu0"
 COVER = "https://cdn/xl.jpg"
 ALBUM = {"id": 302127, "title": "Fake Album", "artist": {"name": "Alpha"}, "nb_tracks": 3,
          "release_date": "2001-05-07", "cover_xl": COVER, "genres": {"data": [{"name": "Pop"}]}}
@@ -96,8 +98,9 @@ def test_item_ids():
     assert deezer.item_id("album", "https://www.deezer.com/en-gb/album/1/") == "1"
     with pytest.raises(ValueError):
         deezer.item_id("album", "١٢٣")
+    assert deezer.item_id("album", "link.deezer.com/s/357jmyrK") == "https://link.deezer.com/s/357jmyrK"
     for value, message in (("https://www.deezer.com/fr/playlist/1", "not of an album"),
-                           ("https://link.deezer.com/s/abc", "short links are not followed"),
+                           ("https://deezer.page.link/abc", "neither an id"),
                            ("https://example.com/album/1", "neither an id")):
         with pytest.raises(ValueError, match=message):
             deezer.item_id("album", value)
@@ -107,13 +110,45 @@ def test_an_id_names_an_album_and_a_playlist_needs_its_address():
     assert deezer.items(["302127", "https://www.deezer.com/fr/album/1"]) == ("album", ["302127", "1"])
     playlists = ["https://www.deezer.com/playlist/9", "deezer.com/playlist/8"]
     assert deezer.items(playlists) == ("playlist", ["9", "8"])
-    for values, message in ((["https://link.deezer.com/s/abc"], "short links are not followed"),
+    assert deezer.items(["https://link.deezer.com/s/abc"]) == ("album", ["https://link.deezer.com/s/abc"])
+    for values, message in ((["https://link.deezer.com/s/abc", "deezer.com/playlist/2"], "separate passes"),
                             (["302127", "deezer.com/playlist/2"], "separate passes"),
                             ([], "no id nor address")):
         with pytest.raises(ValueError, match=message):
             deezer.items(values)
     with pytest.raises(ValueError, match="an id alone names an album"):
         deezer.item_id("playlist", "908622995")
+    with pytest.raises(ValueError, match="a short link is taken for an album"):
+        deezer.item_id("playlist", "https://link.deezer.com/s/abc")
+
+
+def landing(target):
+    """Where link.deezer.com sends a short link: to itself, the deezer.com address in its query."""
+    dest = quote(f"{target}?host=1&utm_source=user_sharing", safe="")
+    return f"https://link.deezer.com/?awf={dest}&dest={dest}"
+
+
+def test_a_short_link_is_followed_to_its_album(inbox, cfg, site, http):
+    sent_on = http.Response(301, headers={"Location": landing("https://www.deezer.com/album/302127")})
+    client = site({SHORT: sent_on})
+    code, out = run(inbox, cfg, client, SHORT)
+    assert code == 0 and "PLAN     Alpha - Fake Album (3 tracks)" in out
+    followed = client.session.sent[0]
+    assert followed["allow_redirects"] is False and followed["cookies"] is None
+
+
+@pytest.mark.parametrize("target, message", [
+    ("https://www.deezer.com/playlist/9", "short link leads to a playlist, not an album"),
+    ("https://www.deezer.com/track/9", "short link leads to no album (HTTP 200)"),
+    (None, "short link leads to no album (HTTP 404)"),
+])
+def test_a_short_link_to_no_album_fails(inbox, cfg, site, http, target, message):
+    routes = {SHORT: http.Response(404)}
+    if target:
+        routes = {SHORT: http.Response(301, headers={"Location": landing(target)}),
+                  landing(target): http.Response(200, "<html></html>")}
+    code, out = run(inbox, cfg, site(routes), SHORT)
+    assert code == 1 and f"ERROR    album {SHORT}: {message}" in out
 
 
 def test_a_dry_run_reads_the_metadata_only(inbox, cfg, site):

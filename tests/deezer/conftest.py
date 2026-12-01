@@ -37,8 +37,8 @@ def cfg():
 class Response:
     """What requests answers, as far as the Deezer modules read it."""
 
-    def __init__(self, status=200, body=b"", pieces=None, error=None):
-        self.status_code = status
+    def __init__(self, status=200, body=b"", pieces=None, error=None, headers=None):  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self.status_code, self.headers = status, headers or {}
         self.content = body if isinstance(body, bytes) else body.encode()
         self.pieces, self.error, self.closed = pieces, error, False
 

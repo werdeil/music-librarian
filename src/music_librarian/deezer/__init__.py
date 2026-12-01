@@ -25,15 +25,14 @@ from music_librarian.core.log import Log, count
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import state_path
 from music_librarian.deezer import config, crypto, download, kept, tags
-from music_librarian.deezer.api import FORMATS, Album, Api, ArlRefused, disc_total, user_license_token
+from music_librarian.deezer.api import (ADDRESS, FORMATS, Album, Api, ArlRefused, disc_total,
+                                        user_license_token)
 from music_librarian.deezer.client import Client, DeezerError
 from music_librarian.deezer.staging import Staging, clean
 from music_librarian.importer import free_name
 
 EXIT_FAILED, EXIT_MISSING = 1, 2
-URL = re.compile(r"^(?:https?://)?(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(album|playlist)/(\d+)"
-                 r"(?:[/?#].*)?$", re.IGNORECASE)
-SHORT_URL = re.compile(r"^(?:https?://)?(?:link\.deezer\.com|deezer\.page\.link)/", re.IGNORECASE)
+SHORT_URL = re.compile(r"^(?:https?://)?link\.deezer\.com/s/[A-Za-z0-9]+/?$", re.IGNORECASE)
 
 
 @dataclass
@@ -62,7 +61,7 @@ class Tally:
 
 def kind_of(value):
     """The kind a deezer.com address names, None for anything else."""
-    found = URL.match(value.strip())
+    found = ADDRESS.match(value.strip())
     return found[1].lower() if found else None
 
 
@@ -80,15 +79,19 @@ def items(values):
 
 def item_id(kind, value):
     """The id of an album given as its id or its deezer.com address, or of a playlist given as its
-    address. Raises ValueError."""
+    address; a link.deezer.com link, taken for an album, is kept whole for the pass to follow.
+    Raises ValueError."""
     value = value.strip()
     if value.isascii() and value.isdigit():
         if kind != "album":
             raise ValueError(f"{value}: an id alone names an album, give the playlist's deezer.com address")
         return value
     if SHORT_URL.match(value):
-        raise ValueError(f"{value}: short links are not followed, open it and give the deezer.com address")
-    found = URL.match(value)
+        if kind != "album":
+            raise ValueError(f"{value}: a short link is taken for an album, give the playlist's deezer.com "
+                             "address")
+        return value if "://" in value else f"https://{value}"
+    found = ADDRESS.match(value)
     if not found:
         raise ValueError(f"{value}: neither an id nor a deezer.com address")
     if found[1].lower() != kind:
@@ -195,6 +198,8 @@ class _NoStaging:
 
 
 def _album(opts, api, cfg, staging, album_id, tally, log):
+    if SHORT_URL.match(album_id):
+        album_id = api.short_link(album_id)
     album = api.album(album_id)
     tracks = api.album_tracks(album_id)
     name = f"{album.artist} - {album.title}"

@@ -75,8 +75,6 @@ def register(app, ctx):
             abort(403)
         value = request.form.get("item", "")
         kind = deezer.kind_of(value) or "album"
-        if deezer.SHORT_URL.match(value.strip()):
-            return refused("deezer_short_link", value=value)
         try:
             item = deezer.item_id(kind, value)
         except ValueError:
@@ -139,8 +137,6 @@ def register_extension(app, ctx):
         body = request.get_json(silent=True)
         value = str(body.get("id", "")) if isinstance(body, dict) else ""
         kind = deezer.kind_of(value) or "album"
-        if deezer.SHORT_URL.match(value.strip()):
-            return jsonify(error="short links are not followed: give the deezer.com address"), 400
         try:
             item = deezer.item_id(kind, value)
         except ValueError:

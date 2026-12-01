@@ -177,8 +177,6 @@ FR = {
     "deezer_item": "Adresse ou identifiant",
     "deezer_button": "Télécharger",
     "deezer_refused": "Ni un album ni une playlist Deezer : {value}",
-    "deezer_short_link": "Les liens courts ne sont pas suivis : ouvrez {value}, puis donnez l'adresse "
-                         "deezer.com.",
     "deezer_arl_link": "réglages",
     "deezer_settings_title": "Réglages Deezer",
     "deezer_arl_title": "arl",
