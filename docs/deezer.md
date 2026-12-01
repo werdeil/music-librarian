@@ -59,6 +59,8 @@ Exit codes: 0 OK, 1 failed (not configured, an album or a playlist not found, no
 
 Once `DEEZER_PRE_KEY` and `DEEZER_IV` are set, the overview's Operations show an **Add from Deezer** button beside **Add from this computer**. Its dialog takes an album, by its deezer.com address or its id, or a playlist, by its address. **Download** queues the pass applied at once, as **Add from this computer** does, and opens its run's page, which follows it live; there is no preview, and an incomplete album is dropped with its unavailable tracks listed. The button is disabled while `watch` runs without `--apply` or no arl is given. A short link is queued as is; the pass follows it.
 
+Once the dashboard is installed as an app on Android (over HTTPS), it is offered in the share sheet: sharing an album or a playlist from Deezer's app opens the same form, filled with the first Deezer link of what was shared, and **Download** queues it. Sharing alone downloads nothing.
+
 The overview's environment, folded at the bottom, holds a Deezer line: where the arl comes from, whether Deezer refused it, whether the extension has its key, and a link to the **Deezer settings**. That page takes a new arl, checks it with Deezer and keeps it; it also makes the extension's key. A missing or refused arl raises a row above the overview's Library cards that opens it. Details of the routes in [web.md](web.md#downloading-from-deezer).
 
 ## The Chrome extension

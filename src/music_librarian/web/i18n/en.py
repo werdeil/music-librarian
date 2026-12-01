@@ -176,6 +176,7 @@ EN = {
     "deezer_button": "Download",
     "deezer_refused": "Not a Deezer album or playlist: {value}",
     "deezer_arl_link": "settings",
+    "deezer_share_off": "The Deezer download is off.",
     "deezer_settings_title": "Deezer settings",
     "deezer_arl_title": "arl",
     "deezer_arl_source_kept": "The download goes with the arl set here, in place of DEEZER_ARL.",

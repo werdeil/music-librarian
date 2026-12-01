@@ -178,6 +178,7 @@ FR = {
     "deezer_button": "Télécharger",
     "deezer_refused": "Ni un album ni une playlist Deezer : {value}",
     "deezer_arl_link": "réglages",
+    "deezer_share_off": "Le téléchargement Deezer est désactivé.",
     "deezer_settings_title": "Réglages Deezer",
     "deezer_arl_title": "arl",
     "deezer_arl_source_kept": "Le téléchargement utilise l'arl défini ici, à la place de DEEZER_ARL.",

@@ -72,6 +72,28 @@ def test_a_short_link_is_queued_for_the_pass_to_follow(ctx):
 
 
 @pytest.mark.usefixtures("configured")
+def test_a_share_fills_the_form_and_queues_nothing(ctx):
+    client = web.create_app(ctx).test_client()
+    shared = {"text": "Listen to Mix on Deezer: https://link.deezer.com/s/357jT7HQ", "title": "Mix"}
+    page = client.get("/deezer/share", query_string=shared, headers=EN).get_data(as_text=True)
+    assert 'value="https://link.deezer.com/s/357jT7HQ"' in page and 'action="/deezer"' in page
+    assert not ctx.requests.pending()
+    token = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+    item = re.search(r'name="item"[^>]*value="([^"]+)"', page)[1]
+    assert client.post("/deezer", data={"csrf": token, "item": item}).status_code == 302
+    page = client.get("/deezer/share", query_string={"url": "https://www.deezer.com/fr/album/302127?utm=x"},
+                      headers=EN).get_data(as_text=True)
+    assert 'value="https://www.deezer.com/fr/album/302127?utm=x"' in page
+
+
+def test_a_share_tells_when_the_download_is_off(ctx):
+    client = web.create_app(ctx).test_client()
+    page = client.get("/deezer/share", query_string={"url": "https://link.deezer.com/s/abc"}, headers=EN)
+    assert page.status_code == 200 and "The Deezer download is off." in page.get_data(as_text=True)
+    assert 'action="/deezer"' not in page.get_data(as_text=True)
+
+
+@pytest.mark.usefixtures("configured")
 def test_refused_without_token(ctx):
     client, _page, _token = dashboard(ctx)
     assert client.post("/deezer", data={"item": "302127"}).status_code == 403

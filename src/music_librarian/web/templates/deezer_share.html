@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t.deezer_title }} · music-librarian{% endblock %}
+{% block content %}
+<section class="deezer-share">
+    <h2>{{ m.icon('import') }}{{ t.deezer_title }}</h2>
+    {% if ready %}
+    <p class="pass-sub">{{ t.deezer_help }}</p>
+    <form method="post" action="{{ url_for('deezer_download') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>{{ t.deezer_item }} <input type="text" name="item" required inputmode="url" autocomplete="off"
+            value="{{ item }}" placeholder="{{ t.deezer_placeholder }}"></label>
+        <div class="actions">
+            <button type="submit" class="primary">{{ m.icon('import') }}{{ t.deezer_button }}</button>
+        </div>
+    </form>
+    {% else %}
+    <p class="warning">{{ t.deezer_share_off }}</p>
+    {% endif %}
+</section>
+{% endblock %}

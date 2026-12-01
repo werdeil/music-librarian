@@ -109,6 +109,8 @@ def manifest_of(t):
     return dict(name="music-librarian", short_name="Librarian", description=t["app_description"],
                 lang=pick_lang(request.accept_languages), start_url=home, scope=home,
                 display="standalone", background_color=BACKGROUND, theme_color=BACKGROUND,
+                share_target=dict(action=url_for("deezer_share"), method="GET",
+                                  params=dict(title="title", text="text", url="url")),
                 icons=[icon("icon-192.png", 192), icon("icon-512.png", 512),
                        icon("icon-maskable-512.png", 512, "maskable")])
 

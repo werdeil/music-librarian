@@ -67,7 +67,7 @@ One card per review, each with a switch (`state/reviews-off.json`). The credits,
 ## Adding music
 
 - **Add from this computer**: only what the import takes, 2 GB a file, refused when the disk lacks room; written to a hidden `.upload-<id>` folder, then moved into the Inbox once complete (`web/uploads.py`).
-- **Add from Deezer**: the `deezer` pass, applied at once, with an arl from the **Deezer settings** page or `DEEZER_ARL` ([deezer.md](deezer.md)).
+- **Add from Deezer**: the `deezer` pass, applied at once, with an arl from the **Deezer settings** page or `DEEZER_ARL` ([deezer.md](deezer.md)). The manifest's `share_target` opens `/deezer/share` (`web/deezer.py`) from Android's share sheet: a GET only fills the form, which downloads once posted with the page's token.
 - **Failed imports**: **Retry** moves an item of `_failed/` back to the Inbox, **Set aside** to `_done/`.
 
 ## Lyrion
