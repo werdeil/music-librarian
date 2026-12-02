@@ -46,11 +46,10 @@
             <p class="muted">{{ t.alias_note }}</p>
             <button type="submit" name="choice" value="alias">{{ t.alias_button }}</button>
         </form>
-        <form method="post" action="{{ url_for('answer_genre') }}" class="review-choice" data-becomes>
+        <form method="post" action="{{ url_for('answer_genre') }}" class="review-choice">
             {{ hidden(item) }}
             <h3>{{ t.new_genre_title }}</h3>
-            <input name="name" value="{{ item.genre }}" aria-label="{{ t.new_genre_title }}" data-source>
-            <p class="parts"><span class="part">{{ item.genre }}</span><span class="arrow">→</span><span class="part known" data-target>{{ item.genre }}</span></p>
+            <p class="parts"><span class="part known">{{ item.genre }}</span></p>
             <p class="muted">{{ t.new_genre_note }}</p>
             <button type="submit" name="choice" value="new">{{ t.new_genre_button }}</button>
         </form>

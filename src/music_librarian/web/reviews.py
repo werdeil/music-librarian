@@ -432,7 +432,7 @@ def register(app, ctx, index, later):
             if genre not in mapping.values():
                 abort(400)
         else:
-            genre, alias = (request.form.get("name") or shown).strip(), None
+            genre, alias = shown, None
             if mapping.get(genres.key(genre), genre) != genre:
                 abort(400)
         genre_review.add(genre, alias)

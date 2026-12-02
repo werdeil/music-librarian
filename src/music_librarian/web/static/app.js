@@ -847,7 +847,7 @@
     });
 }());
 
-// A genre question's answers: what the genre becomes follows the genre picked or typed.
+// A genre question's answers: what the genre becomes follows the genre picked.
 (function () {
     "use strict";
 

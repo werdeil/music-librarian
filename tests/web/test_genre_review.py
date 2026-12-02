@@ -45,7 +45,8 @@ def test_overview_and_question(d):
     assert '<option value="Rap / Hip-hop">' in text
     becomes = ('<span class="part">Hip Hop</span><span class="arrow">→</span>'
                '<span class="part known" data-target>')
-    assert becomes + "…</span>" in text and becomes + "Hip Hop</span>" in text
+    assert becomes + "…</span>" in text
+    assert '<p class="parts"><span class="part known">Hip Hop</span></p>' in text
     text = page(d, "/reviews/genres?from=1")
     assert "Zydeco" in text and "Question 2 of 2" in text      # the known Rock is not counted
 
@@ -63,19 +64,20 @@ def test_alias_then_undo(d):
     assert (d.state / "genres.txt").read_text(encoding="utf-8") == "Rock\nRap / Hip-hop: rap\n"
 
 
-def test_new_genre(d):
+def test_new_genre_kept_as_it_is(d):
+    assert 'name="name"' not in page(d, "/reviews/genres?from=1")
     d.client.post("/reviews/genres", data={"csrf": d.token, "genre": "Zydeco", "choice": "new",
-                                           "name": "Zydeco", "position": "1"})
-    assert genres.load(d.state / "genres.txt")[genres.key("zydeco")] == "Zydeco"
+                                           "name": "Renamed", "position": "1"})
+    assert (d.state / "genres.txt").read_text(encoding="utf-8") == "Rock\nRap / Hip-hop: rap\nZydeco\n"
     assert '<span class="tile-value">1</span> <span>genres to validate</span>' in page(d, "/reviews")
 
 
 @pytest.mark.parametrize("form", [
-    {"choice": "new", "name": "rap"},                       # already a name of Rap / Hip-hop
-    {"choice": "alias", "validated": "Disco"},              # not a validated genre
+    {"genre": "RAP", "choice": "new"},                      # already a name of Rap / Hip-hop
+    {"genre": "Zydeco", "choice": "alias", "validated": "Disco"},   # not a validated genre
 ])
 def test_answers_refused(d, form):
-    response = d.client.post("/reviews/genres", data={"csrf": d.token, "genre": "Zydeco", **form})
+    response = d.client.post("/reviews/genres", data={"csrf": d.token, **form})
     assert response.status_code == 400
     assert (d.state / "genres.txt").read_text(encoding="utf-8") == "Rock\nRap / Hip-hop: rap\n"
 
