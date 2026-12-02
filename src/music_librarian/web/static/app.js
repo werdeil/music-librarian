@@ -847,7 +847,7 @@
     });
 }());
 
-// A genre question's answers: what the genre becomes follows the genre picked or typed.
+// A genre question's answers: what the genre becomes follows the genre picked.
 (function () {
     "use strict";
 
@@ -888,7 +888,7 @@
 }());
 
 // Look the edition up lists what the providers know of the album, as typed in the form; taking a year
-// puts it in the album's year field, to preview with the rest of the form.
+// or a genre puts it in the album's field, to preview with the rest of the form.
 (function () {
     "use strict";
 
@@ -910,12 +910,14 @@
                 .then(function (response) { return response.ok ? response.text() : Promise.reject(); })
                 .then(function (html) {
                     out.innerHTML = html;
-                    out.querySelectorAll("[data-pick-year]").forEach(function (pick) {
-                        pick.addEventListener("click", function () {
-                            var year = form.elements.namedItem("album.year");
-                            year.value = pick.dataset.pickYear;
-                            year.dispatchEvent(new window.Event("input", { bubbles: true }));
-                            year.focus();
+                    [["year", "pickYear"], ["genre", "pickGenre"]].forEach(function (pair) {
+                        out.querySelectorAll("[data-pick-" + pair[0] + "]").forEach(function (pick) {
+                            pick.addEventListener("click", function () {
+                                var field = form.elements.namedItem("album." + pair[0]);
+                                field.value = pick.dataset[pair[1]];
+                                field.dispatchEvent(new window.Event("input", { bubbles: true }));
+                                field.focus();
+                            });
                         });
                     });
                 })

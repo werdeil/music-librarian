@@ -1,6 +1,5 @@
 """The review of the genres the validated list does not know (web/reviews.py)."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
-import json
 import re
 import sys
 
@@ -9,7 +8,6 @@ import pytest
 from music_librarian import enrich, scan
 from music_librarian.core.log import Log
 from music_librarian.enrich import genres
-from music_librarian.lyrics.matching import fold_name
 from music_librarian.media import tags
 
 EN = {"Accept-Language": "en"}
@@ -26,9 +24,6 @@ def lib(tmp_path, make_track):
                                 albumartist="Queen", album="Jazz", track=1), "Rock")
     state.mkdir()
     (state / "genres.txt").write_text("Rock\nRap / Hip-hop: rap\n", encoding="utf-8")
-    (state / genres.LOOKUP_CACHE).write_text(json.dumps(
-        {f"{fold_name('Jay-Z')}\t{fold_name('The Blueprint')}": {"genre": "Hip-Hop/Rap", "at": 1}}),
-        encoding="utf-8")
     scan.run(root, state, Log())
     return root
 
@@ -45,11 +40,14 @@ def page(d, url):
 def test_overview_and_question(d):
     assert '<span class="tile-value">2</span> <span>genres to validate</span>' in page(d, "/reviews")
     text = page(d, "/reviews/genres")
-    assert "Hip Hop" in text and "Tracks: 2" in text and "iTunes files these albums under" in text
-    assert '<option value="Rap / Hip-hop" selected>' in text and "Question 1 of 2" in text
+    assert "Hip Hop" in text and "Tracks: 2" in text and "Question 1 of 2" in text
+    assert '<option value="" selected disabled>Pick a genre…</option>' in text
+    assert '<option value="Rap / Hip-hop">' in text
+    assert '<button type="submit" name="choice" value="alias" class="primary">' in text
     becomes = ('<span class="part">Hip Hop</span><span class="arrow">→</span>'
                '<span class="part known" data-target>')
-    assert becomes + "Rap / Hip-hop</span>" in text and becomes + "Hip Hop</span>" in text
+    assert becomes + "…</span>" in text
+    assert '<p class="parts"><span class="part known">Hip Hop</span></p>' in text
     text = page(d, "/reviews/genres?from=1")
     assert "Zydeco" in text and "Question 2 of 2" in text      # the known Rock is not counted
 
@@ -67,32 +65,27 @@ def test_alias_then_undo(d):
     assert (d.state / "genres.txt").read_text(encoding="utf-8") == "Rock\nRap / Hip-hop: rap\n"
 
 
-def test_no_genre_is_picked_without_a_suggestion(d):
-    assert '<option value="" selected' not in page(d, "/reviews/genres")
-    (d.state / genres.LOOKUP_CACHE).unlink()
-    assert '<option value="" selected disabled>Pick a genre…</option>' in page(d, "/reviews/genres")
-
-
-def test_new_genre(d):
+def test_new_genre_kept_as_it_is(d):
+    assert 'name="name"' not in page(d, "/reviews/genres?from=1")
     d.client.post("/reviews/genres", data={"csrf": d.token, "genre": "Zydeco", "choice": "new",
-                                           "name": "Zydeco", "position": "1"})
-    assert genres.load(d.state / "genres.txt")[genres.key("zydeco")] == "Zydeco"
+                                           "name": "Renamed", "position": "1"})
+    assert (d.state / "genres.txt").read_text(encoding="utf-8") == "Rock\nRap / Hip-hop: rap\nZydeco\n"
     assert '<span class="tile-value">1</span> <span>genres to validate</span>' in page(d, "/reviews")
 
 
 @pytest.mark.parametrize("form", [
-    {"choice": "new", "name": "rap"},                       # already a name of Rap / Hip-hop
-    {"choice": "alias", "validated": "Disco"},              # not a validated genre
+    {"genre": "RAP", "choice": "new"},                      # already a name of Rap / Hip-hop
+    {"genre": "Zydeco", "choice": "alias", "validated": "Disco"},   # not a validated genre
 ])
 def test_answers_refused(d, form):
-    response = d.client.post("/reviews/genres", data={"csrf": d.token, "genre": "Zydeco", **form})
+    response = d.client.post("/reviews/genres", data={"csrf": d.token, **form})
     assert response.status_code == 400
     assert (d.state / "genres.txt").read_text(encoding="utf-8") == "Rock\nRap / Hip-hop: rap\n"
 
 
 def test_without_a_list(d):
     (d.state / "genres.txt").unlink()
-    assert "No validated genre list" in page(d, "/reviews/genres")
+    assert "No genre list yet: the next scan writes it to" in page(d, "/reviews/genres")
     assert d.client.post("/reviews/genres", data={"csrf": d.token, "genre": "Zydeco",
                                                   "choice": "new"}).status_code == 404
 
@@ -116,7 +109,7 @@ def test_validated_genres_page(d):
 
 def test_validated_genres_page_without_a_list(d):
     (d.state / "genres.txt").unlink()
-    assert "No validated genre list" in page(d, "/reviews/genres/list")
+    assert "No genre list yet" in page(d, "/reviews/genres/list")
 
 
 def test_later_puts_the_genre_last(d):

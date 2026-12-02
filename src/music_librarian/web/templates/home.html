@@ -124,8 +124,7 @@
             {%- if env.lyrion_url %} · <code class="path">{{ env.lyrion_url }}</code>{% endif %}
             · {{ t.env_rescans if env.lyrion_rescans else t.env_no_rescan }}{% else %}{{ t.env_none }}{% endif %}</dd>
         <dt>{{ t.env_lyrics }}</dt><dd>{{ env.providers | join(', ') if env.providers else t.env_none }}</dd>
-        <dt>{{ t.env_genres }}</dt><dd>{{ t.env_genre_count.format(n=env.genres) if env.genres is not none else t.env_no_genre_list }}
-            {%- if env.genre_lookup %} · {{ t.env_itunes.format(country=env.genre_lookup | upper) }}{% endif %}</dd>
+        <dt>{{ t.env_genres }}</dt><dd>{{ t.env_genre_count.format(n=env.genres) if env.genres is not none else t.env_no_genre_list }}</dd>
         <dt>Deezer</dt><dd>{% if env.deezer %}{{ t['env_deezer_arl_' ~ (env.deezer.arl or 'none')] }}
             {%- if env.deezer.refused %} · <span class="warning">{{ t.env_deezer_refused }}</span>{% endif %}
             · {{ t.env_deezer_extension if env.deezer.extension else t.env_deezer_no_extension }}

@@ -66,8 +66,7 @@ services:
       - LYRION_SCAN_TIMEOUT=${LYRION_SCAN_TIMEOUT:-900}
       - LYRICS_PROVIDERS=${LYRICS_PROVIDERS:-lrclib,netease}
       - MUSIXMATCH_TOKEN=${MUSIXMATCH_TOKEN:-}
-      # genres the list cannot align looked up on iTunes, off with GENRE_LOOKUP=none
-      - GENRE_LOOKUP=${GENRE_LOOKUP:-itunes}
+      # the store the iTunes editions are looked up in
       - ITUNES_COUNTRY=${ITUNES_COUNTRY:-us}
       - EDITION_PROVIDERS=${EDITION_PROVIDERS:-musicbrainz,discogs,itunes}
       - DISCOGS_TOKEN=${DISCOGS_TOKEN:-}

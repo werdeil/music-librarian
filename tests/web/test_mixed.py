@@ -39,7 +39,7 @@ ONE = {"discnumber": ["1"], "disctotal": ["1"]}
     ([{"discnumber": ["1/2"]}, {"discnumber": ["2"]}], ("disctotal",)),
     ([{"date": ["2011"], "genre": ["Pop"], **ONE}, {"year": ["2012"], "genre": ["Rock"], **ONE}],
      ("year", "genre")),
-    ([{"genre": ["Pop"], "compilation": ["1"], **ONE}, {"genre": ["Rock"], **ONE}], ("compilation",)),
+    ([{"genre": ["Pop"], "compilation": ["1"], **ONE}, {"genre": ["Rock"], **ONE}], ("genre", "compilation")),
     ([{"album": ["B"]}, {"album": ["B"]}], ("disc", "disctotal")),          # every track holds 1/1 at least
     ([{"discnumber": ["1/1"]}, {"discnumber": ["1"], "totaldiscs": ["1"]}], ()),
     ([{"discnumber": ["1/1"]}, {"disctotal": ["1"]}], ("disc",)),
@@ -50,10 +50,10 @@ def test_mixed_fields(tags, mixed):
 
 def test_tile_and_list(d, cta, settled):
     home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
-    assert cta(home, "mixed") == (2, "/library/album?folder=A/B&list=mixed&at=0")
+    assert cta(home, "mixed") == (3, "/library/album?folder=A/B&list=mixed&at=0")
     page = d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
-    assert '<span class="tile-value">2</span> <span>albums to fix</span>' in page
-    assert "Compilations/E" not in page
+    assert '<span class="tile-value">3</span> <span>albums to fix</span>' in page
+    assert "folder=Compilations/E" in page                           # one genre on a compilation too
     assert page.index("folder=A/B") < page.index("folder=C/D")       # the most fields first
     assert '<span class="work-detail muted">Album artist, Discs</span>' in page
     assert '<span class="work-detail muted">Genre</span>' in page
@@ -83,7 +83,7 @@ def test_card_on_the_reviews_page(d):
     at = page.index("Albums with inconsistent fields</h2>")
     card = page[at:]
     assert page.index("Tracks without lyrics</h2>") < at
-    assert '<span class="tile-value">2</span> <span>albums to fix</span>' in card
+    assert '<span class="tile-value">3</span> <span>albums to fix</span>' in card
     assert 'href="/library/mixed">See the list</a>' in card
     assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Fix</a>' in card
 
@@ -111,9 +111,9 @@ def test_card_cleared(tmp_path, make_track, serve):
 def test_album_fixed_leaves_the_counts_once_its_page_is_read(d):
     fields.write(str(d.ctx.root / "C/D/02 X2.flac"), "genre", ["Pop"])
     listed = lambda: d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
-    assert '<span class="tile-value">2</span> <span>albums to fix</span>' in \
+    assert '<span class="tile-value">3</span> <span>albums to fix</span>' in \
         d.client.get("/reviews", headers=EN).get_data(as_text=True)   # the cache is not read again
     page = d.client.get("/library/album?folder=C/D&list=mixed&at=1", headers=EN).get_data(as_text=True)
-    assert "Albums left: 1" in page and "C/D" not in listed()
-    assert '<span class="tile-value">1</span> <span>albums to fix</span>' in \
+    assert "Albums left: 2" in page and "C/D" not in listed()
+    assert '<span class="tile-value">2</span> <span>albums to fix</span>' in \
         d.client.get("/reviews", headers=EN).get_data(as_text=True)

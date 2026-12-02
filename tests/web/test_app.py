@@ -174,12 +174,11 @@ def test_history_in_pages_of_fifty(client, ctx):
 
 def test_environment_at_the_bottom_of_the_overview(client, ctx, monkeypatch):
     monkeypatch.setenv("LYRICS_PROVIDERS", "netease,nowhere")
-    monkeypatch.setenv("GENRE_LOOKUP", "itunes")
     page = client.get("/", headers=EN).get_data(as_text=True)
     env = page[page.index("<summary>Environment</summary>"):page.index("<footer>")]
     assert str(ctx.root) in env and str(ctx.inbox) in env and str(ctx.state_dir) in env
     assert "<dt>Mode</dt>" not in env and "<dt>Lyrion</dt><dd>none</dd>" in env
-    assert "<dd>netease</dd>" in env and "no validated list · iTunes lookup (US)" in env
+    assert "<dd>netease</dd>" in env and "<dd>no list yet</dd>" in env
     assert str(ctx.state_dir) not in client.get("/runs", headers=EN).get_data(as_text=True)
 
 
@@ -526,9 +525,9 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert "top 2: <b>75\u00a0%</b> of the tracks" in genres
     assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', genres) == \
         [("Rock", "2"), ("Jazz", "1")]
-    assert cta(genres, "genres") == (None, "/reviews/genres") and "No validated genre list" in genres
+    assert cta(genres, "genres") is None                         # the scan wrote the library's genres
     assert cta(genres, "genre") == (1, "/library?only=genre&view=tracks")
-    assert ">0/1</span>" in genres                              # the genre list missing leaves the count
+    assert ">1/2</span>" in genres
     artists = card(page, "artists")
     assert '<a class="stat-big" href="/library">4</a>' in artists
     assert re.findall(r"<li><b>(\d+)</b><span>([^<]+)</span></li>", artists) == \
@@ -546,7 +545,15 @@ def test_library_cards_with_a_genre_list(figures, tmp_path, serve, settled, cta)
     genres = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "genres")
     assert cta(genres, "genres") == (1, "/reviews/genres") and "<b>1</b> genre outside the list" in genres
     assert genres.index('data-check="genres"') < genres.index('data-check="genre"')
-    assert ">0/2</span>" in genres and "No validated genre list" not in genres
+    assert ">0/2</span>" in genres and "No genre list yet" not in genres
+
+
+def test_library_cards_before_the_genre_list(figures, tmp_path, serve, settled, cta):
+    (tmp_path / "state" / "genres.txt").unlink()
+    client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
+    genres = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "genres")
+    assert cta(genres, "genres") == (None, "/reviews/genres") and "No genre list yet" in genres
+    assert ">0/1</span>" in genres                              # the genre list missing leaves the count
 
 
 def test_replaygain_opens_the_enrich_pass(figures, tmp_path, serve, settled):

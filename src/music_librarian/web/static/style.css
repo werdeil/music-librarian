@@ -1249,6 +1249,10 @@ select {
     cursor: pointer;
 }
 
+input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+}
+
 textarea.lyrics {
     display: block;
     box-sizing: border-box;

@@ -47,7 +47,7 @@ The albums of the metadata cache, or their tracks, searched without case or acce
 
 Four lists of albums to fix, each album opened from them keeping **Previous**, **Next** and the way back:
 
-- **inconsistent albums**: tracks disagreeing on an album field (the genre aside on a compilation), or a track without its disc number or number of discs, `1/1` for one disc;
+- **inconsistent albums**: tracks disagreeing on an album field (the genre included on a compilation), or a track without its disc number or number of discs, `1/1` for one disc;
 - **years to fix**: a track without a year or with more than one (`dates.py`);
 - **repeated values**: a field holding a value twice, or values that differ;
 - **tracks without lyrics** to review, neither instrumental nor awaited; **Later** sends an album to the end.
@@ -57,12 +57,12 @@ Four lists of albums to fix, each album opened from them keeping **Previous**, *
 The page reads the tracks from the files. Its fields, the tracks', their lyrics and the cover are one form: **Preview the changes** shows what a `tag` pass would do, worked out at once; **Apply** queues it. A field left as shown is not rewritten, nor an album field whose tracks differ unless typed in. A struck-out gain removes every `REPLAYGAIN_*` tag of the track.
 
 - **Lyrics**: **Instrumental** writes `[Instrumental]`, which the tag update no longer looks up; **Look up online** asks `LYRICS_PROVIDERS` for one track. **Not available yet** is written at once to `state/lyrics-awaited.txt`: the track leaves the list but stays looked up.
-- **Edition**: the release named by `DISCOGS_RELEASE_ID`, else the editions `EDITION_PROVIDERS` find by MBID, barcode, or album artist and album; a compilation without album artist is looked up as by Various Artists (`editions/`). **Take** puts a year in the form.
+- **Edition**: the release named by `DISCOGS_RELEASE_ID`, else the editions `EDITION_PROVIDERS` find by MBID, barcode, or album artist and album; a compilation without album artist is looked up as by Various Artists (`editions/`). **Take** puts a year in the form, or a genre: the provider's genre (Discogs' genre, not its styles; iTunes' primary genre; MusicBrainz' genres of the release its MBID names), turned into the validated one the genre list gives it, else as the provider spells it, which the genre review then asks about once applied.
 - **Cover**: an image ffmpeg reads, 32 MB at most, becomes `folder.jpg` and is embedded; the previous one is kept in `state/covers/`, the image waits 7 days in `state/uploads/`.
 
 ## Reviews
 
-One card per review, each with a switch (`state/reviews-off.json`). The credits, the artist spellings, the genres and the Discogs releases are asked one at a time, as `split --review` and `dedupe --review` ask them ([splitting.md](splitting.md), [dedupe.md](dedupe.md), [physical.md](physical.md)). An answer is written at once to `state/split-decisions.txt`, `state/artist-aliases.txt`, the genre list or `state/physical.json`, and can be undone; **Later** moves a question to the end (`state/review-later.json`). **Preview these answers** queues the pass that applies them; the weekly tag update applies them too.
+One card per review, each with a switch (`state/reviews-off.json`). The credits, the artist spellings, the genres and the Discogs releases are asked one at a time, as `split --review` and `dedupe --review` ask them ([splitting.md](splitting.md), [dedupe.md](dedupe.md), [physical.md](physical.md)). An answer is written at once to `state/split-decisions.txt`, `state/artist-aliases.txt`, the genre list (`state/genres.txt`, which the first scan writes from the library's genres; until then the genre review waits) or `state/physical.json`, and can be undone; **Later** moves a question to the end (`state/review-later.json`). **Preview these answers** queues the pass that applies them; the weekly tag update applies them too.
 
 ## Adding music
 

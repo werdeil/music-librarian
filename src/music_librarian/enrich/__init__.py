@@ -30,7 +30,7 @@ The lock is held: no organize or import while tags are being rewritten.
 A dry run reads only the metadata cache and the library's folders, never the
 network nor ffmpeg, each tool once over the whole library: what is decided
 locally (genres from the list, covers, dates, repeats, split, dedupe) is shown change by change,
-what needs a lookup or a measure (iTunes genres, ReplayGain, lyrics) is counted,
+what needs a lookup or a measure (ReplayGain, lyrics) is counted,
 with the time the pass applied would take, tool by tool.
 
   music-librarian enrich          # dry run: what each tool would do, how long

@@ -75,8 +75,7 @@ Without Docker: Python 3.12, ffmpeg on `PATH` and `pip install .` (`pip install 
 | `MUSIXMATCH_TOKEN`, `LRCLIB_TIMEOUT` | Optional provider settings |
 | `EDITION_PROVIDERS` | Providers of an album's editions, looked up from its page on the dashboard, the first that finds some answering (default `musicbrainz,discogs,itunes`, `discogs,musicbrainz,itunes` once `DISCOGS_TOKEN` is set; empty to look up none) |
 | `DISCOGS_TOKEN` | A Discogs personal access token (Settings, Developers, on discogs.com), for the edition lookup and for `physical`, which reads the collection of its owner: without one, Discogs is not asked |
-| `MUSIC_LIBRARIAN_GENRES` | Validated genre list (default `genres.txt` in the state folder, see below) |
-| `GENRE_LOOKUP`, `ITUNES_COUNTRY` | `itunes` to look up the genres the list cannot align (on in the compose file), and the store asked (default `us`) |
+| `ITUNES_COUNTRY` | The store the iTunes editions are looked up in (default `us`) |
 | `MUSIC_LIBRARIAN_LISTEN` | Address of the dashboard, `[HOST:]PORT` (`watch --listen`; the compose file sets `8080`, and `WEB_PORT` the host's port) |
 | `DEEZER_PRE_KEY`, `DEEZER_IV` | The Deezer download's decryption key and IV, both needed for it, with an arl (see below) |
 | `DEEZER_ARL` | The `arl` cookie of a logged-in Deezer session; optional, the dashboard's Deezer settings take one in its place |
@@ -90,9 +89,11 @@ The compose file reads its own variables from `.env`; `.env.example` documents t
 
 ### Genres
 
-With a validated genre list, `import` and `enrich` rewrite each track's genre to the list's spelling. Copy [`genres.example.txt`](genres.example.txt) to `state/genres.txt` and adapt it: one validated genre per line, optionally followed by a colon and the names that stand for it (`Rock Dur: hard rock, metal`). Names are compared without case, accents, spaces or punctuation, and a tag holding several genres (`Rock; Pop`) takes the first one the list knows. A genre the list does not know is left as is and reported as `UNKNOWN`: add it to the list, by hand or from the dashboard's Reviews page, and the next weekly `enrich` aligns it. Without a list, genres are left alone.
+`import` and `enrich` rewrite each track's genre to the spelling of the validated genre list, `state/genres.txt`. The first scan of the whole library (`scan`, or the weekly `enrich`) writes it when there is none, each genre the library holds becoming a validated one, so nothing changes at first; until then genres are left alone. Each line is a validated genre, optionally followed by a colon and the names that stand for it (`Rap / Hip-hop / RnB: rap, hip hop`): to merge two spellings, move one after the colon of the other; to rename a validated genre, change its name and keep the old one after the colon, so its tracks are retagged rather than reported unknown. Names are compared without case, accents, spaces or punctuation, and a tag holding several genres (`Rock; Pop`) takes the first one the list knows. A genre the list does not know, imported or typed by hand, is left as is and reported as `UNKNOWN`: the dashboard's genre review asks whether to attach it to a validated genre or keep it as a new one, as it is, then `enrich` aligns it once its dry run is applied.
 
-With `GENRE_LOOKUP=itunes`, an album whose genre the list cannot align, or that has none, is searched on the [iTunes Search API](https://performance-partners.apple.com/search-api), free and without a key: when the list knows Apple's genre for that album (the example maps Apple's names), its tracks take it, logged as `ITUNES`. Otherwise Apple's genre is shown next to `UNKNOWN`, so it can be added to the list. Answers are kept in `state/genre_lookup.json`; an album Apple does not have is searched again after 30 days. Choose the store with `ITUNES_COUNTRY` (`fr` for French genre names).
+An album's genre can also be taken from its editions, on its page of the dashboard: the editions list shows the genre each provider gives (Discogs' genre, iTunes' primary genre, MusicBrainz' genres of the release its MBID names), and **Take** puts in the form the validated genre the list gives it, as for the year.
+
+If `MUSIC_LIBRARIAN_GENRES` or `GENRE_LOOKUP` is still set, `watch` warns at start: neither is read any more, move a list kept elsewhere to `state/genres.txt`.
 
 ### Physical albums
 

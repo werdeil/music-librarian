@@ -35,7 +35,8 @@ CREATE UNIQUE INDEX cpurlmd5UniqueIndex ON alternativeplaycount (urlmd5);
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch, tmp_path):
     """Tests must not inherit paths from the Docker image or the host, nor write to its state."""
-    for var in ("MUSIC_LIBRARIAN_ROOT", "MUSIC_LIBRARIAN_INBOX", "MUSIC_LIBRARIAN_STATE", "GENRE_LOOKUP",
+    for var in ("MUSIC_LIBRARIAN_ROOT", "MUSIC_LIBRARIAN_INBOX", "MUSIC_LIBRARIAN_STATE",
+                "MUSIC_LIBRARIAN_GENRES", "GENRE_LOOKUP",
                 "LYRION_PERSIST_DB", "LYRION_MUSIC_ROOT", "LYRION_URL", "LYRION_USER", "LYRION_RESCAN",
                 "DISCOGS_TOKEN", "ITUNES_COUNTRY"):
         monkeypatch.delenv(var, raising=False)

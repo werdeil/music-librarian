@@ -71,3 +71,20 @@ def test_progress_line():
     line = scan.progress(6000, 6000, 24000, scan.time.time() - 300)
     assert line == "SCAN     6000/24000 files, 6000 read, ~5 min spent, ~15 min left"
     assert scan.progress(10, 24000, 24000, scan.time.time()).endswith("under a minute spent")
+
+
+def test_genre_list_written_once(lib, tmp_path, capsys):
+    root, tracks = lib
+    path = tmp_path / "state" / "genres.txt"
+    assert run(root, tmp_path) == 0
+    assert f"GENRES   1 genre of the library written to {path}" in capsys.readouterr().out
+    assert path.read_text(encoding="utf-8").splitlines()[-1] == "Rock"
+    tags.write_genre(str(tracks[1]), "Jazz")
+    assert run(root, tmp_path) == 0
+    assert "GENRES" not in capsys.readouterr().out and "Jazz" not in path.read_text(encoding="utf-8")
+
+
+def test_no_genre_list_from_a_stopped_scan(lib, tmp_path):
+    STOP.set()
+    run(lib[0], tmp_path)
+    assert not (tmp_path / "state" / "genres.txt").exists()

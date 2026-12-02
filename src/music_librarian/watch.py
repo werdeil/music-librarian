@@ -50,6 +50,7 @@ from pathlib import Path
 
 from music_librarian import enrich, importer, organize, physical
 from music_librarian.editions import discogs
+from music_librarian.enrich import genres
 from music_librarian.core.lock import EXIT_LOCKED, STOP, handle_stop_signals, resume
 from music_librarian.core.log import Log
 from music_librarian.core import runs
@@ -266,6 +267,12 @@ def main(argv=None):
     runs.close_stale(state_dir)
     if args.physical_at and not physical_at:
         log("SKIPPED  weekly physical: $DISCOGS_TOKEN is not set")
+    if os.environ.get("MUSIC_LIBRARIAN_GENRES"):
+        log(f"WARNING  $MUSIC_LIBRARIAN_GENRES is no longer read: the genre list is "
+            f"{genres.list_path(state_dir)}")
+    if os.environ.get("GENRE_LOOKUP"):
+        log("WARNING  $GENRE_LOOKUP is no longer read: an album's genre is taken from its editions, "
+            "on its page")
     server = start_dashboard(args, physical_at, import_opts, requests, log) if args.listen else None
     log(f"[APPLY] watching {args.inbox} "
         f"every {args.interval:g} s"
