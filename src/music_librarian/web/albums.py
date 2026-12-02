@@ -11,7 +11,7 @@ from music_librarian import cover, editions, repeats, tag
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.core.lock import EXIT_LOCKED
-from music_librarian.enrich import lyrics as enrich_lyrics
+from music_librarian.enrich import genres, lyrics as enrich_lyrics
 from music_librarian.lyrics import INSTRUMENTAL, awaited
 from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.split.rules import names_of
@@ -343,7 +343,8 @@ def register(app, ctx, index, later):
     @app.post("/library/album/editions")
     def look_up_editions():
         """The editions the providers know of an album of the dashboard, looked up with the album artist
-        and album typed in its form, as an HTML fragment for its page. Writes nothing."""
+        and album typed in its form, as an HTML fragment for its page, each genre with the validated
+        one the list gives it. Writes nothing."""
         folder = library.album_folder(ctx.root, request.form.get("folder", ""))
         if folder is None:
             abort(404)
@@ -355,6 +356,10 @@ def register(app, ctx, index, later):
                                               "title": request.form.get("album", ""),
                                               "compilation": request.form.get("compilation", "")})
         found, source, unreachable = editions.look_up(album)
+        mapping = genre_list(ctx.state_dir, lambda _msg: None) or {}
+        for edition in found:
+            edition["genres"] = [(name, genres.resolve([name], mapping) or name)
+                                 for name in edition["genres"]]
         return render_template("_editions.html", editions=found, held=source == editions.HELD,
                                source=editions.NAMES.get(source),
                                why=None if found else source.replace(" ", "_"),

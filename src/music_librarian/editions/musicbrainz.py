@@ -34,7 +34,9 @@ def edition(release, exact=False):
         catalog=next((li["catalog-number"] for li in labels if li.get("catalog-number")), ""),
         barcode=release.get("barcode"),
         tracks=release.get("track-count") or sum(m.get("track-count") or 0 for m in media) or None,
-        format="; ".join(dict.fromkeys(m["format"] for m in media if m.get("format"))))
+        format="; ".join(dict.fromkeys(m["format"] for m in media if m.get("format"))),
+        genres=[g["name"] for g in sorted(release.get("genres") or [], key=lambda g: -(g.get("count") or 0))
+                if g.get("name")])
 
 
 def fetch(album):
@@ -42,7 +44,7 @@ def fetch(album):
     names, else those of its barcode, else those of its artist (Various Artists for "various") and
     title, exact for the first two. Raises ProviderUnavailable."""
     if album.get("mbid"):
-        release = _get(f"release/{album['mbid']}", {"inc": "labels artist-credits media"})
+        release = _get(f"release/{album['mbid']}", {"inc": "labels artist-credits media genres"})
         if release and release.get("id"):
             return [edition(release, exact=True)]
     if album.get("barcode"):

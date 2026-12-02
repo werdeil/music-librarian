@@ -48,5 +48,5 @@ def get_json(url, params, last, interval, headers=None):
 def edition(url, exact=False, **found):
     """An edition as editions.look_up() lists them, its fields not `found` left blank."""
     blank = dict(title="", artist="", date="", country="", label="", catalog="", barcode="", tracks=None,
-                 format="")
+                 format="", genres=[])
     return {**blank, **{k: v for k, v in found.items() if v}, "url": url, "exact": exact}

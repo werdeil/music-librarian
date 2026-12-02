@@ -29,7 +29,6 @@ from music_librarian.dedupe.review import pending, suggestion
 from music_librarian.dedupe.similar import find_groups
 from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
-from music_librarian.lyrics.matching import fold_name
 from music_librarian.media import credit_tags, metadata_cache
 from music_librarian.physical import collection
 from music_librarian.split import decisions
@@ -233,13 +232,12 @@ class GenreReview:
     def __init__(self, root: Path, state_dir: Path, later: Postponed):
         self.root, self.state_dir, self.later = root, state_dir, later
         self.path = genres.list_path(state_dir)
-        self.lookups = state_dir / genres.LOOKUP_CACHE
         self.lock = threading.Lock()
         self.queue = Refreshed(lambda: (cache_stamp(state_dir), self.mapping() is not None), self._build)
 
     def _build(self):
         mapping = self.mapping()
-        found = defaultdict(lambda: dict(tracks=0, example=None, albums=Counter()))
+        found = defaultdict(lambda: dict(tracks=0, example=None))
         with part(0, 0.9):
             files = cached_files(self.root, self.state_dir)
         for path, snap in files:
@@ -249,7 +247,6 @@ class GenreReview:
                 entry["tracks"] += 1
                 entry["values"] = values
                 entry["example"] = entry["example"] or str(path.relative_to(self.root))
-                entry["albums"][genres.album_of(snap)] += 1
         unknown = [kv for kv in found.items() if genres.resolve(kv[1]["values"], mapping or {}) is None]
         return SimpleNamespace(unknown=sorted(unknown, key=lambda kv: (-kv[1]["tracks"], kv[0])),
                                tags=[(entry["values"], entry["tracks"]) for entry in found.values()])
@@ -273,19 +270,6 @@ class GenreReview:
         except genres.GenreListError:
             return None
 
-    def apple(self, albums):
-        """The genre iTunes gives most of these albums, from what enrich.genres looked up."""
-        try:
-            answers = json.loads(self.lookups.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-        seen = Counter()
-        for album, n in albums.items():
-            hit = answers.get(f"{fold_name(album[0])}\t{fold_name(album[1])}") if album else None
-            if hit and hit.get("genre"):
-                seen[hit["genre"]] += n
-        return seen.most_common(1)[0][0] if seen else None
-
     def item(self, start=0):
         """The genre `start` places after the first the list still does not know, as a dict for the
         page, or None; and the count of those left, None until the queue is first built. None, 0
@@ -304,10 +288,8 @@ class GenreReview:
             if nxt is None:
                 return None, len(left)
             shown, entry = items[nxt]
-            apple = self.apple(entry["albums"])
             return dict(number=number, total=len(items), later=shown, genre=shown, tracks=entry["tracks"],
-                        example=entry["example"], folder=str(Path(entry["example"]).parent), apple=apple,
-                        suggested=genres.resolve([apple], mapping) if apple else None,
+                        example=entry["example"], folder=str(Path(entry["example"]).parent),
                         validated=sorted(set(mapping.values()), key=str.casefold)), len(left)
 
     def add(self, genre, alias=None):

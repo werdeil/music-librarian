@@ -10,8 +10,8 @@ from music_librarian.lyrics.matching import fold_name
 log = logging.getLogger(__name__)
 
 # A provider takes the album ({"artist", "title", "mbid", "barcode", "various"}) and returns its editions:
-# {"title", "artist", "date", "country", "label", "catalog", "barcode", "tracks", "format", "url",
-# "exact"}, exact when the album's MBID or barcode named it.
+# {"title", "artist", "date", "country", "label", "catalog", "barcode", "tracks", "format", "genres",
+# "url", "exact"}, exact when the album's MBID or barcode named it, genres as the provider names them.
 PROVIDERS = {"musicbrainz": musicbrainz.fetch, "discogs": discogs.fetch, "itunes": itunes.fetch}
 NAMES = {"musicbrainz": "MusicBrainz", "discogs": "Discogs", "itunes": "iTunes"}
 HELD = "held"   # the source of the release an album's tracks name by their Discogs id

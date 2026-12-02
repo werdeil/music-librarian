@@ -5,7 +5,8 @@ Only the files whose size or modification time changed since they were last
 read are opened, and the files gone from the library are dropped, so after a
 first full read a scan takes as long as listing the library. Every command that
 checks tags (enrich and its tools, import) reads through the same cache. Nothing
-in the library is changed.
+in the library is changed. Without a genre list in the state folder, a scan that
+went through the whole library writes one: each genre it found, validated.
 
   music-librarian scan                # refresh state/metadata.db, then the summary
   music-librarian scan --force        # read every file again, whatever the cache holds
@@ -37,7 +38,9 @@ def progress(read, seen, total, started):
 
 def run(root, state_dir, log, force=False):
     """Refresh the cache for every music file under `root`; return the exit code."""
-    genres = Counter()
+    # enrich imports scan, then runs enrich.genres with -m: imported at module level, it would be loaded twice
+    from music_librarian.enrich import genres  # pylint: disable=import-outside-toplevel
+    per_genre, names = Counter(), Counter()
     seen, reported, unreadable = [], 0, 0
     folders = list(album_folders([str(root)], log))
     total = sum(len(files) for _folder, files in folders)
@@ -54,13 +57,18 @@ def run(root, state_dir, log, force=False):
                 if snap is None:
                     log(f"ERROR    {path}: no readable tags")
                     unreadable += 1
-                genres.update(metadata_cache.genres(snap)[:1] or ["(none)"])
+                values = metadata_cache.genres(snap)
+                per_genre.update(values[:1] or ["(none)"])
+                names.update(values)
                 if cache.read_from_disk >= reported + PROGRESS_EVERY:
                     reported = cache.read_from_disk
                     log(progress(reported, len(seen), total, started))
         stopped = STOP.is_set()
         removed = 0 if stopped else cache.prune(root, seen)
         read, cached = cache.read_from_disk, cache.from_cache
+    seeded = 0 if stopped else genres.seed(genres.list_path(state_dir), names)
+    if seeded:
+        log(f"GENRES   {count(seeded, 'genre')} of the library written to {genres.list_path(state_dir)}")
 
     log(f"\n--- Scan summary{' (stopped)' if stopped else ''} ---")
     for key, value in (("files", len(seen)), ("read", read), ("from cache", cached),
@@ -68,7 +76,7 @@ def run(root, state_dir, log, force=False):
         if value or key == "files":
             log(f"{key:>20}: {value}")
     log("\n--- Tracks per genre ---")
-    for genre, n in sorted(genres.items(), key=lambda kv: (-kv[1], kv[0])):
+    for genre, n in sorted(per_genre.items(), key=lambda kv: (-kv[1], kv[0])):
         log(f"{n:>8}  {genre}")
     return EXIT_STOPPED if stopped else 0
 

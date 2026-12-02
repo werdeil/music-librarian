@@ -58,6 +58,17 @@ def test_empty_inbox_runs_once_per_day(inbox_dir, calls, ticks, monkeypatch):
     assert [r["trigger"] for r in runs.recent(state_path())] == ["daily", "start"]
 
 
+@pytest.mark.parametrize("value", ["set", ""])
+def test_former_genre_variables_warned(inbox_dir, calls, ticks, monkeypatch, capsys, value):
+    monkeypatch.setenv("MUSIC_LIBRARIAN_GENRES", value and "/music/genres.txt")
+    monkeypatch.setenv("GENRE_LOOKUP", value and "itunes")
+    assert ticks(inbox_dir, [nothing]) == 0
+    out = capsys.readouterr().out
+    warned = "WARNING  $MUSIC_LIBRARIAN_GENRES is no longer read: the genre list is "
+    assert (f"{warned}{state_path()}/genres.txt" in out) == bool(value)
+    assert ("WARNING  $GENRE_LOOKUP is no longer read" in out) == bool(value)
+
+
 def test_passes_recorded_as_started_by_watch(inbox_dir, calls, ticks):
     assert ticks(inbox_dir, [nothing]) == 0
     [record] = runs.recent(state_path())

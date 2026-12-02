@@ -30,10 +30,11 @@ def asked(monkeypatch):
     def provider(album):
         albums.append(album)
         return [{"title": "B", "artist": "A", "date": "2011-05-02", "country": "FR", "label": "L",
-                 "catalog": "C1", "barcode": "", "tracks": 2, "format": "CD", "url": "https://mb/r1",
-                 "exact": False},
+                 "catalog": "C1", "barcode": "", "tracks": 2, "format": "CD",
+                 "genres": ["hip hop", "Zydeco"], "url": "https://mb/r1", "exact": False},
                 {"title": "B", "artist": "A", "date": "1973", "country": "GB", "label": "", "catalog": "",
-                 "barcode": "", "tracks": 9, "format": "", "url": "https://mb/r2", "exact": False}]
+                 "barcode": "", "tracks": 9, "format": "", "genres": [], "url": "https://mb/r2",
+                 "exact": False}]
     monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", provider)
     return albums
 
@@ -63,12 +64,21 @@ def test_editions_listed_and_nothing_written(d, asked):
     assert fields.read(str(d.ctx.root / "A/B/01 T1.m4a"))["year"] == ["1973"]
 
 
+@pytest.mark.usefixtures("asked")
+def test_a_genre_taken_as_the_list_validates_it(d):
+    (d.state / "genres.txt").write_text("Rap / Hip-hop: hip hop\n", encoding="utf-8")
+    found = look_up(d)
+    assert "<th>Genre</th>" in found
+    assert re.search(r'data-pick-genre="Rap / Hip-hop"\s+title="Take Rap / Hip-hop">hip hop</button>', found)
+    assert re.search(r'data-pick-genre="Zydeco"\s+title="Take Zydeco">Zydeco</button>', found)
+
+
 def test_an_album_holding_its_discogs_id_shows_that_release(d, asked, monkeypatch):
     for n in (1, 2):
         fields.write(str(d.ctx.root / f"A/B/0{n} T{n}.m4a"), "discogs_release", ["11"])
     scan.run(d.ctx.root, d.state, Log())
     held = {"title": "B", "artist": "A", "date": "1998-01-16", "country": "FR", "label": "Source",
-            "catalog": "", "barcode": "", "tracks": 2, "format": "Vinyl",
+            "catalog": "", "barcode": "", "tracks": 2, "format": "Vinyl", "genres": [],
             "url": "https://www.discogs.com/release/11", "exact": True}
     monkeypatch.setattr(editions.discogs, "release", lambda rid: held if rid == "11" else None)
     found = look_up(d)
@@ -79,7 +89,7 @@ def test_an_album_holding_its_discogs_id_shows_that_release(d, asked, monkeypatc
 def test_one_edition_is_said_so(d, monkeypatch):
     monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
         {"title": "B", "artist": "A", "date": "2011", "country": "", "label": "", "catalog": "",
-         "barcode": "", "tracks": 2, "format": "", "url": "https://mb/r1", "exact": False}])
+         "barcode": "", "tracks": 2, "format": "", "genres": [], "url": "https://mb/r1", "exact": False}])
     assert "1 edition on MusicBrainz." in look_up(d)
 
 

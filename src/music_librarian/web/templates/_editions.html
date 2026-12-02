@@ -3,7 +3,7 @@
                     else t.editions_found).format(n=editions | length, source=source) }}</p>
 <div class="table-wrap">
 <table class="editions">
-    <thead><tr><th>{{ t.field_year }}</th><th>{{ t.editions_release }}</th>
+    <thead><tr><th>{{ t.field_year }}</th><th>{{ t.editions_release }}</th><th>{{ t.field_genre }}</th>
         <th>{{ t.editions_country }}</th><th>{{ t.editions_tracks }}</th></tr></thead>
     <tbody>
     {% for e in editions %}
@@ -13,6 +13,8 @@
             <td><a href="{{ e.url }}" target="_blank" rel="noopener">{{ e.title }}</a>
                 <span class="muted">{{ e.artist }}</span>
                 {% if e.exact %}<span class="edition-exact" title="{{ t.editions_exact }}">✓</span>{% endif %}</td>
+            <td>{% for name, validated in e.genres %}<button type="button" class="link" data-pick-genre="{{ validated }}"
+                    title="{{ t.editions_pick_genre.format(genre=validated) }}">{{ name }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</td>
             <td>{{ e.country }}</td>
             <td>{{ e.tracks or '' }}</td>
         </tr>

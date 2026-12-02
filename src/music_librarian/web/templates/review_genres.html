@@ -30,22 +30,21 @@
         <p class="step">{{ t.split_now }}</p>
         <p class="parts"><span class="part whole">{{ item.genre }}</span></p>
         <p class="muted">{{ t.tracks_count.format(n=item.tracks) }} · {{ t.example }} <a href="{{ url_for('album_page', folder=item.folder) }}"><code>{{ item.example }}</code></a></p>
-        {% if item.apple %}<p>{{ t.itunes_hint.format(genre=item.apple) }}</p>{% endif %}
     </div>
     <p class="step">{{ t.split_becomes }}</p>
     <div class="review-choices">
-        <form method="post" action="{{ url_for('answer_genre') }}" class="review-choice{{ ' suggested' if item.suggested }}" data-becomes>
+        <form method="post" action="{{ url_for('answer_genre') }}" class="review-choice" data-becomes>
             {{ hidden(item) }}
-            <h3>{{ t.alias_title }}{% if item.suggested %} <span class="badge">{{ t.suggested }}</span>{% endif %}</h3>
+            <h3>{{ t.alias_title }}</h3>
             <select name="validated" aria-label="{{ t.alias_title }}" required data-source>
-            {% if not item.suggested %}<option value="" selected disabled>{{ t.pick_genre }}</option>{% endif %}
+            <option value="" selected disabled>{{ t.pick_genre }}</option>
             {% for genre in item.validated %}
-                <option value="{{ genre }}"{% if genre == item.suggested %} selected{% endif %}>{{ genre }}</option>
+                <option value="{{ genre }}">{{ genre }}</option>
             {% endfor %}
             </select>
-            <p class="parts"><span class="part">{{ item.genre }}</span><span class="arrow">→</span><span class="part known" data-target>{{ item.suggested or '…' }}</span></p>
+            <p class="parts"><span class="part">{{ item.genre }}</span><span class="arrow">→</span><span class="part known" data-target>…</span></p>
             <p class="muted">{{ t.alias_note }}</p>
-            <button type="submit" name="choice" value="alias"{% if item.suggested %} class="primary" autofocus{% endif %}>{{ t.alias_button }}</button>
+            <button type="submit" name="choice" value="alias">{{ t.alias_button }}</button>
         </form>
         <form method="post" action="{{ url_for('answer_genre') }}" class="review-choice" data-becomes>
             {{ hidden(item) }}

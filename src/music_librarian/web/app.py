@@ -16,7 +16,6 @@ from flask import Flask, g, jsonify, render_template, request, url_for
 from music_librarian import __version__
 from music_librarian.core import runs
 from music_librarian.core.files import JUNK_NAMES
-from music_librarian.integrations import itunes
 from music_librarian.lyrics import enabled_providers
 from music_librarian.tag import genre_list
 from music_librarian.deezer import config as deezer_config, kept as deezer_kept
@@ -78,11 +77,9 @@ def without_login(url):
 def environment(ctx: Context):
     """What the overview shows of the setup watch runs with, beside its folders."""
     validated = genre_list(ctx.state_dir, lambda _msg: None)
-    lookup = itunes.from_env()
     scan = ctx.lyrion.scan if ctx.lyrion else None
     return dict(providers=[name for name, _ in enabled_providers()],
                 genres=None if validated is None else len(set(validated.values())),
-                genre_lookup=lookup.country if lookup else None,
                 lyrion_db=ctx.lyrion.db if ctx.lyrion else None,
                 lyrion_url=without_login(scan.url) if scan else None,
                 lyrion_rescans=bool(ctx.lyrion and ctx.lyrion.rescans), deezer=deezer_state(ctx))

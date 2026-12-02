@@ -12,6 +12,7 @@ RELEASE = {
     "label-info": [{"catalog-number": "WMG1", "label": {"name": "Warner"}},
                    {"catalog-number": None, "label": {"name": "Warner"}}],
     "media": [{"format": "CD", "track-count": 10}],
+    "genres": [{"name": "rock", "count": 1}, {"name": "alternative rock", "count": 3}],
 }
 
 
@@ -43,7 +44,7 @@ def test_edition():
     assert musicbrainz.edition(RELEASE, exact=True) == {
         "title": "Will of the People", "artist": "Muse", "date": "2022-08-26", "country": "XE",
         "label": "Warner", "catalog": "WMG1", "barcode": "1234", "tracks": 10, "format": "CD",
-        "url": "https://musicbrainz.org/release/r1", "exact": True}
+        "genres": ["alternative rock", "rock"], "url": "https://musicbrainz.org/release/r1", "exact": True}
 
 
 def test_mbid_first(mb):
@@ -51,7 +52,7 @@ def test_mbid_first(mb):
     answers.append(Answer(200, RELEASE))
     found = musicbrainz.fetch({"artist": "Muse", "title": "W", "mbid": "r1", "barcode": "1234"})
     assert [e["url"] for e in found] == ["https://musicbrainz.org/release/r1"] and found[0]["exact"]
-    assert asked[0][0] == "https://musicbrainz.org/ws/2/release/r1"
+    assert asked[0][0] == "https://musicbrainz.org/ws/2/release/r1" and "genres" in asked[0][1]["inc"]
     assert "music-librarian" in asked[0][2]["User-Agent"]
 
 

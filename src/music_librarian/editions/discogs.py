@@ -23,7 +23,8 @@ def edition(result, exact=False):
                       artist=artist if title else "", date=result.get("year"), country=result.get("country"),
                       label="; ".join(dict.fromkeys(result.get("label") or [])), catalog=result.get("catno"),
                       barcode=next(iter(result.get("barcode") or []), ""),
-                      format="; ".join(dict.fromkeys(result.get("format") or [])))
+                      format="; ".join(dict.fromkeys(result.get("format") or [])),
+                      genres=list(dict.fromkeys(result.get("genre") or [])))
 
 
 def of_release(found):
@@ -38,7 +39,8 @@ def of_release(found):
                       country=found.get("country"), label="; ".join(dict.fromkeys(named("labels"))),
                       catalog=next((lb.get("catno") for lb in labels if lb.get("catno")), ""),
                       barcode=barcode, tracks=tracks or None,
-                      format="; ".join(dict.fromkeys(named("formats"))))
+                      format="; ".join(dict.fromkeys(named("formats"))),
+                      genres=list(dict.fromkeys(found.get("genres") or [])))
 
 
 def release(release_id):

@@ -1,18 +1,27 @@
 """iTunes Search API: the albums Apple sells, each an edition with its release date, as Apple Music
 files it."""
 import os
+import re
 
 from music_librarian.editions.common import edition as an_edition, get_json, is_various
-from music_librarian.integrations.itunes import same_album
+from music_librarian.lyrics.matching import fold_name
 
 SEARCH = "https://itunes.apple.com/search"
 LOOKUP = "https://itunes.apple.com/lookup"
 INTERVAL = 3.0   # Apple allows about 20 searches a minute per address
 _last = [0.0]
+# Apple's own suffixes on single and EP releases
+_RELEASE_SUFFIX = re.compile(r"\s+-\s+(single|ep)$", re.IGNORECASE)
 
 
 def _country():
     return os.environ.get("ITUNES_COUNTRY", "").strip().lower() or "us"
+
+
+def same_album(result, artist, album):
+    """True when an iTunes album result is `album` by `artist`, Apple's single and EP suffixes aside."""
+    title = _RELEASE_SUFFIX.sub("", result.get("collectionName") or "")
+    return (fold_name(result.get("artistName")), fold_name(title)) == (fold_name(artist), fold_name(album))
 
 
 def edition(result, exact=False):
@@ -20,7 +29,8 @@ def edition(result, exact=False):
     return an_edition(result.get("collectionViewUrl") or "", exact, title=result.get("collectionName"),
                       artist=result.get("artistName"), date=(result.get("releaseDate") or "")[:10],
                       country=result.get("country"), label=result.get("copyright"),
-                      tracks=result.get("trackCount"), format="Digital")
+                      tracks=result.get("trackCount"), format="Digital",
+                      genres=[result["primaryGenreName"]] if result.get("primaryGenreName") else [])
 
 
 def _albums(answer):
