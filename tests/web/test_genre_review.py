@@ -43,6 +43,7 @@ def test_overview_and_question(d):
     assert "Hip Hop" in text and "Tracks: 2" in text and "Question 1 of 2" in text
     assert '<option value="" selected disabled>Pick a genre…</option>' in text
     assert '<option value="Rap / Hip-hop">' in text
+    assert '<button type="submit" name="choice" value="alias" class="primary">' in text
     becomes = ('<span class="part">Hip Hop</span><span class="arrow">→</span>'
                '<span class="part known" data-target>')
     assert becomes + "…</span>" in text

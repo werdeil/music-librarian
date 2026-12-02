@@ -44,7 +44,7 @@
             </select>
             <p class="parts"><span class="part">{{ item.genre }}</span><span class="arrow">→</span><span class="part known" data-target>…</span></p>
             <p class="muted">{{ t.alias_note }}</p>
-            <button type="submit" name="choice" value="alias">{{ t.alias_button }}</button>
+            <button type="submit" name="choice" value="alias" class="primary">{{ t.alias_button }}</button>
         </form>
         <form method="post" action="{{ url_for('answer_genre') }}" class="review-choice">
             {{ hidden(item) }}
