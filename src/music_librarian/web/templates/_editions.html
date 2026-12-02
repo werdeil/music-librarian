@@ -1,12 +1,10 @@
-{% if editions %}
-<p class="muted">{{ t.editions_held if held else (t.editions_found_one if editions | length == 1
-                    else t.editions_found).format(n=editions | length, source=source) }}</p>
+{% macro table(rows) %}
 <div class="table-wrap">
 <table class="editions">
     <thead><tr><th>{{ t.field_year }}</th><th>{{ t.editions_release }}</th><th>{{ t.field_genre }}</th>
         <th>{{ t.editions_country }}</th><th>{{ t.editions_tracks }}</th></tr></thead>
     <tbody>
-    {% for e in editions %}
+    {% for e in rows %}
         <tr{% if e.matches %} class="edition-match"{% endif %}>
             <td>{% if e.year %}<button type="button" class="link" data-pick-year="{{ e.year }}"
                     title="{{ t.editions_pick.format(year=e.year) }}">{{ e.year }}</button>{% endif %}</td>
@@ -22,6 +20,18 @@
     </tbody>
 </table>
 </div>
+{% endmacro %}
+{% if editions %}
+<p class="muted">{{ t.editions_held if held else (t.editions_found_one if editions | length == 1
+                    else t.editions_found).format(n=editions | length, source=source) }}
+    {%- if unreachable %} {{ t.editions_skipped.format(names=unreachable) }}{% endif %}</p>
+{{ table(shown) }}
+{% if others %}
+<details class="advanced editions-others">
+    <summary>{{ (t.editions_others_one if others | length == 1 else t.editions_others).format(n=others | length) }}</summary>
+    {{ table(others) }}
+</details>
+{% endif %}
 {% else %}
 <p class="muted">{{ t[('editions_' if why in ('no_metadata', 'partly_unavailable') else 'lookup_') ~ why].format(names=unreachable) }}</p>
 {% endif %}

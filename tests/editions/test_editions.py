@@ -5,8 +5,8 @@ from music_librarian import editions
 from music_librarian.editions.common import ProviderUnavailable
 
 
-def edition(title="B", date="", tracks=2, exact=False):
-    return {"title": title, "artist": "A", "date": date, "country": "", "label": "", "catalog": "",
+def edition(title="B", date="", tracks=2, exact=False, country=""):
+    return {"title": title, "artist": "A", "date": date, "country": country, "label": "", "catalog": "",
             "barcode": "", "tracks": tracks, "format": "", "url": "u", "exact": exact}
 
 
@@ -37,6 +37,31 @@ def test_ranked():
                              edition(date="")], album)
     assert [(e["year"], e["matches"]) for e in found] == [("2011", True), ("1990", True), ("", True),
                                                          ("1980", True), ("1970", False)]
+
+
+@pytest.mark.parametrize("title", ["B", "B (Deluxe Edition)", "B - 50th Anniversary Edition", "The B",
+                                   "B – Remastered 2011", "B [Live]"])
+def test_bare_title_of_an_edition(title):
+    assert editions.bare_title(title) == editions.bare_title("B")
+
+
+def test_bare_title_keeps_a_dash_of_the_title():
+    assert editions.bare_title("Live - Paris") != editions.bare_title("Live")
+
+
+def test_narrowed_to_the_album_title():
+    album = {"title": "B", "tracks": 2}
+    found = [edition(title="B (Remastered)"), edition(title="Other"), edition(title="Other", exact=True)]
+    assert [e["title"] for e in editions.narrowed(found, album)] == ["B (Remastered)", "Other"]
+    assert editions.narrowed([edition(title="Other")], album) == [edition(title="Other")]
+
+
+def test_repeats_left_out():
+    found = editions.ranked([edition(date="1990", country="FR"), edition(date="1990-05", country="FR"),
+                             edition(date="1990", country="GB"),
+                             edition(date="1990", country="FR", tracks=9)], {"title": "B", "tracks": 2})
+    assert [(e["country"], e["tracks"]) for e in editions.distinct(found)] == \
+        [("FR", 2), ("GB", 2), ("FR", 9)]
 
 
 DOWN = ProviderUnavailable("down")

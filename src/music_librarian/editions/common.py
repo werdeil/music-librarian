@@ -7,6 +7,8 @@ from music_librarian.lyrics.common import USER_AGENT
 from music_librarian.lyrics.matching import fold_name
 
 TIMEOUT = 15
+BUSY = (429, 503)   # the provider's rate limit: asked once more after the wait it names
+BUSY_WAIT = (2.0, 10.0)   # the wait without a Retry-After, and the longest one taken
 VARIOUS_ARTISTS = "Various Artists"
 # The artist of a compilation on MusicBrainz, on Discogs, and in Apple's stores, in their languages
 VARIOUS = frozenset(fold_name(name) for name in (
@@ -22,19 +24,34 @@ class ProviderUnavailable(Exception):
     """A provider could not be reached, as opposed to having no edition to give."""
 
 
-def get_json(url, params, last, interval, headers=None):
-    """The JSON `url` answers with, None for what it does not know (400, 404), asked at most once
-    every `interval` seconds, `last` holding when it last was ([monotonic time]). Raises
-    ProviderUnavailable."""
+def _wait_asked(response):
+    try:
+        wait = float(response.headers.get("Retry-After", BUSY_WAIT[0]))
+    except ValueError:
+        wait = BUSY_WAIT[0]
+    return min(max(wait, 0.0), BUSY_WAIT[1])
+
+
+def _get(url, params, last, interval, headers):
     delay = last[0] + interval - time.monotonic()
     if delay > 0:
         time.sleep(delay)
     last[0] = time.monotonic()
     try:
-        r = requests.get(url, params=params, headers={"User-Agent": USER_AGENT, **(headers or {})},
-                         timeout=TIMEOUT)
+        return requests.get(url, params=params, headers={"User-Agent": USER_AGENT, **(headers or {})},
+                            timeout=TIMEOUT)
     except requests.RequestException as exc:
         raise ProviderUnavailable(str(exc)) from exc
+
+
+def get_json(url, params, last, interval, headers=None):
+    """The JSON `url` answers with, None for what it does not know (400, 404), asked at most once
+    every `interval` seconds, `last` holding when it last was ([monotonic time]), and once more
+    when the provider says it is busy. Raises ProviderUnavailable."""
+    r = _get(url, params, last, interval, headers)
+    if r.status_code in BUSY:
+        time.sleep(_wait_asked(r))
+        r = _get(url, params, last, interval, headers)
     if r.status_code in (400, 404):
         return None
     if r.status_code != 200:

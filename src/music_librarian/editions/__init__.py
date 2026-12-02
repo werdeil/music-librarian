@@ -2,6 +2,7 @@
 `EDITION_PROVIDERS` order, the first that answers wins. Nothing is written."""
 import logging
 import os
+import re
 
 from music_librarian.editions import discogs, itunes, musicbrainz
 from music_librarian.editions.common import VARIOUS_ARTISTS, ProviderUnavailable, is_various
@@ -17,6 +18,9 @@ NAMES = {"musicbrainz": "MusicBrainz", "discogs": "Discogs", "itunes": "iTunes"}
 HELD = "held"   # the source of the release an album's tracks name by their Discogs id
 DEFAULT_PROVIDER_ORDER = "musicbrainz,discogs,itunes"
 WITH_DISCOGS_TOKEN = "discogs,musicbrainz,itunes"
+# a release's own suffix after a dash: "Abbey Road - 50th Anniversary Edition", "Hits – Remastered"
+_EDITION_SUFFIX = re.compile(r"\s+[-–—:]\s+[^-–—:]*\b(deluxe|remaster(ed)?|expanded|edition|anniversary|"
+                             r"bonus|version|reissue|ep|single)\b[^-–—:]*$", re.IGNORECASE)
 
 
 def enabled_providers():
@@ -50,6 +54,31 @@ def album_of(snapshots, typed=None):
     return album
 
 
+def bare_title(title):
+    """A release title as compared with the album's: folded, its edition suffix and notes dropped."""
+    return fold_name(_EDITION_SUFFIX.sub("", title or ""))
+
+
+def narrowed(editions, album):
+    """The editions named exactly, and those of the album's very title once bare; all of them when that
+    leaves none."""
+    title = bare_title(album.get("title"))
+    kept = [e for e in editions if e["exact"] or bare_title(e["title"]) == title]
+    return kept or editions
+
+
+def distinct(editions):
+    """The editions in order, each one that repeats an earlier one's year, country, format, label and
+    number of tracks left out."""
+    seen, out = set(), []
+    for e in editions:
+        k = (e["year"], e["country"], e["format"], e["label"], e["tracks"])
+        if k not in seen:
+            seen.add(k)
+            out.append(e)
+    return out
+
+
 def ranked(editions, album):
     """The editions, those the album's MBID or barcode named first, then those of its number of tracks,
     then those of its very title, each kind the earliest first; each with "year" and "matches"."""
@@ -61,10 +90,11 @@ def ranked(editions, album):
 
 
 def look_up(album):
-    """(the editions of `album` ranked; the provider that answered, or why none did: "no metadata",
-    "none" when every provider answered without any, "partly unavailable" when the others did, or
-    "unavailable"; the names of the providers that did not answer, in order). An album holding
-    its Discogs release id is that release alone, its source HELD, while Discogs answers."""
+    """(the editions of `album` of its title, ranked, repeats left out; the provider that answered, or
+    why none did: "no metadata", "none" when every provider answered without any, "partly
+    unavailable" when the others did, or "unavailable"; the names of the providers that did not
+    answer, in order). An album holding its Discogs release id is that release alone, its source HELD,
+    while Discogs answers."""
     if album.get("discogs") and album["discogs"].isdigit():
         try:
             held = discogs.release(album["discogs"])
@@ -85,7 +115,7 @@ def look_up(album):
             log.warning("editions: %s unreachable (%s)", name, exc)
             continue
         if found:
-            return ranked(found, album), name, unreachable
+            return distinct(ranked(narrowed(found, album), album)), name, unreachable
     if not unreachable:
         return [], "none", []
     return [], "unavailable" if len(unreachable) == len(providers) else "partly unavailable", unreachable

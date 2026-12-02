@@ -65,6 +65,32 @@ def test_editions_listed_and_nothing_written(d, asked):
 
 
 @pytest.mark.usefixtures("asked")
+def test_editions_of_another_number_of_tracks_folded_away(d):
+    found = look_up(d)
+    shown, others = found.split('<details class="advanced editions-others">')
+    assert "https://mb/r1" in shown and "https://mb/r2" not in shown
+    assert "<summary>1 other edition</summary>" in others and "https://mb/r2" in others
+
+
+def test_none_folded_away_when_none_has_the_number_of_tracks(d, monkeypatch):
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
+        {"title": "B", "artist": "A", "date": "2011", "country": "", "label": "", "catalog": "",
+         "barcode": "", "tracks": 9, "format": "", "genres": [], "url": "https://mb/r9", "exact": False}])
+    found = look_up(d)
+    assert "https://mb/r9" in found and "<details" not in found
+
+
+@pytest.mark.usefixtures("asked")
+def test_a_provider_that_did_not_answer_is_named(d, monkeypatch):
+    def down(_album):
+        raise ProviderUnavailable("down")
+    monkeypatch.setenv("EDITION_PROVIDERS", "itunes,musicbrainz")
+    monkeypatch.setitem(editions.PROVIDERS, "itunes", down)
+    assert "2 editions on MusicBrainz, those of this number of tracks highlighted. No answer from iTunes." \
+        in look_up(d)
+
+
+@pytest.mark.usefixtures("asked")
 def test_a_genre_taken_as_the_list_validates_it(d):
     (d.state / "genres.txt").write_text("Rap / Hip-hop: hip hop\n", encoding="utf-8")
     found = look_up(d)

@@ -3,7 +3,7 @@
 import pytest
 import requests
 
-from music_librarian.editions import musicbrainz
+from music_librarian.editions import common, musicbrainz
 from music_librarian.editions.common import ProviderUnavailable
 
 RELEASE = {
@@ -17,8 +17,8 @@ RELEASE = {
 
 
 class Answer:
-    def __init__(self, status, payload):
-        self.status_code, self.payload = status, payload
+    def __init__(self, status, payload, headers=None):
+        self.status_code, self.payload, self.headers = status, payload, headers or {}
 
     def json(self):
         return self.payload
@@ -72,11 +72,23 @@ def test_a_compilation_searched_by_various_artists(mb):
     assert asked[0][1]["query"] == 'release:"Hits" AND arid:89ad4ac3-39f7-470e-963a-56509c546377'
 
 
-def test_unreachable(mb):
+def test_unreachable(mb, monkeypatch):
     _, answers = mb
+    monkeypatch.setattr(common.time, "sleep", lambda _s: None)
     answers.append(requests.ConnectionError("down"))
     with pytest.raises(ProviderUnavailable):
         musicbrainz.fetch({"artist": "Muse", "title": "Will"})
-    answers.append(Answer(503, {}))
+    answers += [Answer(503, {}), Answer(503, {})]
     with pytest.raises(ProviderUnavailable):
         musicbrainz.fetch({"artist": "Muse", "title": "Will"})
+
+
+@pytest.mark.parametrize("headers, waited", [({"Retry-After": "3"}, 3.0), ({}, 2.0),
+                                             ({"Retry-After": "120"}, 10.0), ({"Retry-After": "soon"}, 2.0)])
+def test_busy_asked_once_more_after_the_wait_it_names(mb, monkeypatch, headers, waited):
+    asked, answers = mb
+    slept = []
+    monkeypatch.setattr(common.time, "sleep", slept.append)
+    answers += [Answer(429, {}, headers), Answer(200, {"releases": [RELEASE]})]
+    assert len(musicbrainz.fetch({"artist": "Muse", "title": "Will"})) == 1
+    assert len(asked) == 2 and waited in slept

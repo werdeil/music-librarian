@@ -2171,6 +2171,14 @@ details.advanced > summary {
     font-size: var(--fs-sm);
 }
 
+.editions-others {
+    margin-top: 0.6rem;
+}
+
+.editions-others .table-wrap {
+    padding: 0 0.8rem 0.4rem;
+}
+
 .builder {
     display: grid;
     gap: 0.6rem;
