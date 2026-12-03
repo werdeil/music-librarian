@@ -53,7 +53,7 @@ def test_editions_listed_and_nothing_written(d, asked):
     found = look_up(d, albumartist="", album="B typed")
     assert asked == [{"artist": "A", "title": "B typed", "mbid": "", "barcode": "", "tracks": 2,
                      "discogs": "", "various": False}]
-    assert "2 editions on MusicBrainz" in found
+    assert "1 edition on MusicBrainz." in found and '<td class="muted">MusicBrainz</td>' in found
     assert '<tr class="edition-match">' in found
     assert found.index("https://mb/r1") < found.index("https://mb/r2")
     picked = r'<button type="button" class="link" data-pick-year="2011"\s+title="Take 2011">2011</button>'
@@ -62,6 +62,45 @@ def test_editions_listed_and_nothing_written(d, asked):
     assert "<th>Label</th>" not in found and "C1" not in found
     assert "<th>Format</th>" not in found and "<td>CD</td>" not in found and "2011-05-02" not in found
     assert fields.read(str(d.ctx.root / "A/B/01 T1.m4a"))["year"] == ["1973"]
+
+
+@pytest.mark.usefixtures("asked")
+def test_editions_of_another_number_of_tracks_folded_away(d):
+    found = look_up(d)
+    shown, others = found.split('<details class="advanced editions-others">')
+    assert "https://mb/r1" in shown and "https://mb/r2" not in shown
+    assert "<summary>1 other edition</summary>" in others and "https://mb/r2" in others
+
+
+def test_an_unknown_number_of_tracks_is_shown_and_no_year_folded(d, monkeypatch):
+    row = {"title": "B", "artist": "A", "country": "GB", "label": "", "catalog": "", "barcode": "",
+           "format": "", "genres": [], "exact": False}
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
+        dict(row, date="2011", tracks=2, url="https://mb/r1"),
+        dict(row, date="1999", tracks=None, url="https://mb/r0"),
+        dict(row, date="", tracks=2, url="https://mb/r-"),
+        *[dict(row, date="2011", tracks=2, country=c, url=f"https://mb/{c}")
+          for c in ("FR", "DE", "IT", "ES")]])
+    shown, others = look_up(d).split('<details class="advanced editions-others">')
+    assert "https://mb/r1" in shown and "https://mb/r0" in shown and "https://mb/r-" in others
+    assert '<td title="GB, FR, DE, IT, ES">GB, FR, DE, IT +1</td>' in shown
+
+
+def test_none_folded_away_when_none_has_the_number_of_tracks(d, monkeypatch):
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
+        {"title": "B", "artist": "A", "date": "2011", "country": "", "label": "", "catalog": "",
+         "barcode": "", "tracks": 9, "format": "", "genres": [], "url": "https://mb/r9", "exact": False}])
+    found = look_up(d)
+    assert "https://mb/r9" in found and "<details" not in found
+
+
+@pytest.mark.usefixtures("asked")
+def test_a_provider_that_did_not_answer_is_named(d, monkeypatch):
+    def down(_album):
+        raise ProviderUnavailable("down")
+    monkeypatch.setenv("EDITION_PROVIDERS", "itunes,musicbrainz")
+    monkeypatch.setitem(editions.PROVIDERS, "itunes", down)
+    assert "1 edition on MusicBrainz. No answer from iTunes." in look_up(d)
 
 
 @pytest.mark.usefixtures("asked")

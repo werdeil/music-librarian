@@ -5,8 +5,8 @@ from music_librarian import editions
 from music_librarian.editions.common import ProviderUnavailable
 
 
-def edition(title="B", date="", tracks=2, exact=False):
-    return {"title": title, "artist": "A", "date": date, "country": "", "label": "", "catalog": "",
+def edition(title="B", date="", tracks=2, exact=False, country=""):
+    return {"title": title, "artist": "A", "date": date, "country": country, "label": "", "catalog": "",
             "barcode": "", "tracks": tracks, "format": "", "url": "u", "exact": exact}
 
 
@@ -39,15 +39,52 @@ def test_ranked():
                                                          ("1980", True), ("1970", False)]
 
 
+@pytest.mark.parametrize("title", ["B", "B (Deluxe Edition)", "B - 50th Anniversary Edition", "The B",
+                                   "B – Remastered 2011", "B [Live]"])
+def test_bare_title_of_an_edition(title):
+    assert editions.bare_title(title) == editions.bare_title("B")
+
+
+def test_bare_title_keeps_a_dash_of_the_title():
+    assert editions.bare_title("Live - Paris") != editions.bare_title("Live")
+
+
+def test_narrowed_to_the_album_title():
+    album = {"title": "B", "tracks": 2}
+    found = [edition(title="B (Remastered)"), edition(title="Other"), edition(title="Other", exact=True)]
+    assert [e["title"] for e in editions.narrowed(found, album)] == ["B (Remastered)", "Other"]
+    assert editions.narrowed([edition(title="Other")], album) == [edition(title="Other")]
+
+
+def test_one_row_per_year_and_number_of_tracks():
+    found = editions.ranked([edition(date="1990", country="FR"), edition(date="1990-05", country="FR"),
+                             dict(edition(date="1990", country="GB"), format="Vinyl", label="L"),
+                             edition(date="1990", country="DE", tracks=None),
+                             edition(date="1991", country="US", tracks=None),
+                             edition(date="1990", country="FR", tracks=9)], {"title": "B", "tracks": 2})
+    assert [(e["year"], e["country"], e["tracks"]) for e in editions.distinct(found)] == \
+        [("1990", "FR, GB, DE", 2), ("1990", "FR", 9), ("1991", "US", None)]
+
+
+def test_an_edition_found_by_two_providers_is_one_row_of_both():
+    found = editions.distinct([dict(edition(date="1990", country="FR"), year="1990", sources=["musicbrainz"],
+                                    genres=[]),
+                               dict(edition(date="1990", country="GB"), year="1990", sources=["itunes"],
+                                    genres=["Pop"], format="Digital")])
+    assert [(e["country"], e["sources"], e["genres"]) for e in found] == \
+        [("FR, GB", ["musicbrainz", "itunes"], ["Pop"])]
+
+
 DOWN = ProviderUnavailable("down")
 
 
 @pytest.mark.parametrize("brainz, store, expected", [
-    ([edition(date="2011")], None, (["2011"], "musicbrainz", [])),
+    ([edition(date="2011")], [], (["2011"], ("musicbrainz",), [])),
+    ([edition(date="2011")], [edition(date="1990")], (["1990", "2011"], ("musicbrainz", "itunes"), [])),
     ([], [], ([], "none", [])),
     (DOWN, [], ([], "partly unavailable", ["musicbrainz"])),
     (DOWN, DOWN, ([], "unavailable", ["musicbrainz", "itunes"])),
-    (DOWN, [edition(date="2011")], (["2011"], "itunes", ["musicbrainz"])),
+    (DOWN, [edition(date="2011")], (["2011"], ("itunes",), ["musicbrainz"])),
 ])
 def test_look_up(monkeypatch, brainz, store, expected):
     def provider(answer):
