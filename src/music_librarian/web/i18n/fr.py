@@ -471,7 +471,7 @@ FR = {
     "lookup_unavailable": "Les fournisseurs ne répondent pas : réessayez plus tard.",
     "lookup_no_metadata": "Il faut un artiste et un titre pour chercher.",
     "editions_button": "Chercher l'édition",
-    "editions_found": "{n} éditions sur {source}, celles de ce nombre de morceaux surlignées.",
+    "editions_found": "{n} éditions sur {source}.",
     "editions_skipped": "Sans réponse de {names}.",
     "editions_others": "{n} autres éditions",
     "editions_others_one": "1 autre édition",

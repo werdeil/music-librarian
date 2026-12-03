@@ -53,7 +53,7 @@ def test_editions_listed_and_nothing_written(d, asked):
     found = look_up(d, albumartist="", album="B typed")
     assert asked == [{"artist": "A", "title": "B typed", "mbid": "", "barcode": "", "tracks": 2,
                      "discogs": "", "various": False}]
-    assert "2 editions on MusicBrainz" in found
+    assert "1 edition on MusicBrainz." in found
     assert '<tr class="edition-match">' in found
     assert found.index("https://mb/r1") < found.index("https://mb/r2")
     picked = r'<button type="button" class="link" data-pick-year="2011"\s+title="Take 2011">2011</button>'
@@ -86,8 +86,7 @@ def test_a_provider_that_did_not_answer_is_named(d, monkeypatch):
         raise ProviderUnavailable("down")
     monkeypatch.setenv("EDITION_PROVIDERS", "itunes,musicbrainz")
     monkeypatch.setitem(editions.PROVIDERS, "itunes", down)
-    assert "2 editions on MusicBrainz, those of this number of tracks highlighted. No answer from iTunes." \
-        in look_up(d)
+    assert "1 edition on MusicBrainz. No answer from iTunes." in look_up(d)
 
 
 @pytest.mark.usefixtures("asked")

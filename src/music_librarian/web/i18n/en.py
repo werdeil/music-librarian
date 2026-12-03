@@ -465,7 +465,7 @@ EN = {
     "lookup_unavailable": "The providers do not answer: try again later.",
     "lookup_no_metadata": "An artist and a title are needed to look up.",
     "editions_button": "Look the edition up",
-    "editions_found": "{n} editions on {source}, those of this number of tracks highlighted.",
+    "editions_found": "{n} editions on {source}.",
     "editions_skipped": "No answer from {names}.",
     "editions_others": "{n} other editions",
     "editions_others_one": "1 other edition",
