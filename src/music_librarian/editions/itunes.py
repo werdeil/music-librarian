@@ -28,7 +28,7 @@ def edition(result, exact=False):
     """The edition an iTunes album result stands for, as editions.look_up() lists them."""
     return an_edition(result.get("collectionViewUrl") or "", exact, title=result.get("collectionName"),
                       artist=result.get("artistName"), date=(result.get("releaseDate") or "")[:10],
-                      country=result.get("country"), label=result.get("copyright"),
+                      country=_country().upper(), label=result.get("copyright"),
                       tracks=result.get("trackCount"), format="Digital",
                       genres=[result["primaryGenreName"]] if result.get("primaryGenreName") else [])
 

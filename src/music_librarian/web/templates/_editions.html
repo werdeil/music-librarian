@@ -13,7 +13,9 @@
                 {% if e.exact %}<span class="edition-exact" title="{{ t.editions_exact }}">✓</span>{% endif %}</td>
             <td>{% for name, validated in e.genres %}<button type="button" class="link" data-pick-genre="{{ validated }}"
                     title="{{ t.editions_pick_genre.format(genre=validated) }}">{{ name }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</td>
-            <td>{{ e.country }}</td>
+            {% set countries = e.country.split(', ') if e.country else [] %}
+            <td{% if countries | length > 4 %} title="{{ e.country }}"{% endif %}>{{ countries[:4] | join(', ') }}
+                {%- if countries | length > 4 %} +{{ countries | length - 4 }}{% endif %}</td>
             <td>{{ e.tracks or '' }}</td>
             <td class="muted">{% for name in e.sources %}{{ names[name] }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
         </tr>

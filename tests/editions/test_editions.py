@@ -56,18 +56,23 @@ def test_narrowed_to_the_album_title():
     assert editions.narrowed([edition(title="Other")], album) == [edition(title="Other")]
 
 
-def test_repeats_left_out_their_countries_kept():
+def test_one_row_per_year_and_number_of_tracks():
     found = editions.ranked([edition(date="1990", country="FR"), edition(date="1990-05", country="FR"),
-                             edition(date="1990", country="GB"),
+                             dict(edition(date="1990", country="GB"), format="Vinyl", label="L"),
+                             edition(date="1990", country="DE", tracks=None),
+                             edition(date="1991", country="US", tracks=None),
                              edition(date="1990", country="FR", tracks=9)], {"title": "B", "tracks": 2})
-    assert [(e["country"], e["tracks"]) for e in editions.distinct(found)] == \
-        [("FR, GB", 2), ("FR", 9)]
+    assert [(e["year"], e["country"], e["tracks"]) for e in editions.distinct(found)] == \
+        [("1990", "FR, GB, DE", 2), ("1990", "FR", 9), ("1991", "US", None)]
 
 
 def test_an_edition_found_by_two_providers_is_one_row_of_both():
-    found = editions.distinct([dict(edition(date="1990", country="FR"), year="1990", sources=["musicbrainz"]),
-                               dict(edition(date="1990", country="GB"), year="1990", sources=["discogs"])])
-    assert [(e["country"], e["sources"]) for e in found] == [("FR, GB", ["musicbrainz", "discogs"])]
+    found = editions.distinct([dict(edition(date="1990", country="FR"), year="1990", sources=["musicbrainz"],
+                                    genres=[]),
+                               dict(edition(date="1990", country="GB"), year="1990", sources=["itunes"],
+                                    genres=["Pop"], format="Digital")])
+    assert [(e["country"], e["sources"], e["genres"]) for e in found] == \
+        [("FR, GB", ["musicbrainz", "itunes"], ["Pop"])]
 
 
 DOWN = ProviderUnavailable("down")

@@ -344,7 +344,8 @@ def register(app, ctx, index, later):
     def look_up_editions():
         """The editions the providers know of an album of the dashboard, looked up with the album artist
         and album typed in its form, as an HTML fragment for its page, each genre with the validated
-        one the list gives it; those of another number of tracks folded away. Writes nothing."""
+        one the list gives it; those of another number of tracks or without a year folded away. Writes
+        nothing."""
         folder = library.album_folder(ctx.root, request.form.get("folder", ""))
         if folder is None:
             abort(404)
@@ -360,7 +361,7 @@ def register(app, ctx, index, later):
         for edition in found:
             edition["genres"] = [(name, genres.resolve([name], mapping) or name)
                                  for name in edition["genres"]]
-        kept = lambda e: e["exact"] or e["matches"]
+        kept = lambda e: e["exact"] or (e["year"] and (e["matches"] or e["tracks"] is None))
         others = [e for e in found if not kept(e)] if any(map(kept, found)) else []
         return render_template("_editions.html", editions=found, shown=[e for e in found if kept(e)] or found,
                                others=others, held=source == editions.HELD, names=editions.NAMES,

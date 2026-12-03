@@ -49,7 +49,7 @@ def test_itunes(web, monkeypatch):
             {**ITUNES, "collectionName": "Cars", "artistName": "Pixar", "collectionViewUrl": "film"}]
     answers["/search"] = {"results": [ITUNES, {"collectionType": "Compilation"}]}
     found = itunes.fetch(ALBUM)
-    assert found == [{"title": "The Car", "artist": "Arctic Monkeys", "date": "2022-10-21", "country": "FRA",
+    assert found == [{"title": "The Car", "artist": "Arctic Monkeys", "date": "2022-10-21", "country": "FR",
                       "label": "℗ 2022 Domino", "catalog": "", "barcode": "", "tracks": 10,
                       "format": "Digital", "genres": ["Alternative"],
                       "url": "https://music.apple.com/fr/album/1", "exact": False}]

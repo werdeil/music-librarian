@@ -68,20 +68,28 @@ def narrowed(editions, album):
     return kept or editions
 
 
+def _joined(kept, e):
+    kept["exact"] = kept["exact"] or e["exact"]
+    countries = [c for c in (kept["country"].split(", ") + [e["country"]]) if c]
+    kept["country"] = ", ".join(dict.fromkeys(countries))
+    for field in ("sources", "genres"):
+        kept[field] = list(dict.fromkeys(kept[field] + list(e.get(field, []))))
+
+
 def distinct(editions):
-    """The editions in order, each one that repeats an earlier one's year, format, label and number of
-    tracks folded into it, its country and sources added to the earlier one's."""
-    first = {}
+    """The editions in order, one per year and number of tracks: each later one of the same is joined
+    to the first, its country, sources and genres added, and one of an unknown number of tracks to the
+    first of its year."""
+    rows, of_year = {}, {}
     for e in editions:
-        k = (e["year"], e["format"], e["label"], e["tracks"])
-        if k not in first:
-            first[k] = dict(e, sources=list(e.get("sources", [])))
-            continue
-        kept = first[k]
-        if e["country"] and e["country"] not in kept["country"].split(", "):
-            kept["country"] = ", ".join(c for c in (kept["country"], e["country"]) if c)
-        kept["sources"] += [s for s in e.get("sources", []) if s not in kept["sources"]]
-    return list(first.values())
+        k = (e["year"], e["tracks"])
+        kept = rows.get(k) or (of_year.get(e["year"]) if e["tracks"] is None else None)
+        if kept is None:
+            rows[k] = dict(e, sources=list(e.get("sources", [])), genres=list(e.get("genres", [])))
+            of_year.setdefault(e["year"], rows[k])
+        else:
+            _joined(kept, e)
+    return list(rows.values())
 
 
 def ranked(editions, album):

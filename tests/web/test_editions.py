@@ -72,6 +72,20 @@ def test_editions_of_another_number_of_tracks_folded_away(d):
     assert "<summary>1 other edition</summary>" in others and "https://mb/r2" in others
 
 
+def test_an_unknown_number_of_tracks_is_shown_and_no_year_folded(d, monkeypatch):
+    row = {"title": "B", "artist": "A", "country": "GB", "label": "", "catalog": "", "barcode": "",
+           "format": "", "genres": [], "exact": False}
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
+        dict(row, date="2011", tracks=2, url="https://mb/r1"),
+        dict(row, date="1999", tracks=None, url="https://mb/r0"),
+        dict(row, date="", tracks=2, url="https://mb/r-"),
+        *[dict(row, date="2011", tracks=2, country=c, url=f"https://mb/{c}")
+          for c in ("FR", "DE", "IT", "ES")]])
+    shown, others = look_up(d).split('<details class="advanced editions-others">')
+    assert "https://mb/r1" in shown and "https://mb/r0" in shown and "https://mb/r-" in others
+    assert '<td title="GB, FR, DE, IT, ES">GB, FR, DE, IT +1</td>' in shown
+
+
 def test_none_folded_away_when_none_has_the_number_of_tracks(d, monkeypatch):
     monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
         {"title": "B", "artist": "A", "date": "2011", "country": "", "label": "", "catalog": "",
