@@ -64,15 +64,22 @@ def test_repeats_left_out_their_countries_kept():
         [("FR, GB", 2), ("FR", 9)]
 
 
+def test_an_edition_found_by_two_providers_is_one_row_of_both():
+    found = editions.distinct([dict(edition(date="1990", country="FR"), year="1990", sources=["musicbrainz"]),
+                               dict(edition(date="1990", country="GB"), year="1990", sources=["discogs"])])
+    assert [(e["country"], e["sources"]) for e in found] == [("FR, GB", ["musicbrainz", "discogs"])]
+
+
 DOWN = ProviderUnavailable("down")
 
 
 @pytest.mark.parametrize("brainz, store, expected", [
-    ([edition(date="2011")], None, (["2011"], "musicbrainz", [])),
+    ([edition(date="2011")], [], (["2011"], ("musicbrainz",), [])),
+    ([edition(date="2011")], [edition(date="1990")], (["1990", "2011"], ("musicbrainz", "itunes"), [])),
     ([], [], ([], "none", [])),
     (DOWN, [], ([], "partly unavailable", ["musicbrainz"])),
     (DOWN, DOWN, ([], "unavailable", ["musicbrainz", "itunes"])),
-    (DOWN, [edition(date="2011")], (["2011"], "itunes", ["musicbrainz"])),
+    (DOWN, [edition(date="2011")], (["2011"], ("itunes",), ["musicbrainz"])),
 ])
 def test_look_up(monkeypatch, brainz, store, expected):
     def provider(answer):

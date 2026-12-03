@@ -1,8 +1,9 @@
-"""The editions of an album looked up online, by hand from its page only: providers asked in
-`EDITION_PROVIDERS` order, the first that answers wins. Nothing is written."""
+"""The editions of an album looked up online, by hand from its page only: every provider of
+`EDITION_PROVIDERS` asked at once, their editions put together. Nothing is written."""
 import logging
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from music_librarian.editions import discogs, itunes, musicbrainz
 from music_librarian.editions.common import VARIOUS_ARTISTS, ProviderUnavailable, is_various
@@ -69,14 +70,17 @@ def narrowed(editions, album):
 
 def distinct(editions):
     """The editions in order, each one that repeats an earlier one's year, format, label and number of
-    tracks folded into it, its country added to the earlier one's."""
+    tracks folded into it, its country and sources added to the earlier one's."""
     first = {}
     for e in editions:
         k = (e["year"], e["format"], e["label"], e["tracks"])
         if k not in first:
-            first[k] = dict(e)
-        elif e["country"] and e["country"] not in first[k]["country"].split(", "):
-            first[k]["country"] = ", ".join(c for c in (first[k]["country"], e["country"]) if c)
+            first[k] = dict(e, sources=list(e.get("sources", [])))
+            continue
+        kept = first[k]
+        if e["country"] and e["country"] not in kept["country"].split(", "):
+            kept["country"] = ", ".join(c for c in (kept["country"], e["country"]) if c)
+        kept["sources"] += [s for s in e.get("sources", []) if s not in kept["sources"]]
     return list(first.values())
 
 
@@ -91,11 +95,11 @@ def ranked(editions, album):
 
 
 def look_up(album):
-    """(the editions of `album` of its title, ranked, repeats left out; the provider that answered, or
-    why none did: "no metadata", "none" when every provider answered without any, "partly
-    unavailable" when the others did, or "unavailable"; the names of the providers that did not
-    answer, in order). An album holding its Discogs release id is that release alone, its source HELD,
-    while Discogs answers."""
+    """(the editions of `album` of its title, ranked, repeats left out, each with its "sources"; the
+    names of the providers that found some, in order, or why none did: "no metadata", "none" when
+    every provider answered without any, "partly unavailable" when the others did, or "unavailable";
+    the names of the providers that did not answer, in order). An album holding its Discogs release
+    id is that release alone, its source HELD, while Discogs answers."""
     if album.get("discogs") and album["discogs"].isdigit():
         try:
             held = discogs.release(album["discogs"])
@@ -103,20 +107,29 @@ def look_up(album):
             log.warning("editions: discogs unreachable (%s)", exc)
             held = None
         if held:
-            return ranked([held], album), HELD, []
+            return ranked([dict(held, sources=["discogs"])], album), HELD, []
     if not (album.get("mbid") or album.get("barcode") or (album.get("artist") and album.get("title"))):
         return [], "no metadata", []
     providers = enabled_providers()
-    unreachable = []
-    for name, provider in providers:
-        try:
-            found = provider(album)
-        except ProviderUnavailable as exc:
-            unreachable.append(name)
-            log.warning("editions: %s unreachable (%s)", name, exc)
-            continue
-        if found:
-            return distinct(ranked(narrowed(found, album), album)), name, unreachable
+    if not providers:
+        return [], "none", []
+    with ThreadPoolExecutor(len(providers)) as pool:
+        answers = list(pool.map(lambda named: _ask(*named, album), providers))
+    named = [(name, editions) for (name, _), editions in zip(providers, answers)]
+    unreachable = [name for name, editions in named if editions is None]
+    found = [dict(e, sources=[name]) for name, editions in named for e in editions or []]
+    if found:
+        answered = tuple(name for name, editions in named if editions)
+        return distinct(ranked(narrowed(found, album), album)), answered, unreachable
     if not unreachable:
         return [], "none", []
     return [], "unavailable" if len(unreachable) == len(providers) else "partly unavailable", unreachable
+
+
+def _ask(name, provider, album):
+    """The provider's editions of `album`, None when it does not answer."""
+    try:
+        return provider(album)
+    except ProviderUnavailable as exc:
+        log.warning("editions: %s unreachable (%s)", name, exc)
+        return None

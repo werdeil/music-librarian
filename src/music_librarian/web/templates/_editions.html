@@ -2,7 +2,7 @@
 <div class="table-wrap">
 <table class="editions">
     <thead><tr><th>{{ t.field_year }}</th><th>{{ t.editions_release }}</th><th>{{ t.field_genre }}</th>
-        <th>{{ t.editions_country }}</th><th>{{ t.editions_tracks }}</th></tr></thead>
+        <th>{{ t.editions_country }}</th><th>{{ t.editions_tracks }}</th><th>{{ t.editions_source }}</th></tr></thead>
     <tbody>
     {% for e in rows %}
         <tr{% if e.matches %} class="edition-match"{% endif %}>
@@ -15,6 +15,7 @@
                     title="{{ t.editions_pick_genre.format(genre=validated) }}">{{ name }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</td>
             <td>{{ e.country }}</td>
             <td>{{ e.tracks or '' }}</td>
+            <td class="muted">{% for name in e.sources %}{{ names[name] }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
         </tr>
     {% endfor %}
     </tbody>

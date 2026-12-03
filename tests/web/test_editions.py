@@ -53,7 +53,7 @@ def test_editions_listed_and_nothing_written(d, asked):
     found = look_up(d, albumartist="", album="B typed")
     assert asked == [{"artist": "A", "title": "B typed", "mbid": "", "barcode": "", "tracks": 2,
                      "discogs": "", "various": False}]
-    assert "1 edition on MusicBrainz." in found
+    assert "1 edition on MusicBrainz." in found and '<td class="muted">MusicBrainz</td>' in found
     assert '<tr class="edition-match">' in found
     assert found.index("https://mb/r1") < found.index("https://mb/r2")
     picked = r'<button type="button" class="link" data-pick-year="2011"\s+title="Take 2011">2011</button>'

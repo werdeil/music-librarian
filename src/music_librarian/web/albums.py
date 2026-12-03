@@ -363,8 +363,9 @@ def register(app, ctx, index, later):
         kept = lambda e: e["exact"] or e["matches"]
         others = [e for e in found if not kept(e)] if any(map(kept, found)) else []
         return render_template("_editions.html", editions=found, shown=[e for e in found if kept(e)] or found,
-                               others=others, held=source == editions.HELD,
-                               source=editions.NAMES.get(source),
+                               others=others, held=source == editions.HELD, names=editions.NAMES,
+                               source=None if not found or source == editions.HELD
+                               else ", ".join(editions.NAMES[n] for n in source),
                                why=None if found else source.replace(" ", "_"),
                                unreachable=", ".join(editions.NAMES[n] for n in unreachable))
 
