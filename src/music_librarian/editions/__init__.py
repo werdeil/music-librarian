@@ -68,15 +68,16 @@ def narrowed(editions, album):
 
 
 def distinct(editions):
-    """The editions in order, each one that repeats an earlier one's year, country, format, label and
-    number of tracks left out."""
-    seen, out = set(), []
+    """The editions in order, each one that repeats an earlier one's year, format, label and number of
+    tracks folded into it, its country added to the earlier one's."""
+    first = {}
     for e in editions:
-        k = (e["year"], e["country"], e["format"], e["label"], e["tracks"])
-        if k not in seen:
-            seen.add(k)
-            out.append(e)
-    return out
+        k = (e["year"], e["format"], e["label"], e["tracks"])
+        if k not in first:
+            first[k] = dict(e)
+        elif e["country"] and e["country"] not in first[k]["country"].split(", "):
+            first[k]["country"] = ", ".join(c for c in (first[k]["country"], e["country"]) if c)
+    return list(first.values())
 
 
 def ranked(editions, album):

@@ -56,12 +56,12 @@ def test_narrowed_to_the_album_title():
     assert editions.narrowed([edition(title="Other")], album) == [edition(title="Other")]
 
 
-def test_repeats_left_out():
+def test_repeats_left_out_their_countries_kept():
     found = editions.ranked([edition(date="1990", country="FR"), edition(date="1990-05", country="FR"),
                              edition(date="1990", country="GB"),
                              edition(date="1990", country="FR", tracks=9)], {"title": "B", "tracks": 2})
     assert [(e["country"], e["tracks"]) for e in editions.distinct(found)] == \
-        [("FR", 2), ("GB", 2), ("FR", 9)]
+        [("FR, GB", 2), ("FR", 9)]
 
 
 DOWN = ProviderUnavailable("down")
