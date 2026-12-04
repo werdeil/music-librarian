@@ -22,8 +22,9 @@ def title(track):
 
 
 def artist(track):
-    """Every artist of the track, sorted, joined by ", " (split later separates the known names)."""
-    return ", ".join(sorted(track.artists))
+    """Every artist of the track in Deezer's order, the main one first, joined by ", " (split later
+    separates the known names)."""
+    return ", ".join(track.artists)
 
 
 def year(album, track):
