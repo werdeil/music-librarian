@@ -9,7 +9,7 @@ from pathlib import Path
 
 from flask import abort, redirect, render_template, request, url_for
 
-from music_librarian.physical import Track, collection, marks, plan
+from music_librarian.physical import Track, collection, marks, plan, shown
 from music_librarian.physical.matching import LibraryAlbum, loose, pair_key, words
 
 DISCOGS_RELEASE = "https://www.discogs.com/release/"
@@ -111,6 +111,20 @@ class Doubts:
             item["text"] = release["title"] if text is None else text
             item["found"] = search(albums, item["text"])
         return item, len(left)
+
+
+def answers_of(state_dir):
+    """[(release id, what names it, its Discogs page, answer, album)] of physical.json, answer being
+    "same", "other" (album an artist and title as compared), "link" (album a folder) or "none"."""
+    kept = collection.kept(state_dir) or {}
+    names = {r["id"]: shown(r).partition(": ")[2] for r in kept.get("releases", [])}
+    held = marks.load(state_dir)
+    rows = [(*k.split("\t")[:1], "same" if same else "other", " — ".join(k.split("\t")[1:3]))
+            for k, same in held["answers"].items()]
+    rows += [(release, "link" if folder else "none", folder) for release, folder in held["links"].items()]
+    named = [(release, names.get(release, f"Discogs {release}"), DISCOGS_RELEASE + release, answer, album)
+             for release, answer, album in rows]
+    return sorted(named, key=lambda row: (row[1].casefold(), row[3], row[4]))
 
 
 def album_state(tracks):

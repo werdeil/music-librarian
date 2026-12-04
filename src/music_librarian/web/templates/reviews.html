@@ -52,7 +52,8 @@
 {% elif kind == 'physical' %}
 {{ card('physical', t.physical_review, t.unit_physical if physical_kept else none, url_for('review_physical'),
         command='physical', note=none if physical_kept else t.physical_no_collection,
-        command_label=none if physical_kept else t.physical_first_run) }}
+        command_label=none if physical_kept else t.physical_first_run,
+        links=[(url_for('physical_answers_page'), t.rules_physical_link.format(n=rules.physical))]) }}
 {% elif kind == 'lyrics' %}
 {{ card('lyrics', t.tracks_without_lyrics_title, t.unit_lyrics.format(albums=lyrics_albums),
         url_for('album_page', folder=first_bare, list='lyrics', at=0) if first_bare else none, t.start_fixing,

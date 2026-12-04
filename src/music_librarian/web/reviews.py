@@ -30,7 +30,7 @@ from music_librarian.dedupe.similar import find_groups
 from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
 from music_librarian.media import credit_tags, metadata_cache
-from music_librarian.physical import collection
+from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SEPARATOR, SPLIT, decided_names,
                                          fragments, key, names_of, resolve, suggest)
@@ -345,7 +345,7 @@ def register(app, ctx, index, later):
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
     switched_off = SwitchedOff(ctx.state_dir)
-    edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review),
+    edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review, doubts),
                            genre_review.tracks_per_genre)
     counts = dict(split=lambda _albums: reviews.credit()[1], dedupe=lambda _albums: reviews.group()[1],
                   genres=lambda _albums: genre_review.item()[1],
@@ -388,7 +388,8 @@ def register(app, ctx, index, later):
                                rules=dict(decisions=len(decisions.entries(reviews.decisions)),
                                           aliases=len(aliases_file.entries(reviews.aliases)),
                                           genres=len(genres.entries(genre_review.path)),
-                                          awaited=len(awaited.entries(ctx.state_dir))))
+                                          awaited=len(awaited.entries(ctx.state_dir)),
+                                          physical=sum(map(len, marks.load(ctx.state_dir).values()))))
 
     @app.post("/reviews/<kind>/switch")
     def switch_review(kind):
@@ -424,6 +425,11 @@ def register(app, ctx, index, later):
         return render_template("rules.html", kind="awaited", path=ctx.state_dir / awaited.FILE,
                                edit=edit("awaited"),
                                tracks=awaited.entries(ctx.state_dir))
+
+    @app.get("/reviews/physical/answers")
+    def physical_answers_page():
+        return render_template("rules.html", kind="physical", path=ctx.state_dir / marks.FILE,
+                               edit=edit("physical"), answers=physical.answers_of(ctx.state_dir))
 
     @app.get("/reviews/split/decisions")
     def decisions_page():
