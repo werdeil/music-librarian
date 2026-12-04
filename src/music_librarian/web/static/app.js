@@ -494,8 +494,8 @@
 
     document.querySelectorAll("[data-awaited]").forEach(function (box) {
         var form = box.form;
-        var row = box.closest("tr").previousElementSibling;
-        var shown = row.querySelector("[data-lyrics-toggle]");
+        var shown = document.querySelector("[data-lyrics-toggle='" + box.closest("tr").id + "']");
+        var row = shown.closest("tr");
         var later = document.querySelector("[data-later]");
 
         box.addEventListener("change", function () {
