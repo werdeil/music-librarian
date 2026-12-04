@@ -143,7 +143,7 @@ FR = {
     "edit_aliases_unreadable": "attendu « VARIANTE => NOM » ou « NOM != AUTRE ».",
     "edit_genres_unreadable": "attendu un genre avant les deux-points.",
     "edit_awaited_unreadable": "attendu « ARTISTE — TITRE — ALBUM — M:SS », avec un artiste et un titre.",
-    "edit_twice": "« {name} » est déjà à la ligne {line}.",
+    "edit_twice": "la ligne {line} donne déjà une autre réponse à « {name} » : « {other} ».",
     "edit_loop": "« {names} » revient à lui-même.",
     "edit_taken": "« {name} » désigne déjà « {genre} » (ligne {line}).",
     "edit_duration": "durée « {value} » : attendu M:SS.",

@@ -141,7 +141,7 @@ EN = {
     "edit_aliases_unreadable": "expected “VARIANT => NAME” or “NAME != OTHER”.",
     "edit_genres_unreadable": "expected a genre before the colon.",
     "edit_awaited_unreadable": "expected “ARTIST — TITLE — ALBUM — M:SS”, with an artist and a title.",
-    "edit_twice": "“{name}” is already on line {line}.",
+    "edit_twice": "line {line} already gives “{name}” another answer: “{other}”.",
     "edit_loop": "“{names}” leads back to itself.",
     "edit_taken": "“{name}” already stands for “{genre}” (line {line}).",
     "edit_duration": "duration “{value}”: expected M:SS.",

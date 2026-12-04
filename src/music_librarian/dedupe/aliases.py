@@ -59,7 +59,7 @@ def entries(path: Path):
 
 def check(text):
     """[(line number, problem, {values})] of an aliases file's text: "unreadable" for a line that is
-    neither VARIANT => NAME nor NAME != OTHER, "twice" for a variant an earlier line rewrites,
+    neither VARIANT => NAME nor NAME != OTHER, "twice" for a variant an earlier line rewrites otherwise,
     "loop" for a variant whose rewrites lead back to it."""
     out, targets, lines = [], {}, {}
     for n, line in enumerate(text.splitlines(), 1):
@@ -68,7 +68,9 @@ def check(text):
             out.append((n, "unreadable", {}))
         elif entry and entry[1] == "=>":
             if key(entry[0]) in targets:
-                out.append((n, "twice", dict(name=entry[0], line=lines[key(entry[0])][0])))
+                if targets[key(entry[0])] != entry[2]:
+                    out.append((n, "twice", dict(name=entry[0], line=lines[key(entry[0])][0],
+                                                 other=targets[key(entry[0])])))
             else:
                 targets[key(entry[0])], lines[key(entry[0])] = entry[2], (n, entry[0])
     for variant, (n, written) in lines.items():

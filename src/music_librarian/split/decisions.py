@@ -13,6 +13,12 @@ HEADER = """\
 LINE = re.compile(r"^(.*?)\s*=>\s*(.*)$")
 
 
+def decided(text):
+    """A decision as written, as load reads it."""
+    decision = text.strip() or PENDING
+    return decision.lower() if decision.lower() in (KEEP, SPLIT) else decision
+
+
 def load(path: Path, log):
     """{key(credit): decision}; a line that cannot be read is reported and ignored."""
     try:
@@ -28,8 +34,7 @@ def load(path: Path, log):
         if not m or not m[1]:
             log(f"ERROR    {path}:{n}: expected 'CREDIT => DECISION', line ignored")
             continue
-        decision = m[2].strip() or PENDING
-        out[key(m[1])] = decision.lower() if decision.lower() in (KEEP, SPLIT) else decision
+        out[key(m[1])] = decided(m[2])
     return out
 
 
@@ -50,7 +55,7 @@ def entries(path: Path):
 
 def check(text):
     """[(line number, problem, {values})] of a decisions file's text: "unreadable" for a line that
-    is not CREDIT => DECISION, "twice" for a credit an earlier line decides."""
+    is not CREDIT => DECISION, "twice" for a credit an earlier line decides otherwise."""
     out, seen = [], {}
     for n, line in enumerate(text.splitlines(), 1):
         line = line.strip()
@@ -60,9 +65,11 @@ def check(text):
         if not m or not m[1]:
             out.append((n, "unreadable", {}))
         elif key(m[1]) in seen:
-            out.append((n, "twice", dict(name=m[1].strip(), line=seen[key(m[1])])))
+            line, other = seen[key(m[1])]
+            if decided(m[2]) != decided(other):
+                out.append((n, "twice", dict(name=m[1].strip(), line=line, other=other.strip() or PENDING)))
         else:
-            seen[key(m[1])] = n
+            seen[key(m[1])] = n, m[2]
     return out
 
 
