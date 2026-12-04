@@ -436,7 +436,7 @@ EN = {
     "show_discs_grouping": "Discs and grouping",
     "track_details": "Track details",
     "track_album_open": "Edit the album of this track alone",
-    "track_album_legend": "Album of “{title}”",
+    "track_album_legend": "Album fields of “{title}”",
     "track_album_note": ("These fields are written to this track alone and take over the album’s; "
                          "the track is then filed in the folder they give it."),
     "field_grouping": "Grouping",
