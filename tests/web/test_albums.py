@@ -30,8 +30,8 @@ def album_form(d, folder, **changes):
     page = d.client.get(f"/library/album?folder={folder}", headers=EN).get_data(as_text=True)
     form = {"csrf": d.token, "folder": folder}
     for tag, name, value in re.findall(r'(<input[^>]* name="([^"]+)" value="([^"]*)"[^>]*>)', page):
-        if 'type="checkbox"' not in tag or " checked" in tag:   # as a browser sends them
-            form[name] = value
+        if ('type="checkbox"' not in tag or " checked" in tag) and ".album." not in name:   # as a browser
+            form[name] = value                                                            # sends them
     form["seen"] = html.unescape(re.search(r'name="seen" value="([^"]*)"', page)[1])
     form["album.compilation"] = re.search(r'<option value="([^"]*)"[^>]* selected', page)[1]
     form.update(changes)
@@ -168,6 +168,24 @@ def test_disc_name_edits_every_track_of_its_disc(dashboard, lib, make_track, tmp
 def test_album_not_in_the_library(dashboard, folder):
     response = dashboard.client.get(f"/library/album?folder={folder}", headers=EN)
     assert response.status_code == 404 and "no longer in the library" in response.get_data(as_text=True)
+
+
+def test_track_album_fields_edit_that_track_alone(dashboard):
+    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
+    assert 'data-track-album="album-1"' in page and 'name="t1.album.album" value="4"' in page
+    shown = re.findall(r'name="t1\.album\.(\w+)" value="([^"]*)"', page)
+    own = {f"t1.album.{name}": value for name, value in shown}
+    own.update({"t1.album.compilation": "0", "t1.album.album": "B'Day", "t1.album.year": "2006"})
+    form = album_form(dashboard, "Beyonce/4", **own, **{"album.year": "2012"})
+    page = dashboard.client.post("/library/album", data=form, headers=EN).get_data(as_text=True)
+    assert "<del>4</del> → <ins>B&#39;Day</ins>" in page and "02 Best Thing.m4a" in page
+    assert "<ins>2012</ins>" in page and "<ins>2006</ins>" in page
+    dashboard.client.post("/library/album", data={**form, "apply": "1"})
+    [asked] = dashboard.requests.pending()
+    assert sorted(e[:3] for e in asked.options["edits"]) == [
+        ["Beyonce/4/01 Run the World.m4a", "year", "2012"],
+        ["Beyonce/4/02 Best Thing.m4a", "album", "B'Day"],
+        ["Beyonce/4/02 Best Thing.m4a", "year", "2006"]]
 
 
 def test_untouched_form_asks_nothing(dashboard):
