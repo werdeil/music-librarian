@@ -262,11 +262,12 @@ def reread_album(tracks):
 
 def mixed_fields(held):
     """The album fields whose values differ between the tracks' cached tags `held`, in
-    ALBUM_FIELDS' order, the number of discs once a track holds none, and "disc" before it once a
-    track holds no disc number."""
+    ALBUM_FIELDS' order, those of REQUIRED once a track holds none, the album artist too unless every
+    track is flagged compilation, and "disc" before the number of discs once a track holds no disc number."""
     values = [album_values(t) for t in held]
+    needed = REQUIRED if all(v["compilation"] for v in values) else (*REQUIRED, "albumartist")
     differ = lambda name: len({v[name] for v in values}) > 1
-    missing = lambda name: name in REQUIRED and any(not v[name] for v in values)
+    missing = lambda name: name in needed and any(not v[name] for v in values)
     found = [name for name in ALBUM_FIELDS if differ(name) or missing(name)]
     if any(not first(t, "discnumber").partition("/")[0].strip() for t in held):
         found.insert(next((i for i, name in enumerate(found) if name == "disctotal"), len(found)), "disc")

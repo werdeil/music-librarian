@@ -47,7 +47,7 @@ The albums of the metadata cache, or their tracks, searched without case or acce
 
 Four lists of albums to fix, each album opened from them keeping **Previous**, **Next** and the way back:
 
-- **inconsistent albums**: tracks disagreeing on an album field (the genre included on a compilation), or a track without its disc number or number of discs, `1/1` for one disc;
+- **inconsistent albums**: tracks disagreeing on an album field (the genre included on a compilation), or a track without its disc number or number of discs, `1/1` for one disc, or without an album artist unless every track of the album is flagged compilation, since `organize` would otherwise file the tracks by their artist, splitting the album among several folders when their artists differ (`library.mixed_fields`);
 - **years to fix**: a track without a year or with more than one (`dates.py`);
 - **repeated values**: a field holding a value twice, or values that differ;
 - **tracks without lyrics** to review, neither instrumental nor awaited; **Later** sends an album to the end.

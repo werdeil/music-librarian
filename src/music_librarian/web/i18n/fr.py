@@ -543,7 +543,8 @@ FR = {
     "repeats_none": "Aucun morceau n'a de valeur répétée.",
     "tile_mixed": "Albums aux champs incohérents",
     "mixed_title": "Albums incohérents",
-    "mixed_page_intro": "Des morceaux d'un même album ne s'accordent pas sur un de ses champs.",
+    "mixed_page_intro": "Des morceaux d'un même album ne s'accordent pas sur un de ses champs, "
+                        "ou il leur en manque un : l'artiste de l'album, sauf pour une compilation.",
     "mixed_list_link": "Voir la liste",
     "mixed_none": "Les morceaux de chaque album s'accordent sur ses champs.",
     "tile_dates": "Albums aux années à revoir",
