@@ -44,3 +44,10 @@ def test_a_dash_in_a_name_kept_apart_from_the_separator(tmp_path):
     lines = (tmp_path / awaited.FILE).read_text(encoding="utf-8").splitlines()
     assert lines[-1] == "Artist — Intro - Outro —  —"
     assert awaited.Awaited(tmp_path).holds(track)
+
+
+def test_checked_as_text():
+    text = (f"{awaited.HEADER}Beyoncé — Halo — I Am... — 4:21\nBeyoncé — Halo\nHalo\n — Halo\n"
+            "Air — Talisman — — 4.16\n")
+    assert awaited.check(text) == [(5, "unreadable", {}), (6, "unreadable", {}),
+                                   (7, "duration", {"value": "4.16"})]

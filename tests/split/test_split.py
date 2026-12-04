@@ -134,3 +134,11 @@ def test_unchanged_files_come_from_the_cache(lib, tmp_path, monkeypatch):
     assert run(lib, tmp_path, "--apply") == 0
     assert read == [help_mp3]
     assert composer(help_mp3) == ["John Lennon; Paul McCartney"]
+
+
+def test_decisions_checked_as_text():
+    text = (f"{decisions.HEADER}Brian May/Roger Taylor => split\n=> keep\n"
+            "brian may/roger taylor => keep\nAC/DC\nBRIAN MAY/ROGER TAYLOR => Split\n")
+    twice = {"name": "brian may/roger taylor", "line": 3, "other": "split"}
+    assert decisions.check(text) == [(4, "unreadable", {}), (5, "twice", twice), (6, "unreadable", {})]
+    assert not decisions.check(f"{decisions.HEADER}Earth, Wind & Fire => keep\nA, B => ?\n")

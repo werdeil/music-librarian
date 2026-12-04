@@ -84,3 +84,13 @@ def test_bad_alias_line_reported(lib, tmp_path, capsys):
     path.write_text("Beyonce Beyoncé\n", encoding="utf-8")
     run(lib, tmp_path)
     assert f"ERROR    {path}:1: expected 'VARIANT => NAME'" in capsys.readouterr().out
+
+
+def test_aliases_checked_as_text():
+    text = (f"{aliases.HEADER}Beyonce => Beyoncé\nbeyonce => Beyonce\nMettalica\nA => B\nb => a\nB != C\n"
+            "BEYONCE => Beyoncé\n")
+    assert aliases.check(text) == [(5, "twice", {"name": "beyonce", "line": 4, "other": "Beyoncé"}),
+                                   (6, "unreadable", {}),
+                                   (7, "loop", {"names": "A → B → a"}),
+                                   (8, "loop", {"names": "b → a → B"})]
+    assert not aliases.check("Beyonce => Beyoncé\nBeyoncé => Beyoncé\nX => Y\nY => Z\n")

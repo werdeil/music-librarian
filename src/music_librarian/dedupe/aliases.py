@@ -57,6 +57,33 @@ def entries(path: Path):
     return [entry for line in text.splitlines() if (entry := parse(line))]
 
 
+def check(text):
+    """[(line number, problem, {values})] of an aliases file's text: "unreadable" for a line that is
+    neither VARIANT => NAME nor NAME != OTHER, "twice" for a variant an earlier line rewrites otherwise,
+    "loop" for a variant whose rewrites lead back to it."""
+    out, targets, lines = [], {}, {}
+    for n, line in enumerate(text.splitlines(), 1):
+        entry = parse(line)
+        if entry == ():
+            out.append((n, "unreadable", {}))
+        elif entry and entry[1] == "=>":
+            if key(entry[0]) in targets:
+                if targets[key(entry[0])] != entry[2]:
+                    out.append((n, "twice", dict(name=entry[0], line=lines[key(entry[0])][0],
+                                                 other=targets[key(entry[0])])))
+            else:
+                targets[key(entry[0])], lines[key(entry[0])] = entry[2], (n, entry[0])
+    for variant, (n, written) in lines.items():
+        chain, seen = [written, targets[variant]], {variant}
+        while key(chain[-1]) in targets and targets[key(chain[-1])] != chain[-1]:
+            if key(chain[-1]) in seen:
+                out.append((n, "loop", dict(names=" → ".join(chain))))
+                break
+            seen.add(key(chain[-1]))
+            chain.append(targets[key(chain[-1])])
+    return sorted(out, key=lambda problem: problem[0])
+
+
 def canonical(name, aliases):
     for _ in range(MAX_CHAIN):
         target = aliases.get(key(name))

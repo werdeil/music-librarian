@@ -168,3 +168,13 @@ def test_seeded_with_the_library_genres(tmp_path):
 def test_seed_keeps_a_list_there(genre_list):
     assert genres.seed(genre_list, Counter({"Zydeco": 1})) == 0
     assert genre_list.read_text(encoding="utf-8") == LIST
+
+
+def test_checked_as_text():
+    text = "# comment\nRock: hard rock, metal\nMetal\n: orphan\nRock Dur: Hard-Rock\nRock\n"
+    assert genres.check(text) == [(3, "taken", {"name": "Metal", "genre": "Rock", "line": 2}),
+                                  (4, "unreadable", {}),
+                                  (5, "taken", {"name": "Hard-Rock", "genre": "Rock", "line": 2})]
+    assert genres.mapping_of(text)[genres.key("metal")] == "Rock"
+    added = genres.add_to_lines(["Pop", "Rock: metal"], "Rock", "hard rock")
+    assert added == ["Pop", "Rock: metal, hard rock"]
