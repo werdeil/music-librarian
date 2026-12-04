@@ -680,14 +680,18 @@ def edits(folder_rel, form, seen):
     """The edits an album form asks for, as tag's dashboard options: [[path, field, value,
     values seen]] for each field whose value differs from the one shown. An album field
     applies to every track, a disc's name to every track of the disc; one left empty while its
-    tracks differed (shown None) is left alone."""
+    tracks differed (shown None) is left alone. A track's own album fields (t3.album.year) take
+    over the album's for that track."""
     out = []
     tracks = seen["tracks"]
+    own = [{name for name in ALBUM_FIELDS if form.get(f"t{i}.album.{name}") is not None}
+           for i in range(len(tracks))]
     for name in ALBUM_FIELDS:
         value, shown = form.get(f"album.{name}", "").strip(), seen["album"][name]
         if (not value and shown is None) or (shown is not None and same(name, value, shown)):
             continue
-        out += [[str(Path(folder_rel) / file), name, value, values[name]] for file, values in tracks]
+        out += [[str(Path(folder_rel) / file), name, value, values[name]]
+                for i, (file, values) in enumerate(tracks) if name not in own[i]]
     for disc, shown in seen["discs"].items():
         value = form.get(f"d{disc}.discsubtitle")
         if value is None or (not value.strip() and shown is None) or value.strip() == shown:
@@ -695,6 +699,10 @@ def edits(folder_rel, form, seen):
         out += [[str(Path(folder_rel) / file), "discsubtitle", value.strip(), values["discsubtitle"]]
                 for file, values in tracks if disc_of(values) == disc]
     for i, (file, values) in enumerate(tracks):
+        for name in own[i]:
+            value = form.get(f"t{i}.album.{name}").strip()
+            if not same(name, value, joined(values[name])):
+                out.append([str(Path(folder_rel) / file), name, value, values[name]])
         for name in TRACK_FIELDS:
             value = form.get(f"t{i}.{name}")
             if value is not None and not same(name, value.strip(), joined(values[name])):

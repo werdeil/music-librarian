@@ -417,6 +417,32 @@
     });
 }());
 
+// A track's own album fields: closed, its fieldset is disabled and the form sends none of them.
+(function () {
+    "use strict";
+
+    document.querySelectorAll("[data-track-album]").forEach(function (button) {
+        var row = document.getElementById(button.dataset.trackAlbum);
+        if (!row) {
+            return;
+        }
+        var fieldset = row.querySelector("fieldset");
+        function show(open) {
+            row.hidden = !open;
+            fieldset.disabled = !open;
+            button.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        button.hidden = false;
+        show(row.hasAttribute("data-open"));
+        button.addEventListener("click", function () {
+            show(row.hidden);
+            if (!row.hidden) {
+                row.querySelector("input").focus();
+            }
+        });
+    });
+}());
+
 // Look up online puts what the providers have for the track, as typed in the form, in its lyrics box,
 // to preview with the rest of the form; the instrumental box follows.
 (function () {

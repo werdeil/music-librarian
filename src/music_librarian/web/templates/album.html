@@ -221,10 +221,41 @@
                         {%- else %}{{ gain_shown }}{% endif -%}
                     </td>
                     <td class="t-length{{ '' if lengths[file] else ' muted' }}" data-label="{{ t.duration }}">{{ lengths[file] or t.lyrics_none }}</td>
-                    <td class="t-format" data-label="{{ t.format }}"><code class="muted" title="{{ file }}">{{ file.rsplit('.', 1)[-1] | upper }}</code></td>
+                    <td class="t-format" data-label="{{ t.format }}"><code class="muted" title="{{ file }}">{{ file.rsplit('.', 1)[-1] | upper }}</code>
+                        {%- if values and ctx.requests %} <button type="button" class="link" data-track-album="album-{{ ns.i - 1 }}"
+                            aria-controls="album-{{ ns.i - 1 }}" aria-expanded="false" title="{{ t.track_album_open }}" hidden>
+                            {{- m.icon('tag') }}<span class="visually-hidden">{{ t.track_album_open }}</span></button>{% endif %}</td>
                     {% if values %}<td class="t-more"><button type="button" data-track-more aria-expanded="true"
                             aria-label="{{ t.track_details }}" title="{{ t.track_details }}" hidden></button></td>{% endif %}
                 </tr>
+                {% if values and ctx.requests %}
+                {% set i = ns.i - 1 %}
+                {% set opened = form and form.get('t' ~ i ~ '.album.album') is not none %}
+                <tr class="track-album-row" id="album-{{ i }}" data-track-album-row{% if opened %} data-open{% endif %} hidden>
+                    <td colspan="{{ width }}" data-full-row>
+                        <fieldset{% if not opened %} disabled{% endif %}>
+                        <legend>{{ t.track_album_legend.format(title=values.title | join('; ') or file) }}</legend>
+                        <div class="album-fields">
+                        {% for name in ('albumartist', 'album', 'year', 'genre', 'disctotal') %}
+                            {% set input = 't' ~ i ~ '.album.' ~ name %}
+                            <div class="album-field"><label>{{ t['field_' ~ name] }}
+                                <input name="{{ input }}" value="{{ form.get(input, '') if opened else values[name] | join('; ') }}"
+                                       {% if name == 'genre' and genres %}list="genres"{% endif %}
+                                       {% if name == 'disctotal' %}inputmode="numeric" class="number"{% endif %}></label></div>
+                        {% endfor %}
+                            {% set input = 't' ~ i ~ '.album.compilation' %}
+                            {% set compilation = form.get(input) if opened else values.compilation | join('') or '0' %}
+                            <div class="album-field"><label>{{ t.field_compilation }}
+                                <select name="{{ input }}">
+                                    <option value="1"{% if compilation == '1' %} selected{% endif %}>{{ t.yes }}</option>
+                                    <option value="0"{% if compilation != '1' %} selected{% endif %}>{{ t.no }}</option>
+                                </select></label></div>
+                        </div>
+                        <p class="muted">{{ t.track_album_note }}</p>
+                        </fieldset>
+                    </td>
+                </tr>
+                {% endif %}
                 {% if values %}
                 {% set i = ns.i - 1 %}
                 {% set input = 't' ~ i ~ '.lyrics' %}

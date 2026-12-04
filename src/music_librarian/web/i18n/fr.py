@@ -442,6 +442,10 @@ FR = {
     "show_grouping": "Regroupement",
     "show_discs_grouping": "Disques et regroupement",
     "track_details": "Détails de la piste",
+    "track_album_open": "Modifier l’album de ce titre seul",
+    "track_album_legend": "Champs d’album de « {title} »",
+    "track_album_note": ("Ces champs ne s’écrivent que sur ce titre et l’emportent sur ceux de l’album ; "
+                         "le titre est ensuite rangé dans le dossier qu’ils lui donnent."),
     "field_grouping": "Regroupement",
     "field_track": "N°",
     "field_title": "Titre",
