@@ -12,8 +12,9 @@ library vouches for it:
 --review asks about them one at a time (see split/review.py). A decision vouches
 for the names it gives, which can settle other credits.
 
-The artist is only rewritten on tracks that have an album artist, which organize
-files them by. A tag holding several values already is left alone.
+The artist is only rewritten where it does not name the folder organize files the track
+in: on tracks that have an album artist, and on those of an album whose tracks are all
+flagged compilation. A tag holding several values already is left alone.
 
   music-librarian split                    # dry run over the whole library
   music-librarian split --apply
@@ -30,6 +31,7 @@ running, 4 = stopped before the end.
 import dataclasses
 import sys
 import time
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
@@ -90,15 +92,30 @@ def library_names(root, state_dir):
         return known_from([c for _, snap in cache.cached(root) if (c := credit_tags.from_snapshot(snap))])
 
 
+def album_of(path, tags):
+    """The album a track is filed with, as organize groups them: its folder and album tag."""
+    return path.parent, unicodedata.normalize("NFC", (tags["album"] or [""])[0]).casefold()
+
+
+def splittable(tracks):
+    """{path: the fields of FIELDS split may rewrite}: the artist only on the tracks of an album
+    artist or of an album all flagged compilation, organize filing the others by their artist."""
+    flags = defaultdict(set)
+    for p, tags in tracks:
+        flags[album_of(p, tags)].add(bool(tags["compilation"]))
+    return {p: [f for f in FIELDS if len(tags[f]) == 1 and (
+        f != "artist" or tags["albumartist"] or flags[album_of(p, tags)] == {True})]
+            for p, tags in tracks}
+
+
 def plan(tracks, known, decided):
     """({(field, old, new): [files]}, {key: [credit, tracks, first file, status]} left whole,
     status being PENDING or PROTECTED)."""
     changes, pending = defaultdict(list), {}
+    fields_of = splittable(tracks)
     for p, tags in tracks:
-        for field in FIELDS:
+        for field in fields_of[p]:
             values = tags[field]
-            if len(values) != 1 or (field == "artist" and not tags["albumartist"]):
-                continue
             new, waiting = rewrite(values[0], known, decided)
             for credit, status in waiting:
                 pending.setdefault(key(credit), [credit, 0, p, status])[1] += 1
