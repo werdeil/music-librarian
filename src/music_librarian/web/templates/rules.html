@@ -3,6 +3,7 @@
                 'awaited': t.rules_awaited}[kind] %}
 {% block title %}{{ title }} · music-librarian{% endblock %}
 {% import "_macros.html" as m %}
+{% import "_apply_answers.html" as a %}
 {% block content %}
 {% set review = {'genres': ('review_genres', t.genre_review), 'aliases': ('review_dedupe', t.dedupe_review),
                  'decisions': ('review_split', t.split_review),
@@ -12,6 +13,20 @@
 <section>
     <h2>{{ m.icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
     <p class="muted">{{ t['rules_' ~ kind ~ '_intro'] }}</p>
+    {% if edit.saved or edit.restored %}
+    <div class="recorded">
+        <span class="muted">{{ t.edit_restored if edit.restored else t.edit_saved.format(name=path.name) }}</span>
+        {% if edit.back %}
+        <form method="post" action="{{ url_for('back_file', kind=edit.kind) }}" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="read" value="{{ edit.read }}">
+            <button type="submit">{{ m.icon('undo') }}{{ t.edit_back }}</button>
+        </form>
+        {% endif %}
+        {% if edit.command %}{{ a.apply_form(t, ctx, csrf, edit.command) }}{% endif %}
+    </div>
+    {% endif %}
+    {% if edit.editable %}<p class="actions"><a class="button" href="{{ url_for('edit_file', kind=edit.kind) }}">{{ m.icon('write') }}{{ t.edit_file }}</a></p>{% endif %}
 
     {% if kind == 'genres' %}
         {% if genres is none %}

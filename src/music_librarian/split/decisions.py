@@ -48,6 +48,24 @@ def entries(path: Path):
     return out
 
 
+def check(text):
+    """[(line number, problem, {values})] of a decisions file's text: "unreadable" for a line that
+    is not CREDIT => DECISION, "twice" for a credit an earlier line decides."""
+    out, seen = [], {}
+    for n, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = LINE.match(line)
+        if not m or not m[1]:
+            out.append((n, "unreadable", {}))
+        elif key(m[1]) in seen:
+            out.append((n, "twice", dict(name=m[1].strip(), line=seen[key(m[1])])))
+        else:
+            seen[key(m[1])] = n
+    return out
+
+
 def append_pending(path: Path, pending):
     new = not path.exists()
     path.parent.mkdir(parents=True, exist_ok=True)

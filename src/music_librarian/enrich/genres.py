@@ -90,7 +90,13 @@ def _names(name):
 def add_to_list(path, genre, alias=None):
     """Add `alias` to the line of `genre` in the list at `path`, or the line `genre` itself when
     the list has none."""
-    lines = _lines(path)
+    _save(path, add_to_lines(_lines(path), genre, alias))
+
+
+def add_to_lines(lines, genre, alias=None):
+    """The list's `lines` with `alias` added to the line of `genre`, or the line `genre` itself
+    when they have none."""
+    lines = list(lines)
     i = _line_of(lines, genre)
     alias = _names(alias) if alias else None
     if i is None:
@@ -99,7 +105,7 @@ def add_to_list(path, genre, alias=None):
         name, _, aliases = lines[i].partition(":")
         names = [a.strip() for a in aliases.split(",") if a.strip()] + [alias]
         lines[i] = f"{name.strip()}: {', '.join(names)}"
-    _save(path, lines)
+    return lines
 
 
 def remove_from_list(path, genre, alias=None):
@@ -143,25 +149,49 @@ def entries(path):
 def load(path):
     """{key: validated genre} from the list at `path`. Raises GenreListError."""
     try:
-        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        text = Path(path).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise GenreListError(f"{path}: {exc}") from exc
-    mapping = {}
-    for number, line in enumerate(lines, 1):
+    for number, _, values in (problem for problem in check(text) if problem[1] == "taken"):
+        raise GenreListError(f"{path}:{number}: \"{values['name']}\" already stands for "
+                             f"\"{values['genre']}\"")
+    return mapping_of(text)
+
+
+def _lines_of(text):
+    """(line number, validated genre, [its names]) of the list's entries."""
+    for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        genre, _, aliases = line.partition(":")
-        genre = genre.strip()
-        for name in (genre, *aliases.split(",")):
-            k = key(name)
-            if not k:
-                continue
-            if mapping.get(k, genre) != genre:
-                raise GenreListError(f"{path}:{number}: \"{name.strip()}\" already stands for "
-                                     f"\"{mapping[k]}\"")
-            mapping[k] = genre
+        if line and not line.startswith("#"):
+            genre, _, aliases = line.partition(":")
+            yield number, genre.strip(), [genre, *aliases.split(",")]
+
+
+def mapping_of(text):
+    """{key: validated genre} of the list's text, a name the list gives twice taken as its first."""
+    mapping = {}
+    for _, genre, names in _lines_of(text):
+        for name in names:
+            if key(name) and key(genre):
+                mapping.setdefault(key(name), genre)
     return mapping
+
+
+def check(text):
+    """[(line number, problem, {values})] of the list's text: "unreadable" for a line without a
+    genre before its colon, "taken" for a name an earlier line gives another genre."""
+    out, held = [], {}
+    for number, genre, names in _lines_of(text):
+        if not key(genre):
+            out.append((number, "unreadable", {}))
+            continue
+        for name in names:
+            k = key(name)
+            if k and held.get(k, (genre,))[0] != genre:
+                out.append((number, "taken", dict(name=name.strip(), genre=held[k][0], line=held[k][1])))
+            elif k:
+                held.setdefault(k, (genre, number))
+    return out
 
 
 def resolve(values, mapping):

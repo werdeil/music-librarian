@@ -60,6 +60,21 @@ def _parse(text):
     return (_fold(artist), _fold(title), _fold(album)), _seconds(duration)
 
 
+def check(text):
+    """[(line number, problem, {values})] of the file's text: "unreadable" for a line that is not
+    ARTIST — TITLE — ALBUM — M:SS with an artist and a title, "duration" for a duration not M:SS."""
+    out = []
+    for n, written in enumerate(text.splitlines(), 1):
+        if not written.strip() or written.lstrip().startswith("#"):
+            continue
+        fields = _fields(written)
+        if fields is None or not fields[0] or not fields[1]:
+            out.append((n, "unreadable", {}))
+        elif fields[3] and not DURATION.match(fields[3]):
+            out.append((n, "duration", dict(value=fields[3])))
+    return out
+
+
 def entries(state_dir: Path):
     """The file's tracks as written, (artist, title, album, duration), in order; unreadable lines left out."""
     return [tuple(f) for f in map(_fields, _lines(Path(state_dir) / FILE)) if f]

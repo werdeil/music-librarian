@@ -34,7 +34,7 @@ from music_librarian.physical import collection
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SEPARATOR, SPLIT, decided_names,
                                          fragments, key, names_of, resolve, suggest)
-from music_librarian.web import physical
+from music_librarian.web import editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_mixed, without_lyrics)
@@ -139,7 +139,13 @@ class Reviews:
         self.decisions = state_dir / decisions.FILE
         self.aliases = state_dir / aliases_file.FILE
         self.lock = threading.Lock()
-        self.queues = Refreshed(lambda: (cache_stamp(state_dir),), self._build)
+        self.edits = 0
+        self.queues = Refreshed(lambda: (cache_stamp(state_dir), self.edits), self._build)
+
+    def edited(self):
+        """Have the queues built again: an answer may be gone from the files."""
+        with self.lock:
+            self.edits += 1
 
     def _build(self):
         with part(0, 0.3):
@@ -233,7 +239,14 @@ class GenreReview:
         self.root, self.state_dir, self.later = root, state_dir, later
         self.path = genres.list_path(state_dir)
         self.lock = threading.Lock()
-        self.queue = Refreshed(lambda: (cache_stamp(state_dir), self.mapping() is not None), self._build)
+        self.edits = 0
+        self.queue = Refreshed(lambda: (cache_stamp(state_dir), self.mapping() is not None, self.edits),
+                               self._build)
+
+    def edited(self):
+        """Have the queue built again: a genre may be gone from the list."""
+        with self.lock:
+            self.edits += 1
 
     def _build(self):
         mapping = self.mapping()
@@ -332,6 +345,8 @@ def register(app, ctx, index, later):
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
     switched_off = SwitchedOff(ctx.state_dir)
+    edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review),
+                           genre_review.tracks_per_genre)
     counts = dict(split=lambda _albums: reviews.credit()[1], dedupe=lambda _albums: reviews.group()[1],
                   genres=lambda _albums: genre_review.item()[1],
                   physical=lambda _albums: doubts.item()[1],
@@ -393,25 +408,27 @@ def register(app, ctx, index, later):
     @app.get("/reviews/genres/list")
     def genre_list_page():
         mapping = genre_review.mapping()
-        return render_template("rules.html", kind="genres", path=genre_review.path,
+        return render_template("rules.html", kind="genres", path=genre_review.path, edit=edit("genres"),
                                genres=genres.entries(genre_review.path) if mapping is not None else None,
                                tracks=genre_review.tracks_per_genre(mapping) if mapping is not None else None)
 
     @app.get("/reviews/dedupe/aliases")
     def aliases_page():
         entries = aliases_file.entries(reviews.aliases)
-        return render_template("rules.html", kind="aliases", path=reviews.aliases,
+        return render_template("rules.html", kind="aliases", path=reviews.aliases, edit=edit("aliases"),
                                unified=[(a, b) for a, kind, b in entries if kind == "=>"],
                                different=[(a, b) for a, kind, b in entries if kind == "!="])
 
     @app.get("/reviews/lyrics/awaited")
     def awaited_page():
         return render_template("rules.html", kind="awaited", path=ctx.state_dir / awaited.FILE,
+                               edit=edit("awaited"),
                                tracks=awaited.entries(ctx.state_dir))
 
     @app.get("/reviews/split/decisions")
     def decisions_page():
         return render_template("rules.html", kind="decisions", path=reviews.decisions,
+                               edit=edit("decisions"),
                                decided=decisions.entries(reviews.decisions))
 
     @app.get("/reviews/genres")

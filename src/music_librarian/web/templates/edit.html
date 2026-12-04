@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set title = t['rules_' ~ kind] %}
+{% block title %}{{ title }} · music-librarian{% endblock %}
+{% block content %}
+<p class="back"><a class="button" href="{{ url_for(rules) }}">{{ icon('back') }}{{ title }}</a></p>
+<section>
+    <h2>{{ icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
+    {% if problems %}
+    <div class="edit-problems warning" role="alert">
+        <p><strong>{{ t.edit_not_saved }}</strong></p>
+        <ul>
+        {% for line, problem, values in problems %}
+            <li>{{ t.edit_line.format(n=line) }} {{ t['edit_' ~ (kind ~ '_unreadable' if problem == 'unreadable' else problem)].format(**values) }}</li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% elif changed %}
+    <p class="warning" role="alert"><strong>{{ t.edit_not_saved }}</strong> {{ t.edit_changed }} <a href="{{ url_for('edit_file', kind=kind) }}">{{ t.edit_reload }}</a></p>
+    {% endif %}
+    <form method="post" action="{{ url_for('save_file', kind=kind) }}" class="edit-file">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="read" value="{{ read }}">
+        {% if losing %}
+        <input type="hidden" name="confirm" value="1">
+        <div class="edit-losing">
+            <p class="warning"><strong>{{ t.edit_confirm }}</strong> {{ t.edit_genres_dropped }}</p>
+            {% for genre, tracks, suggested in losing %}
+            <fieldset>
+                <legend>{{ genre }}{% if tracks is not none %} · {{ t.tracks_count.format(n=tracks) }}{% endif %}</legend>
+                <label><input type="radio" name="keep-{{ loop.index0 }}-how" value="keep"{% if suggested %} checked{% endif %}> {{ t.edit_keep_as }}
+                    <select name="keep-{{ loop.index0 }}">
+                        <option value=""{% if not suggested %} selected{% endif %}>{{ t.edit_pick_genre }}</option>
+                        {% for name in validated %}<option value="{{ name }}"{% if name == suggested %} selected{% endif %}>{{ name }}</option>{% endfor %}
+                    </select></label>
+                <label><input type="radio" name="keep-{{ loop.index0 }}-how" value="go"{% if not suggested %} checked{% endif %}> {{ t.edit_let_go }}</label>
+            </fieldset>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <label class="visually-hidden" for="edit-text">{{ path.name }}</label>
+        <textarea id="edit-text" name="text" class="edit-text" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"{% if losing %} readonly{% endif %}>{{ text }}</textarea>
+        <div class="actions">
+            <button type="submit" class="primary">{{ icon('apply') }}{{ t.edit_save_kept if losing else t.edit_save }}</button>
+            {% if losing %}
+            <button type="submit" name="resume" value="1" formnovalidate>{{ icon('write') }}{{ t.edit_resume }}</button>
+            {% else %}
+            <a class="button" href="{{ url_for('edit_file', kind=kind) }}">{{ icon('undo') }}{{ t.edit_reload }}</a>
+            {% endif %}
+            <span class="muted">{{ t.edit_refused_if_changed }}</span>
+        </div>
+    </form>
+</section>
+{% endblock %}
