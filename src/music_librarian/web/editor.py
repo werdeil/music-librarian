@@ -19,6 +19,8 @@ from flask import abort, redirect, render_template, request, url_for
 from music_librarian.dedupe import aliases as aliases_file
 from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
+from music_librarian.physical import collection, marks
+from music_librarian.physical import shown as shown_release
 from music_librarian.split import decisions
 from music_librarian.web.common import refused
 
@@ -34,6 +36,8 @@ class Edited:
     command: str = None  # the pass that applies it
     lock: threading.Lock = None
     saved: Callable = lambda: None
+    shown: Callable = None    # the text shown, when it is not the file's own
+    stored: Callable = None   # text -> the file's text, when it is not the text itself
 
 
 def digest(path: Path):
@@ -64,8 +68,17 @@ def write(path: Path, data: bytes):
     os.replace(temp, path)
 
 
-def files_of(state_dir: Path, reviews, genre_review):
-    """{kind: Edited} of the files the editor writes."""
+def files_of(state_dir: Path, reviews, genre_review, doubts):
+    """{kind: Edited} of the files the editor writes; physical.json is shown as marks.as_text()
+    writes it, each release named as the collection kept holds it."""
+    def folders():
+        built = doubts.queue()
+        return None if built is None else {album.folder for album in built[0]}
+
+    def releases():
+        kept = collection.kept(state_dir) or {}
+        return {r["id"]: shown_release(r).partition(": ")[2] for r in kept.get("releases", [])}
+
     return dict(
         decisions=Edited(reviews.decisions, decisions.check, decisions.HEADER, "decisions_page", "split",
                          reviews.lock, reviews.edited),
@@ -74,7 +87,11 @@ def files_of(state_dir: Path, reviews, genre_review):
         genres=Edited(genre_review.path, genres.check, "", "genre_list_page", "genres", genre_review.lock,
                       genre_review.edited),
         awaited=Edited(state_dir / awaited.FILE, awaited.check, awaited.HEADER, "awaited_page",
-                       lock=threading.Lock()))
+                       lock=threading.Lock()),
+        physical=Edited(state_dir / marks.FILE, lambda text: marks.check(text, folders()), marks.HEADER,
+                        "physical_answers_page", "physical", marks.LOCK,
+                        shown=lambda: marks.as_text(marks.load(state_dir), releases()),
+                        stored=lambda text: marks.stored(marks.from_text(text))))
 
 
 def dropped(before, text, tracks):
@@ -123,7 +140,7 @@ def register(app, ctx, files, tracks_per_genre):
     @app.get("/reviews/edit/<kind>")
     def edit_file(kind):
         f = edited(kind)
-        text = read(f.path)
+        text = f.shown() if f.shown else read(f.path)
         if text is None and kind == "genres":
             return refused("no_genre_list", 404, path=f.path)
         return page(kind, f.header if text is None else text, digest(f.path))
@@ -162,7 +179,7 @@ def register(app, ctx, files, tracks_per_genre):
                 return losing
             text = kept_as_names(text, choices)
         write(previous / f.path.name, before.encode("utf-8"))
-        write(f.path, text.encode("utf-8"))
+        write(f.path, (f.stored(text) if f.stored else text).encode("utf-8"))
         return digest(f.path)
 
     @app.post("/reviews/edit/<kind>/back")

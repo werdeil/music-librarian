@@ -1,6 +1,7 @@
 """The physical albums on the dashboard (web/physical.py): the filter, an album's mark, the review."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
 import html
+import re
 
 import pytest
 
@@ -133,3 +134,30 @@ def test_a_release_of_no_album_is_linked_then_undone(d, settled, make_track):
     assert marks.load(d.state)["links"] == {}
     d.client.post("/reviews/physical/link", data={"csrf": d.token, "key": "55", "none": "1"})
     assert marks.load(d.state)["links"] == {"55": ""}
+
+
+def test_the_answers_edited_as_text(d, settled):
+    settled(lambda: page(d, "/reviews/physical"))
+    key = pair_key("22", album_key("Radiohead", "OK Computer OKNOTOK 1997 2017"))
+    d.client.post("/reviews/physical", data={"csrf": d.token, "key": key, "choice": "yes"})
+    assert 'href="/reviews/physical/answers">Answers (1)</a>' in page(d, "/reviews")
+    text = page(d, "/reviews/physical/answers")
+    assert "Radiohead – OK Computer (CD, 1997)" in text and "this album" in text
+    text = page(d, "/reviews/edit/physical")
+    assert "# Radiohead – OK Computer (CD, 1997)\n22 = radiohead — ok computer oknotok 1997 2017\n" in text
+    read = re.search(r'name="read" value="([^"]*)"', text)[1]
+
+    def save(typed):
+        return d.client.post("/reviews/edit/physical", headers=EN,
+                             data={"csrf": d.token, "read": read, "text": typed})
+    response = save("22 != radiohead — ok computer oknotok 1997 2017\n44 -> Air/Nowhere\n")
+    assert response.status_code == 400 and "“Air/Nowhere” is no folder of the library." in html.unescape(
+        response.get_data(as_text=True))
+    response = save("22 != radiohead — ok computer oknotok 1997 2017\n44 -> Björk/Debut\n")
+    assert response.status_code == 302
+    assert marks.load(d.state) == {"answers": {key: False}, "links": {"44": "Björk/Debut"}}
+    text = page(d, response.location)
+    assert "not this album" in text and "Back to the previous version" in text
+    back = re.search(r'name="read" value="([^"]+)"', text)[1]
+    d.client.post("/reviews/edit/physical/back", data={"csrf": d.token, "read": back})
+    assert marks.load(d.state) == {"answers": {key: True}, "links": {}}
