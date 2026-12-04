@@ -1,19 +1,22 @@
 """The credit fields of a file (album artist, artist, composer, and the MusicBrainz ids of
-the first two), as split and dedupe read and rewrite them; repeats rewrites any field of fields."""
+the first two), as split and dedupe read and rewrite them, with the album and the compilation
+flag split weighs them by; repeats rewrites any field of fields."""
 from music_librarian.core.lock import STOP
 from music_librarian.core.log import count
 from music_librarian.media import fields
 
 CREDITS = ("albumartist", "artist", "composer", "albumartist_mbid", "artist_mbid")
+ALBUM = ("album", "compilation")
 
 
 def read(path):
-    """{field: [values]} for each field of CREDITS; None for a format not handled."""
+    """{field: [values]} for each field of CREDITS and ALBUM, the compilation flag ["1"] or [];
+    None for a format not handled."""
     try:
         values = fields.read(path)
     except fields.FieldError:
         return None
-    return {name: values[name] for name in CREDITS}
+    return {name: values[name] for name in CREDITS + ALBUM}
 
 
 def write(path, field, value):
@@ -28,7 +31,8 @@ def from_snapshot(snap):
     values = lambda *names: [v for n in names for v in easy.get(n, []) if v.strip()]
     return {"albumartist": values("albumartist", "album artist"), "artist": values("artist"),
             "composer": values("composer"), "albumartist_mbid": values("musicbrainz_albumartistid"),
-            "artist_mbid": values("musicbrainz_artistid")}
+            "artist_mbid": values("musicbrainz_artistid"), "album": values("album"),
+            "compilation": ["1"] if values("compilation")[:1] == ["1"] else []}
 
 
 def rewrite_tags(writes, journal, log, stats):

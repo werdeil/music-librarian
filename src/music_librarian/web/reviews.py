@@ -120,12 +120,11 @@ def pieces(credit):
 
 def fields_of(tracks):
     """{credit's key: the fields it is read from, in split's order}."""
-    found = defaultdict(set)
-    for _, tags in tracks:
-        for field in split.FIELDS:
-            if len(tags[field]) == 1 and (field != "artist" or tags["albumartist"]):
-                for credit in names_of(tags[field][0]):
-                    found[key(credit)].add(field)
+    found, tags_of = defaultdict(set), dict(tracks)
+    for p, fields in split.splittable(tracks).items():
+        for field in fields:
+            for credit in names_of(tags_of[p][field][0]):
+                found[key(credit)].add(field)
     return {k: [f for f in split.FIELDS if f in fields] for k, fields in found.items()}
 
 

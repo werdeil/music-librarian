@@ -18,7 +18,7 @@ Names are compared case, accents' Unicode form and extra spaces aside. A name th
 ## Which tags are rewritten
 
 - The composer, on every track.
-- The artist, only on tracks with an album artist: `organize` falls back to the artist for the folder name otherwise.
+- The artist, only where it does not name the track's folder: on tracks with an album artist, and on the tracks of a compilation, an album (same folder, same album tag) whose tracks are all flagged compilation, which `organize` files under `Compilations/` whatever their artist. `organize` falls back to the artist for the folder name otherwise, and an album whose tracks disagree on the flag keeps its artists whole.
 - Only a tag with a single value: a tag that already holds several values is left alone. `enrich` and `import` first keep once a value held twice (`repeats.py`), so only values that differ stay for the album's page.
 
 Formats and tags are those of [naming-rules.md](naming-rules.md), plus the composer (`©wrt`, `TCOM`, `composer`).

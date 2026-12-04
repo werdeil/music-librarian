@@ -64,6 +64,23 @@ def test_apply(lib, tmp_path):
     assert "Angus Young/Malcolm Young => ?\n" in text and "Lennon/McCartney => ?\n" in text
 
 
+def test_artist_of_a_compilation_split(lib, tmp_path, make_track):
+    duets = lib / "Compilations/Duets"
+    make_track(duets / "01 One.m4a", title="One", album="Duets", compilation=True,
+               artist="John Lennon, Paul McCartney")
+    make_track(duets / "02 Two.flac", title="Two", album="Duets", compilation=True,
+               artist="Paul McCartney/John Lennon")
+    mixed = lib / "Paul McCartney/Mixed"
+    make_track(mixed / "01 One.m4a", title="One", album="Mixed", compilation=True,
+               artist="John Lennon, Paul McCartney")
+    make_track(mixed / "02 Two.m4a", title="Two", album="Mixed", artist="Paul McCartney")
+    assert run(lib, tmp_path, "--apply") == 0
+    assert credit_tags.read(duets / "01 One.m4a")["artist"] == ["John Lennon; Paul McCartney"]
+    assert credit_tags.read(duets / "02 Two.flac")["artist"] == ["Paul McCartney; John Lennon"]
+    assert credit_tags.read(mixed / "01 One.m4a")["artist"] == ["John Lennon, Paul McCartney"]
+    assert credit_tags.read(lib / "Loose/Duet.m4a")["artist"] == ["John Lennon, Paul McCartney"]
+
+
 def test_decisions_applied_and_not_asked_again(lib, tmp_path):
     run(lib, tmp_path, "--apply")
     path = tmp_path / "state" / decisions.FILE
