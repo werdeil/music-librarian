@@ -29,20 +29,26 @@ def d(tmp_path, make_track, serve):
 
 
 ONE = {"discnumber": ["1"], "disctotal": ["1"]}
+BY = {"albumartist": ["A"]}
+COMPILATION = {"compilation": ["1"]}
 
 
 @pytest.mark.parametrize("tags, mixed", [
-    ([{"album": ["B"], **ONE}, {"album": ["B"], **ONE}], ()),
+    ([{"album": ["B"], **BY, **ONE}, {"album": ["B"], **BY, **ONE}], ()),
     ([{"albumartist": ["A"], **ONE}, {"album artist": ["A"], **ONE}], ()),
     ([{"albumartist": ["A"], **ONE}, ONE], ("albumartist",)),
-    ([{"discnumber": ["1/2"]}, {"disctotal": ["2"], "discnumber": ["2"]}], ()),
-    ([{"discnumber": ["1/2"]}, {"discnumber": ["2"]}], ("disctotal",)),
-    ([{"date": ["2011"], "genre": ["Pop"], **ONE}, {"year": ["2012"], "genre": ["Rock"], **ONE}],
+    ([ONE, ONE], ("albumartist",)),                                         # only a compilation has none
+    ([{**COMPILATION, **ONE}, {**COMPILATION, **ONE}], ()),
+    ([{**COMPILATION, **ONE}, ONE], ("albumartist", "compilation")),
+    ([{"discnumber": ["1/2"], **BY}, {"disctotal": ["2"], "discnumber": ["2"], **BY}], ()),
+    ([{"discnumber": ["1/2"], **BY}, {"discnumber": ["2"], **BY}], ("disctotal",)),
+    ([{"date": ["2011"], "genre": ["Pop"], **BY, **ONE}, {"year": ["2012"], "genre": ["Rock"], **BY, **ONE}],
      ("year", "genre")),
-    ([{"genre": ["Pop"], "compilation": ["1"], **ONE}, {"genre": ["Rock"], **ONE}], ("genre", "compilation")),
-    ([{"album": ["B"]}, {"album": ["B"]}], ("disc", "disctotal")),          # every track holds 1/1 at least
-    ([{"discnumber": ["1/1"]}, {"discnumber": ["1"], "totaldiscs": ["1"]}], ()),
-    ([{"discnumber": ["1/1"]}, {"disctotal": ["1"]}], ("disc",)),
+    ([{"genre": ["Pop"], **COMPILATION, **BY, **ONE}, {"genre": ["Rock"], **BY, **ONE}],
+     ("genre", "compilation")),
+    ([{"album": ["B"], **BY}, {"album": ["B"], **BY}], ("disc", "disctotal")),   # 1/1 at least
+    ([{"discnumber": ["1/1"], **BY}, {"discnumber": ["1"], "totaldiscs": ["1"], **BY}], ()),
+    ([{"discnumber": ["1/1"], **BY}, {"disctotal": ["1"], **BY}], ("disc",)),
 ])
 def test_mixed_fields(tags, mixed):
     assert library.mixed_fields(tags) == mixed

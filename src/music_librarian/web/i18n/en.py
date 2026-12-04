@@ -536,7 +536,8 @@ EN = {
     "repeats_none": "No track has a repeated value.",
     "tile_mixed": "Albums with inconsistent fields",
     "mixed_title": "Inconsistent albums",
-    "mixed_page_intro": "Tracks of one album disagree on one of its fields.",
+    "mixed_page_intro": "Tracks of one album disagree on one of its fields, or lack one it needs: "
+                        "an album artist, unless it is a compilation.",
     "mixed_list_link": "See the list",
     "mixed_none": "The tracks of every album agree on its fields.",
     "tile_dates": "Albums with years to fix",
