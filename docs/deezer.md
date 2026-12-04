@@ -18,7 +18,7 @@
 | D4 | Missing tracks | An incomplete album is still dropped, its summary listing `unavailable: N tracks` with their titles. An album without any track is not dropped. `--complete-only`, on the command line only, refuses an incomplete album. |
 | D5 | Lock | A download writes only to a hidden folder of the Inbox and does not take the `--apply` lock. From the dashboard and the extension it goes through the `Requests` queue of `watch`, and holds it while it runs. |
 | D6 | Extension | A route of its own, guarded by a key made on the dashboard's Deezer settings, with CORS open to `chrome-extension://` origins only. The route only queues a request. |
-| D7 | Tags | As deezer-music-download writes them: the same tags, the artists joined by `, `, Deezer's genre, `folder.jpg` dropped and embedded into every track. Without a genre from Deezer, none is written (the label is not used in its place). `enrich` then aligns the genre with the validated list, and `split` splits the artists it can vouch for. |
+| D7 | Tags | As deezer-music-download writes them: the same tags, the artists joined by `, ` in Deezer's order (the main artist first), Deezer's genre, `folder.jpg` dropped and embedded into every track. Without a genre from Deezer, none is written (the label is not used in its place). `enrich` then aligns the genre with the validated list, and `split` splits the artists it can vouch for. |
 | D8 | Git history | The history of deezer-music-download is not carried over; that repository is archived with a link to this page. |
 | D9 | Blowfish | `pycryptodome` (`Crypto.Cipher.Blowfish`), pinned in `requirements.txt` and `pyproject.toml`. |
 

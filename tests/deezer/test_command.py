@@ -190,7 +190,7 @@ def test_apply_drops_the_album_into_the_inbox_once_complete(inbox, cfg, site, mo
         "1-01 - First.flac", "1-02 - Second (Live).flac", "2-03 - Third.flac", "folder.jpg"]
     written = FLAC(album / "1-02 - Second (Live).flac")
     assert {k: written[k] for k in ("title", "artist", "albumartist", "date", "genre")} == {
-        "title": ["Second (Live)"], "artist": ["Alpha, Zoé"], "albumartist": ["Alpha"], "date": ["2001"],
+        "title": ["Second (Live)"], "artist": ["Zoé, Alpha"], "albumartist": ["Alpha"], "date": ["2001"],
         "genre": ["Pop"]}
     assert written.pictures
     assert "FALLBACK Third: no rights of its own, recording 999 downloaded instead" in out

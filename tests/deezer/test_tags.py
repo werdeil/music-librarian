@@ -18,7 +18,7 @@ ALBUM = Album("302127", "Fake Album", "Alpha", nb_tracks=10, release_date="2020-
 
 def test_fields():
     assert tags.fields(TRACK, ALBUM, [TRACK, Track("102", disc_number="2")]) == {
-        "title": "Song (Live)", "album": "Fake Album", "artist": "Alpha, Zoé", "albumartist": "Alpha",
+        "title": "Song (Live)", "album": "Fake Album", "artist": "Zoé, Alpha", "albumartist": "Alpha",
         "composer": "Jane Doe, John Roe", "tracknumber": "2", "tracktotal": "10", "discnumber": "1",
         "disctotal": "2", "date": "2020", "isrc": "FRXXX0000001", "copyright": "(P) Fake Records",
         "genre": "Pop, Rock"}
@@ -55,7 +55,7 @@ def test_written_tags_read_back_by_the_library(ext, templates, image, tmp_path):
     found = {k: v[0] for k, v in snap["tags"].items()}
     assert {k: found.get(k) for k in ("title", "artist", "albumartist", "album", "composer", "date", "genre",
                                       "isrc", "copyright")} == {
-        "title": "Song (Live)", "artist": "Alpha, Zoé", "albumartist": "Alpha", "album": "Fake Album",
+        "title": "Song (Live)", "artist": "Zoé, Alpha", "albumartist": "Alpha", "album": "Fake Album",
         "composer": "Jane Doe, John Roe", "date": "2020", "genre": "Pop, Rock", "isrc": "FRXXX0000001",
         "copyright": "(P) Fake Records"}
     if ext == ".flac":
