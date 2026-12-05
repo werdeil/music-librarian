@@ -271,7 +271,7 @@ def test_counts_while_the_first_build_runs(d, monkeypatch):
         home = client.get("/", headers=EN).get_data(as_text=True)
         artists = home[home.index('data-card="artists"'):]
         assert 'data-check="split"' not in artists and 'data-check="dedupe"' not in artists
-        assert '<span class="score" title="1 of 3 checks with nothing left"' in artists
+        assert '<span class="score" title="0 of 2 checks with nothing left"' in artists
     finally:
         release.set()
 
@@ -324,11 +324,11 @@ def test_a_review_switched_off_leaves_every_count(d, cta):
     home = page(d, "/")
     artists = home[home.index('data-card="artists"'):]
     assert cta(artists, "split") is None and cta(artists, "dedupe") == (1, "/reviews/dedupe")
-    assert '<span class="score" title="1 of 2 checks with nothing left · 1 review switched off"' in artists
-    assert ">1/2</span>" in artists
+    assert '<span class="score" title="0 of 1 check with nothing left · 1 review switched off"' in artists
+    assert ">0/1</span>" in artists
     d.client.post("/reviews/dedupe/switch", data={"csrf": d.token, "on": "0"})
     artists = page(d, "/")[page(d, "/").index('data-card="artists"'):]
-    assert 'title="1 of 1 check with nothing left · 2 reviews switched off"' in artists   # the feat. titles
+    assert '<span class="score off" title="Reviews switched off"' in artists and ">–</span>" in artists
     assert 'class="cta-btn"' not in artists.split("</article>")[0]
     for kind in ("split", "dedupe"):
         d.client.post(f"/reviews/{kind}/switch", data={"csrf": d.token, "on": "1"})

@@ -22,9 +22,9 @@ Four cards, **Albums**, **Tracks**, **Genres** and **Artists**, each with its fi
 | Card | Checks |
 |---|---|
 | Albums | tracks without an embedded cover, inconsistent albums, years to fix, Discogs releases to match |
-| Tracks | without ReplayGain, without lyrics to review, repeated values, Lyrion's orphan play counts |
+| Tracks | without ReplayGain, without lyrics to review, repeated values, guests in the title only, Lyrion's orphan play counts |
 | Genres | outside the validated list, without genre |
-| Artists | credits to split, artists to unify, guests in the title only |
+| Artists | credits to split, artists to unify |
 
 A review switched off leaves its card's count. Then **Operations**: add music, run a pass, and the schedule of `watch` with each pass's last and next run.
 

@@ -535,8 +535,8 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert 'title="A name can count in several columns"' in artists
     assert re.findall(r'<span class="n">([^<]+)</span><span class="v">(\d+)</span>', artists) == \
         [("A", "3"), ("B", "1"), ("C", "1")]
-    assert '<span class="score full" title="3 of 3 checks with nothing left"' in artists
-    assert ">✓ 3/3</span>" in artists and 'class="ctas"' not in artists
+    assert '<span class="score full" title="2 of 2 checks with nothing left"' in artists
+    assert ">✓ 2/2</span>" in artists and 'class="ctas"' not in artists
 
 
 def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, settled, cta):
@@ -546,8 +546,8 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
                albumartist="A", album="One", track=4, disc=1, disctotal=1)
     scan.run(figures, tmp_path / "state", Log())
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
-    artists = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "artists")
-    assert cta(artists, "feat") == (1, "/library/album?folder=A/One&list=feat&at=0")
+    tracks = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "tracks")
+    assert cta(tracks, "feat") == (1, "/library/album?folder=A/One&list=feat&at=0")
     listed = settled(lambda: client.get("/library?only=feat&view=tracks", headers=EN)).get_data(as_text=True)
     assert "Song (feat. E)" in listed and "Duet (feat. B)" not in listed
     albums = client.get("/library/feat", headers=EN).get_data(as_text=True)
