@@ -15,6 +15,7 @@ from music_librarian.core.log import Log
 from music_librarian.dedupe import aliases
 from music_librarian.media import fields
 from music_librarian.split import decisions
+from music_librarian.split.rules import pieces
 from music_librarian.web import app as web
 from music_librarian.web import library, reviews
 
@@ -105,8 +106,22 @@ def test_dedupe_question_shows_what_each_spelling_becomes(d):
 
 
 def test_pieces_keep_each_separator():
-    assert reviews.pieces("Jon Secada, Emilio Estefan, Jr./Randall Barlow") == [
+    assert pieces("Jon Secada, Emilio Estefan, Jr./Randall Barlow") == [
         ("", "Jon Secada"), (", ", "Emilio Estefan"), (", ", "Jr."), ("/", "Randall Barlow")]
+
+
+def test_split_question_keeps_a_known_name_whole(lib, tmp_path, serve, make_track):
+    make_track(lib / "Iron & Wine/Our Endless/01 T.m4a", title="T", artist="Iron & Wine",
+               albumartist="Iron & Wine", disc=1, disctotal=1)
+    make_track(lib / "Calexico/In The Reins/01 T.m4a", title="T", artist="Calexico Feat. Iron & Wine",
+               albumartist="Calexico", disc=1, disctotal=1)
+    scan.run(lib, tmp_path / "state", Log())
+    for credit in ("Brian May/Roger Taylor", "Brian May, Roger Taylor, Freddie Mercury"):
+        decisions.record(tmp_path / "state" / decisions.FILE, credit, "keep")
+    text = page(serve(lib, tmp_path / "state", tmp_path / "Inbox"), "/reviews/split")
+    assert 'name="names" value="Calexico; Iron &amp; Wine"' in text
+    assert 'data-joint=" &amp; " aria-pressed="true"' in text
+    assert 'value="names" class="primary"' in text
 
 
 def test_split_answer_with_names_then_undo(d):

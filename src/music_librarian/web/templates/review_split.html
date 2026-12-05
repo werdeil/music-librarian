@@ -7,8 +7,8 @@
         <input type="hidden" name="credit" value="{{ item.credit }}">
 {%- endmacro %}
 {% macro badge(item, choice) %}{% if item.suggested == choice %} <span class="badge">{{ t.suggested }}</span>{% endif %}{% endmacro %}
-{% macro submit(item, choice, label) -%}
-<button type="submit" name="choice" value="{{ choice }}"{% if item.suggested == choice %} class="primary" autofocus{% endif %}>{{ label }}</button>
+{% macro submit(item, choice, label, value=none) -%}
+<button type="submit" name="choice" value="{{ value or choice }}"{% if item.suggested == choice %} class="primary" autofocus{% endif %}>{{ label }}</button>
 {%- endmacro %}
 {% block content %}
 <p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a></p>
@@ -41,14 +41,14 @@
             <input type="hidden" name="names" value="{{ item.parts | join('; ') }}">
             <h3>{{ t.split_button }}{{ badge(item, 'split') }}</h3>
             <p class="parts">
-                {%- for joint, part in item.pieces -%}
-                {%- if joint %}<button type="button" class="joint" data-joint="{{ joint }}" aria-pressed="false" title="{{ t.join_title }}" disabled>{{ joint | trim }}</button>{% endif -%}
+                {%- for joint, part, joined in item.pieces -%}
+                {%- if joint %}<button type="button" class="joint" data-joint="{{ joint }}" aria-pressed="{{ 'true' if joined else 'false' }}" title="{{ t.join_title }}" disabled>{{ joint | trim }}</button>{% endif -%}
                 <span class="part{{ ' known' if part in item.known }}">{{ part }}</span>
                 {%- endfor -%}
             </p>
             <p class="muted"><span data-count="{{ t.names_count }}">{{ t.names_count.format(n=item.parts | length) }}</span>{% if item.known %} · <span class="known">{{ t.known_names }}</span>{% endif %}</p>
             <p class="muted hint" data-hint hidden>{{ t.join_hint }}</p>
-            {{ submit(item, 'split', t.split_button) }}
+            {{ submit(item, 'split', t.split_button, 'names' if item.joined) }}
         </form>
         <form method="post" action="{{ url_for('answer_split') }}" class="review-choice{{ ' suggested' if item.suggested == 'keep' }}">
             {{ hidden(item) }}

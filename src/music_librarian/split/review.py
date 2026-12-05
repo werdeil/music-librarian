@@ -8,7 +8,7 @@ from music_librarian.core.lock import STOP
 from music_librarian.core.log import count
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, key,
-                                         names_of, resolve, suggest)
+                                         names_of, resolve, split_answer, suggest)
 
 CHOICES = "s split · k keep · e edit · n later · u undo · q quit"
 
@@ -50,7 +50,8 @@ def review(queue, known, decided, path, ask, log):
             i += 1
             continue
         show(log, i + 1, len(queue), queue[i], current)
-        decision = answer(ask, suggest(credit, current, status == PROTECTED))
+        hint = suggest(credit, current, status == PROTECTED)
+        decision = answer(ask, split_answer(credit, current) if hint == SPLIT else hint)
         if decision == "quit":
             break
         if decision == "later":

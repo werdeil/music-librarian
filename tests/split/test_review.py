@@ -119,3 +119,13 @@ def test_undone_answer_leaves_no_line(tmp_path):
     decisions.record(path, "Iggy Pop, Muse", "split")
     decisions.record(path, "Iggy Pop, Muse", None)
     assert not decisions.load(path, print)
+
+
+def test_enter_keeps_a_known_name_whole(lib, tmp_path, make_track, answers):
+    make_track(lib / "Iron & Wine/Our Endless/01 T.m4a", title="T", artist="Iron & Wine",
+               albumartist="Iron & Wine")
+    make_track(lib / "Calexico/In The Reins/01 T.m4a", title="T", artist="Calexico Feat. Iron & Wine",
+               albumartist="Calexico")
+    answers("n", "n", "n", "")
+    run(lib, tmp_path, "--review")
+    assert decided(tmp_path)["calexico feat. iron & wine"] == "Calexico; Iron & Wine"

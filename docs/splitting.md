@@ -2,11 +2,11 @@
 
 `split` rewrites the composer and artist tags that hold several names, such as `John Lennon/Paul McCartney`, `Maurice White, Verdine White` or `David Guetta feat. Sia`, as `John Lennon; Paul McCartney`: `;` is the separator Lyrion splits a tag on, so each name becomes a contributor of its own. The code is in [`split/`](../src/music_librarian/split).
 
-A comma or a slash is not always a separator (`AC/DC`, `Earth, Wind & Fire`, `Bach, Johann Sebastian`), and a feat. names a guest, so a credit is only split once decided; the library only says which credits to keep without asking.
+A comma, a slash or an `&` is not always a separator (`AC/DC`, `Earth, Wind & Fire`, `Bach, Johann Sebastian`, `Simon & Garfunkel`), and a feat. names a guest, so a credit is only split once decided; the library only says which credits to keep without asking.
 
 ## Which credits are split
 
-A credit is one of the names of a tag, the tag being cut on `;` first. Its separators are `,`, `/` and a `feat.`: `feat`, `feat.`, `ft.` or `featuring` between spaces, whatever their case, bracketed or not (`Eman (feat. KNLO)`); `ft` without its dot is not one. A credit holding one is decided in this order:
+A credit is one of the names of a tag, the tag being cut on `;` first. Its separators are `,`, `/`, `&` between spaces and a `feat.`: `feat`, `feat.`, `ft.` or `featuring` between spaces, whatever their case, bracketed or not (`Eman (feat. KNLO)`); `ft` without its dot is not one. A credit holding one is decided in this order:
 
 1. **A decision** from the decisions file, if there is one for it.
 2. **Kept** when it is a known name as a whole. Every album artist of the library is a known name, so `AC/DC` and `Earth, Wind & Fire` are kept as soon as one album is filed under them. When it is a feat., or its fragments are all known names too, as for an album artist `Iggy Pop, Muse`, it is still kept but reported as `GUARDED`: it looks like a collaboration, and the review asks about it.
@@ -51,7 +51,7 @@ REVIEW   [1/534] Angus Young/Malcolm Young  (42 tracks)
          [Enter] split · s split · k keep · e edit · n later · u undo · q quit >
 ```
 
-- **Enter** takes the suggestion: split for a feat. or when a fragment is already known, keep for a slash between short fragments (`AC/DC`) or a comma list whose fragments are single words but the last (`Bach, Johann Sebastian`, `Crosby, Stills, Nash & Young`), split otherwise.
+- **Enter** takes the suggestion: split for a feat. or when a fragment is already known, keep for an `&` between unknown names (`Hall & Oates`), a slash between short fragments (`AC/DC`) or a comma list whose fragments are single words but the last (`Bach, Johann Sebastian`, `Crosby, Stills, Nash & Young`), split otherwise. A split suggested keeps whole the fragments in a row that read as a known name: `Calexico Feat. Iron & Wine` is suggested as `Calexico; Iron & Wine` once `Iron & Wine` is an album artist.
 - **e** types the names to write, separated by `;`. **n** leaves the credit for a later review, **u** takes back the previous answer, **q** (or Ctrl-D) stops.
 
 The guarded credits come after the others, marked `album artist, kept unless split here`, with `keep` as the suggestion but for a feat., suggested split: Enter takes it, **s** splits them, **k** keeps them. Either answer is a decision, so the credit is not asked about again. The album artist tag itself is never split.

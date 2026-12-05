@@ -2,8 +2,8 @@
 split — splits the artist and composer credits that hold several names.
 
 Lyrion splits a tag on ";", so "John Lennon/Paul McCartney" is rewritten
-"John Lennon; Paul McCartney". A comma, a slash or a feat. (ft., featuring) only
-splits a credit once decided:
+"John Lennon; Paul McCartney". A comma, a slash, an & or a feat. (ft., featuring)
+only splits a credit once decided:
   - a credit that is an album artist somewhere (AC/DC, Earth, Wind & Fire) is kept;
   - any other credit waits for a decision in state/split-decisions.txt, one line
     per credit: "CREDIT => split", "=> keep" or "=> Name A; Name B".

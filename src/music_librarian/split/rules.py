@@ -3,7 +3,8 @@ import re
 import unicodedata
 
 # applied to unbracketed() text, its spaces single: no pattern repeats over a run of spaces
-SEPARATOR = re.compile(r" ?[,/] ?| (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
+SEPARATOR = re.compile(r" ?[,/] ?| & | (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
+_CUT = re.compile(f"({SEPARATOR.pattern})", re.IGNORECASE)
 FEAT = re.compile(r" (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
 _FEAT_BRACKETS = re.compile(r"[(\[]((?:feat\.?|ft\.|featuring) [^()\[\]]*)[)\]]", re.IGNORECASE)
 LYRION_SEPARATOR = "; "
@@ -27,6 +28,50 @@ def unbracketed(credit):
 
 def fragments(credit):
     return [f for f in SEPARATOR.split(unbracketed(credit)) if f]
+
+
+def pieces(credit):
+    """[(separator before it, fragment)] of a credit, the first separator empty: a fragment joined to
+    the one before it with its separator reads as in the credit."""
+    found, joint = [], ""
+    for i, bit in enumerate(_CUT.split(unbracketed(credit))):
+        if i % 2:
+            joint += bit
+        elif bit:
+            found.append((joint if found else "", bit))
+            joint = ""
+    return found
+
+
+def grouped(credit, known):
+    """[(separator before it, fragment, joined)]: the pieces, `joined` when the fragment is joined
+    to the one before it, the fragments in a row that read as a known name (Iron & Wine) kept whole,
+    never all of them."""
+    found = pieces(credit)
+    joined = [False] * len(found)
+    i = 0
+    while i < len(found):
+        end = next((j for j in range(len(found) - 1 - (i == 0), i, -1) if key(
+            found[i][1] + "".join(joint + part for joint, part in found[i + 1:j + 1])) in known), i)
+        joined[i + 1:end + 1] = [True] * (end - i)
+        i = end + 1
+    return [(joint, part, j) for (joint, part), j in zip(found, joined)]
+
+
+def grouped_names(credit, known):
+    names = []
+    for joint, part, joined in grouped(credit, known):
+        if joined:
+            names[-1] += joint + part
+        else:
+            names.append(part)
+    return names
+
+
+def split_answer(credit, known):
+    """SPLIT, or the names to write when a known name spans several fragments of the credit."""
+    names = grouped_names(credit, known)
+    return SPLIT if names == fragments(credit) else LYRION_SEPARATOR.join(names)
 
 
 def known_names(albumartists, others):
@@ -100,6 +145,8 @@ def suggest(credit, known, protected=False):
         return KEEP
     if any(key(p) in known for p in parts):
         return SPLIT
+    if {joint.strip() for joint, _ in pieces(credit)[1:]} == {"&"}:
+        return KEEP
     if "," not in credit:
         return KEEP if all(len(p) <= 3 for p in parts) else SPLIT
     if "/" not in credit and all(" " not in p for p in parts[:-1]):
