@@ -647,6 +647,8 @@ EN = {
     "names_hint": "A “;” between two names.",
     "known_names": "known names",
     "protected_note": "An album artist: kept whole unless split here.",
+    "order_note": "The album artist is among these artists, but not first.",
+    "order_button": "Album artist first",
     "split_button": "Split",
     "keep_button": "Keep whole",
     "names_button": "Write these names",

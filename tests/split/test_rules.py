@@ -2,7 +2,8 @@
 import pytest
 
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, grouped,
-                                         key, known_names, resolve, rewrite, split_answer, suggest)
+                                         key, known_names, ordered, reordered, resolve, rewrite, split_answer,
+                                         suggest)
 
 KNOWN = known_names(["AC/DC", "Earth, Wind & Fire", "The Beatles", "John Lennon, Malcolm Young",
                      "Calexico Feat. Iron & Wine"],
@@ -132,3 +133,26 @@ def test_a_decision_settles_a_protected_credit():
     credit = "John Lennon, Malcolm Young"
     assert resolve(credit, KNOWN, {key(credit): "split"}) == (["John Lennon", "Malcolm Young"], SPLIT)
     assert resolve(credit, KNOWN, {key(credit): "keep"}) == ([credit], KEEP)
+
+
+@pytest.mark.parametrize("value, proposal", [
+    ("Big Pun; Fat Joe; Jennifer Lopez", "Jennifer Lopez; Big Pun; Fat Joe"),
+    ("big pun; JENNIFER LOPEZ", "JENNIFER LOPEZ; big pun"),          # case aside
+    ("Jennifer Lopez; Big Pun", None),                              # first already
+    ("Big Pun; Fat Joe", None),                                     # not among them
+    ("Jennifer Lopez", None),
+])
+def test_reordered(value, proposal):
+    assert reordered(value, "Jennifer Lopez") == proposal
+
+
+@pytest.mark.parametrize("decision, written, asked", [
+    (None, "Big Pun; Jennifer Lopez", True),
+    ("?", "Big Pun; Jennifer Lopez", True),
+    ("keep", "Big Pun; Jennifer Lopez", False),
+    ("split", "Jennifer Lopez; Big Pun", False),
+    ("Jennifer Lopez;Big Pun ; Fat Joe", "Jennifer Lopez; Big Pun; Fat Joe", False),
+])
+def test_ordered(decision, written, asked):
+    decided = {} if decision is None else {key("Big Pun; Jennifer Lopez"): decision}
+    assert ordered("Big Pun; Jennifer Lopez", "Jennifer Lopez", decided) == (written, asked)

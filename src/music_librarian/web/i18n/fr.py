@@ -656,6 +656,8 @@ FR = {
     "names_hint": "Un « ; » entre deux noms.",
     "known_names": "noms connus",
     "protected_note": "Un artiste d'album : gardé entier sauf découpe ici.",
+    "order_note": "L'artiste de l'album est parmi ces artistes, mais pas en premier.",
+    "order_button": "Artiste de l'album en premier",
     "split_button": "Découper",
     "keep_button": "Garder entier",
     "names_button": "Écrire ces noms",
