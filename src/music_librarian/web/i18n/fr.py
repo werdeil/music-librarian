@@ -655,7 +655,9 @@ FR = {
     "join_hint": "Cliquez un séparateur pour réunir les noms qu'il sépare.",
     "names_hint": "Un « ; » entre deux noms.",
     "known_names": "noms connus",
-    "protected_note": "Un artiste d'album : gardé entier sauf découpe ici.",
+    "protected_note": ("Aussi artiste d'album : une découpe ici ne réécrit que les tags artiste et "
+                       "compositeur, jamais l'artiste de l'album, qui se change depuis la page de son album "
+                       "(qui change alors de dossier)."),
     "order_note": "L'artiste de l'album est parmi ces artistes, mais pas en premier.",
     "order_button": "Artiste de l'album en premier",
     "split_button": "Découper",

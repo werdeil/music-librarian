@@ -24,7 +24,8 @@ def show(log, position, total, item, known):
     parts = fragments(credit)
     seen = [p for p in parts if key(p) in known]
     log(f"REVIEW   [{position}/{total}] {credit}  ({count(tracks, 'track')})"
-        + ("  album artist, kept unless split here" if status == PROTECTED else ""))
+        + ("  also an album artist: a split rewrites artist and composer, never the album artist"
+           if status == PROTECTED else ""))
     log(f"         split: {' · '.join(parts)}"
         + (f"  (known: {', '.join(seen)})" if seen else ""))
     log(f"         e.g. {example}")
