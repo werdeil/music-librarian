@@ -21,7 +21,7 @@ from music_librarian.lyrics import INSTRUMENTAL, awaited, is_instrumental
 from music_librarian.media import fields, metadata_cache, tags
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.physical import marks
-from music_librarian.split.rules import names_of
+from music_librarian.split.rules import guests_missing, names_of
 from music_librarian.web import query
 from music_librarian.web.query import fold
 
@@ -160,6 +160,7 @@ class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per f
     average: float | None
     durations: tuple      # tracks per bucket of DURATION_EDGES, those of unknown duration left out
     without_replaygain: int
+    feat_titles: int      # tracks whose title names a guest after a feat. that the artist does not
     genres: int
     top_genres: tuple     # ((most written spelling, tracks), ...)
     top_share: int        # percent of the tracks holding a genre of top_genres
@@ -219,6 +220,7 @@ def stats_of(catalog):
         tracks=tracks, seconds=float(sum(timed)), average=sum(timed) / len(timed) if timed else None,
         durations=tuple(durations),
         without_replaygain=sum("replaygain" not in t.flags for t in catalog.tracks),
+        feat_titles=sum("feat" in t.flags for t in catalog.tracks),
         genres=len(genre_tracks), top_genres=tuple((shown[g], n) for g, n in top_genres),
         top_share=round(100 * in_top / tracks) if tracks else 0, without_genre=without_genre,
         artists=len(set().union(*names.values())), album_artists=len(names["albumartist"]),
@@ -485,7 +487,9 @@ class Index:
             flags = [name for name, held in (("lyrics", snap.get("lyrics")), ("cover", snap.get("cover")),
                                               ("replaygain", snap.get("replaygain")), ("repeated", twice),
                                               ("compilation", first(snap["tags"], "compilation") == "1"),
-                                              ("physical", owned))
+                                              ("physical", owned),
+                                              ("feat", guests_missing(first(snap["tags"], "title"),
+                                                                      snap["tags"].get("artist", []))))
                      if held]
             tracks.append(query.track_of(rel, path.name, snap, flags))
             if not snap.get("lyrics"):

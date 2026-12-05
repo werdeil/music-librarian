@@ -2,8 +2,8 @@
 import pytest
 
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, grouped,
-                                         key, known_names, ordered, reordered, resolve, rewrite, split_answer,
-                                         suggest)
+                                         guests_missing, key, known_names, ordered, reordered, resolve,
+                                         rewrite, split_answer, suggest)
 
 KNOWN = known_names(["AC/DC", "Earth, Wind & Fire", "The Beatles", "John Lennon, Malcolm Young",
                      "Calexico Feat. Iron & Wine"],
@@ -156,3 +156,15 @@ def test_reordered(value, proposal):
 def test_ordered(decision, written, asked):
     decided = {} if decision is None else {key("Big Pun; Jennifer Lopez"): decision}
     assert ordered("Big Pun; Jennifer Lopez", "Jennifer Lopez", decided) == (written, asked)
+
+
+@pytest.mark.parametrize("title, artists, missing", [
+    ("I'll Still Kill (feat. Akon)", ["50 Cent"], ["Akon"]),
+    ("Tempo (Feat. Missy Elliott)", ["Lizzo; Missy Elliott"], []),
+    ("Ma Meilleure Ennemie ft. Coldplay", ["Pomme", "Stromae"], ["Coldplay"]),
+    ("Fire [feat. Young Buck & Nicole Scherzinger] (Remix)", ["50 Cent; Young Buck"], ["Nicole Scherzinger"]),
+    ("Defeat", ["X"], []),
+    ("Song featuring", ["X"], []),
+])
+def test_guests_missing(title, artists, missing):
+    assert guests_missing(title, artists) == missing
