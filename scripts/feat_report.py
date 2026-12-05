@@ -41,7 +41,8 @@ def main():
     albumartists = defaultdict(set)
     titles_only = Counter()
     title_examples = defaultdict(list)
-    several = 0
+    several = Counter()
+    several_examples = defaultdict(list)
     for key, snap in db.execute("SELECT path, snapshot FROM files"):
         snap = json.loads(snap) if snap else None
         if not snap:
@@ -69,7 +70,19 @@ def main():
             if len(title_examples[kind]) < 5:
                 title_examples[kind].append(f"{' ; '.join(credited)}  —  {title}")
         elif len(names(tags)) > 1:
-            several += 1
+            credited = names(tags)
+            folded = [n.casefold() for n in credited]
+            if albumartist.casefold() == folded[0]:
+                kind = "album artist first"
+            elif albumartist.casefold() in folded:
+                kind = "album artist not first"
+            elif not albumartist or albumartist.casefold() in ("various artists", "compilations"):
+                kind = "compilation"
+            else:
+                kind = "album artist absent"
+            several[kind] += 1
+            if len(several_examples[kind]) < 5:
+                several_examples[kind].append(f"{' ; '.join(credited)}  —  {title}  [{albumartist}]")
 
     tracks = sum(credits.values())
     print("--- Feat. report ---")
@@ -79,7 +92,9 @@ def main():
     print(f"{'tracks with feat. in title only':>34}: {sum(titles_only.values())}")
     for kind, n in titles_only.most_common():
         print(f"{'  artist: ' + kind:>34}: {n}")
-    print(f"{'several artists, no feat.':>34}: {several}  (artist cut on ;, no feat. anywhere)")
+    print(f"{'several artists, no feat.':>34}: {sum(several.values())}  (artist cut on ;, no feat. anywhere)")
+    for kind, n in several.most_common():
+        print(f"{'  ' + kind:>34}: {n}")
     print(f"{'album artists with feat.':>34}: {len(albumartists)}  "
           f"({sum(len(f) for f in albumartists.values())} folders)")
 
@@ -93,6 +108,11 @@ def main():
 
     for kind, lines in title_examples.items():
         print(f"\n--- Feat. in title only, artist: {kind} (examples) ---")
+        for line in lines:
+            print(f"       {line}")
+
+    for kind, lines in several_examples.items():
+        print(f"\n--- Several artists, no feat., {kind} (examples) ---")
         for line in lines:
             print(f"       {line}")
 
