@@ -20,6 +20,17 @@ def first(tags, key):
     return values[0].strip() if values and values[0] else ""
 
 
+def names(tags):
+    """The artist tag's names: its values, each cut on ";"."""
+    return [n.strip() for v in tags.get("artist") or [] for n in (v or "").split(";") if n.strip()]
+
+
+def featured(title):
+    """The text after feat. in the title, up to its closing bracket."""
+    found = FEAT.search(title)
+    return re.split(r"[\)\]]", title[found.end():])[0].strip().casefold() if found else ""
+
+
 def main():
     show_all = "--all" in sys.argv
     db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
@@ -28,7 +39,9 @@ def main():
     in_title = Counter()
     example = {}
     albumartists = defaultdict(set)
-    titles_only = 0
+    titles_only = Counter()
+    title_examples = defaultdict(list)
+    several = 0
     for key, snap in db.execute("SELECT path, snapshot FROM files"):
         snap = json.loads(snap) if snap else None
         if not snap:
@@ -44,14 +57,29 @@ def main():
             in_title[artist] += bool(FEAT.search(title))
             example.setdefault(artist, f"{folder.parent.name}/{folder.name}")
         elif FEAT.search(title):
-            titles_only += 1
+            credited = names(tags)
+            guests = featured(title)
+            if len(credited) < 2:
+                kind = "main artist only"
+            elif any(n.casefold() in guests for n in credited[1:]):
+                kind = "guests too"
+            else:
+                kind = "other names"
+            titles_only[kind] += 1
+            if len(title_examples[kind]) < 5:
+                title_examples[kind].append(f"{' ; '.join(credited)}  —  {title}")
+        elif len(names(tags)) > 1:
+            several += 1
 
     tracks = sum(credits.values())
     print("--- Feat. report ---")
     print(f"{'tracks in the cache':>34}: {total}")
     print(f"{'tracks with feat. in the artist':>34}: {tracks}  ({len(credits)} distinct credits)")
     print(f"{'  of which feat. also in title':>34}: {sum(in_title.values())}")
-    print(f"{'tracks with feat. in title only':>34}: {titles_only}  (already Apple-style)")
+    print(f"{'tracks with feat. in title only':>34}: {sum(titles_only.values())}")
+    for kind, n in titles_only.most_common():
+        print(f"{'  artist: ' + kind:>34}: {n}")
+    print(f"{'several artists, no feat.':>34}: {several}  (artist cut on ;, no feat. anywhere)")
     print(f"{'album artists with feat.':>34}: {len(albumartists)}  "
           f"({sum(len(f) for f in albumartists.values())} folders)")
 
@@ -62,6 +90,11 @@ def main():
             notes.append(f"{in_title[credit]} with feat. in title")
         print(f"{n:>5}  {credit}" + (f"  [{', '.join(notes)}]" if notes else ""))
         print(f"       e.g. {example[credit]}")
+
+    for kind, lines in title_examples.items():
+        print(f"\n--- Feat. in title only, artist: {kind} (examples) ---")
+        for line in lines:
+            print(f"       {line}")
 
     if albumartists:
         print("\n--- Album artists with feat. ---")
