@@ -2,9 +2,10 @@
 import re
 import unicodedata
 
-SEPARATOR = re.compile(r"\s*[,/]\s*|\s+(?:feat\.?|ft\.|featuring)\s+", re.IGNORECASE)
-FEAT = re.compile(r"\s(?:feat\.?|ft\.|featuring)\s", re.IGNORECASE)
-_FEAT_BRACKETS = re.compile(r"\s*[(\[]((?:feat\.?|ft\.|featuring)\s+[^()\[\]]+)[)\]]", re.IGNORECASE)
+# applied to unbracketed() text, its spaces single: no pattern repeats over a run of spaces
+SEPARATOR = re.compile(r" ?[,/] ?| (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
+FEAT = re.compile(r" (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
+_FEAT_BRACKETS = re.compile(r"[(\[]((?:feat\.?|ft\.|featuring) [^()\[\]]*)[)\]]", re.IGNORECASE)
 LYRION_SEPARATOR = "; "
 KEEP, SPLIT, PENDING = "keep", "split", "?"
 PROTECTED = "protected"
@@ -20,8 +21,8 @@ def names_of(value):
 
 
 def unbracketed(credit):
-    """The credit with "A (feat. B)" read as "A feat. B"."""
-    return _FEAT_BRACKETS.sub(r" \1", credit).strip()
+    """The credit with its spaces single and "A (feat. B)" read as "A feat. B"."""
+    return " ".join(_FEAT_BRACKETS.sub(r" \1", " ".join(credit.split())).split())
 
 
 def fragments(credit):

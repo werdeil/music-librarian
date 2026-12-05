@@ -43,6 +43,11 @@ def test_fragments_of_a_feat(credit, parts):
     assert fragments(credit) == parts
 
 
+def test_a_run_of_spaces_is_read_at_once():
+    assert fragments("A" + " " * 100_000 + "feat. B") == ["A", "B"]
+    assert fragments("(ft. " + " " * 100_000) == ["(ft."]
+
+
 def test_a_feat_split_once_decided():
     assert rewrite("Eman (feat. KNLO)", KNOWN, {key("Eman (feat. KNLO)"): "split"}) == ("Eman; KNLO", [])
 
