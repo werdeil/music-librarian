@@ -102,7 +102,8 @@ def test_guarded_credits_come_last_and_enter_keeps_them(collab, tmp_path, answer
     answers("", "", "", "")
     run(collab, tmp_path, "--review")
     out = capsys.readouterr().out
-    assert "REVIEW   [4/4] Iggy Pop, Muse  (2 tracks)  album artist, kept unless split here" in out
+    assert ("REVIEW   [4/4] Iggy Pop, Muse  (2 tracks)  also an album artist: a split rewrites artist and "
+            "composer, never the album artist") in out
     assert decided(tmp_path)["iggy pop, muse"] == "keep"
 
 
