@@ -2,15 +2,13 @@
 split — splits the artist and composer credits that hold several names.
 
 Lyrion splits a tag on ";", so "John Lennon/Paul McCartney" is rewritten
-"John Lennon; Paul McCartney". A comma or a slash only splits a credit when the
-library vouches for it:
+"John Lennon; Paul McCartney". A comma, a slash or a feat. (ft., featuring) only
+splits a credit once decided:
   - a credit that is an album artist somewhere (AC/DC, Earth, Wind & Fire) is kept;
-  - a credit whose fragments are all names seen on their own is split;
   - any other credit waits for a decision in state/split-decisions.txt, one line
     per credit: "CREDIT => split", "=> keep" or "=> Name A; Name B".
 --apply writes the credits waiting for a decision at the end of that file, and
---review asks about them one at a time (see split/review.py). A decision vouches
-for the names it gives, which can settle other credits.
+--review asks about them one at a time (see split/review.py).
 
 The artist is only rewritten where it does not name the folder organize files the track
 in: on tracks that have an album artist, and on those of an album whose tracks are all

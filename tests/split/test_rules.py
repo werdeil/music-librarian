@@ -1,22 +1,24 @@
 """Which credits are split, kept or left for a decision."""
 import pytest
 
-from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, key, known_names,
-                                         resolve, rewrite, suggest)
+from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, key,
+                                         known_names, resolve, rewrite, suggest)
 
-KNOWN = known_names(["AC/DC", "Earth, Wind & Fire", "The Beatles", "John Lennon, Malcolm Young"],
+KNOWN = known_names(["AC/DC", "Earth, Wind & Fire", "The Beatles", "John Lennon, Malcolm Young",
+                     "Calexico Feat. Iron & Wine"],
                     ["John Lennon", "Paul McCartney", "John Lennon/Paul McCartney", "Malcolm Young"])
 
 
 @pytest.mark.parametrize("credit, names, status", [
     ("AC/DC", ["AC/DC"], KEEP),                                     # an album artist
     ("earth,  wind & fire", ["earth,  wind & fire"], KEEP),         # case and spaces aside
-    ("John Lennon/Paul McCartney", ["John Lennon", "Paul McCartney"], SPLIT),
-    ("John Lennon , Paul McCartney", ["John Lennon", "Paul McCartney"], SPLIT),
+    ("John Lennon/Paul McCartney", ["John Lennon/Paul McCartney"], PENDING),   # known names, no decision
+    ("David Guetta feat. Sia", ["David Guetta feat. Sia"], PENDING),
     ("Bach, Johann Sebastian", ["Bach, Johann Sebastian"], PENDING),
     ("Malcolm Young/Angus Young", ["Malcolm Young/Angus Young"], PENDING),  # one fragment unknown
     ("Prince", ["Prince"], KEEP),
     ("John Lennon, Malcolm Young", ["John Lennon, Malcolm Young"], PROTECTED),  # album artist of known names
+    ("Calexico Feat. Iron & Wine", ["Calexico Feat. Iron & Wine"], PROTECTED),  # album artist with a feat.
 ])
 def test_resolve(credit, names, status):
     assert resolve(credit, KNOWN, {}) == (names, status)
@@ -24,6 +26,25 @@ def test_resolve(credit, names, status):
 
 def test_aggregates_are_not_known_names():
     assert "john lennon/paul mccartney" not in KNOWN
+
+
+@pytest.mark.parametrize("credit, parts", [
+    ("David Guetta feat. Sia", ["David Guetta", "Sia"]),
+    ("Daft Punk Ft. Pharrell Williams", ["Daft Punk", "Pharrell Williams"]),
+    ("Moby featuring Gwen Stefani", ["Moby", "Gwen Stefani"]),
+    ("Jay-Z Feat Kanye West", ["Jay-Z", "Kanye West"]),
+    ("Rihanna FEAT. Drake", ["Rihanna", "Drake"]),
+    ("Eman (feat. KNLO)", ["Eman", "KNLO"]),
+    ("Bob Sinclar & Cutee B Feat. Gary Pine & Dollarman", ["Bob Sinclar & Cutee B", "Gary Pine & Dollarman"]),
+    ("Defeat Ft Me", ["Defeat Ft Me"]),                             # ft without its dot
+    ("Earth (band)", ["Earth (band)"]),
+])
+def test_fragments_of_a_feat(credit, parts):
+    assert fragments(credit) == parts
+
+
+def test_a_feat_split_once_decided():
+    assert rewrite("Eman (feat. KNLO)", KNOWN, {key("Eman (feat. KNLO)"): "split"}) == ("Eman; KNLO", [])
 
 
 @pytest.mark.parametrize("decision, names, status", [
@@ -52,7 +73,7 @@ def test_decision_overrides_a_known_name():
     ("John Lennon, Malcolm Young", None, [("John Lennon, Malcolm Young", PROTECTED)]),
 ])
 def test_rewrite(value, new, pending):
-    assert rewrite(value, KNOWN, {}) == (new, pending)
+    assert rewrite(value, KNOWN, {key("John Lennon/Paul McCartney"): "split"}) == (new, pending)
 
 
 @pytest.mark.parametrize("credit, hint", [
@@ -63,9 +84,15 @@ def test_rewrite(value, new, pending):
     ("Maurice White, Verdine White", SPLIT),
     ("Holland, Dozier", KEEP),
     ("Holland, Paul McCartney", SPLIT),                             # a known fragment
+    ("Unknown feat. Nobody", SPLIT),
 ])
 def test_suggest(credit, hint):
     assert suggest(credit, KNOWN) == hint
+
+
+def test_a_protected_credit_suggested_kept_unless_a_feat():
+    assert suggest("John Lennon, Malcolm Young", KNOWN, protected=True) == KEEP
+    assert suggest("Calexico Feat. Iron & Wine", KNOWN, protected=True) == SPLIT
 
 
 def test_decided_names():

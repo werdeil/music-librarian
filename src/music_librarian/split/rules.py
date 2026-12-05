@@ -2,7 +2,9 @@
 import re
 import unicodedata
 
-SEPARATOR = re.compile(r"\s*[,/]\s*")
+SEPARATOR = re.compile(r"\s*[,/]\s*|\s+(?:feat\.?|ft\.|featuring)\s+", re.IGNORECASE)
+FEAT = re.compile(r"\s(?:feat\.?|ft\.|featuring)\s", re.IGNORECASE)
+_FEAT_BRACKETS = re.compile(r"\s*[(\[]((?:feat\.?|ft\.|featuring)\s+[^()\[\]]+)[)\]]", re.IGNORECASE)
 LYRION_SEPARATOR = "; "
 KEEP, SPLIT, PENDING = "keep", "split", "?"
 PROTECTED = "protected"
@@ -17,8 +19,13 @@ def names_of(value):
     return [c.strip() for c in value.split(";") if c.strip()]
 
 
+def unbracketed(credit):
+    """The credit with "A (feat. B)" read as "A feat. B"."""
+    return _FEAT_BRACKETS.sub(r" \1", credit).strip()
+
+
 def fragments(credit):
-    return [f for f in SEPARATOR.split(credit.strip()) if f]
+    return [f for f in SEPARATOR.split(unbracketed(credit)) if f]
 
 
 def known_names(albumartists, others):
@@ -32,18 +39,19 @@ def known_names(albumartists, others):
 def resolve(credit, known, decisions):
     """(names, status) for one credit, status being KEEP, SPLIT, PENDING or PROTECTED.
 
-    A decision from the file wins; otherwise a known name is kept, and a credit
-    is split only when every fragment is a known name. PROTECTED is a known name
-    whose fragments are all known too, such as an album artist "Iggy Pop, Muse": kept."""
+    Only a decision from the file splits a credit; without one, a known name is kept and any
+    other credit waits. PROTECTED is a known name that looks like a collaboration, its fragments
+    all known (an album artist "Iggy Pop, Muse") or a feat.: kept until decided."""
     parts = fragments(credit)
     if len(parts) < 2:
         return [credit], KEEP
     decision = decisions.get(key(credit))
     if decision is None and key(credit) in known:
-        return [credit], PROTECTED if all(key(p) in known for p in parts) else KEEP
+        guarded = FEAT.search(unbracketed(credit)) or all(key(p) in known for p in parts)
+        return [credit], PROTECTED if guarded else KEEP
     if decision == KEEP:
         return [credit], KEEP
-    if decision == SPLIT or (decision is None and all(key(p) in known for p in parts)):
+    if decision == SPLIT:
         return parts, SPLIT
     if decision in (None, PENDING):
         return [credit], PENDING
@@ -81,9 +89,14 @@ def decided_names(decisions):
     return names
 
 
-def suggest(credit, known):
-    """SPLIT or KEEP, the likelier answer for a credit awaiting a decision."""
+def suggest(credit, known, protected=False):
+    """SPLIT or KEEP, the likelier answer for a credit awaiting a decision; a protected one is
+    kept unless it is a feat."""
     parts = fragments(credit)
+    if FEAT.search(unbracketed(credit)):
+        return SPLIT
+    if protected:
+        return KEEP
     if any(key(p) in known for p in parts):
         return SPLIT
     if "," not in credit:

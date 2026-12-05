@@ -2,8 +2,7 @@
 then the protected ones that look like a collaboration (kept unless the answer splits them).
 
 Each answer is written to the decisions file at once, so a review can stop at any
-point and resume where it left off. An answer vouches for names, which can settle
-the credits further down: those are not asked about.
+point and resume where it left off.
 """
 from music_librarian.core.lock import STOP
 from music_librarian.core.log import count
@@ -51,7 +50,7 @@ def review(queue, known, decided, path, ask, log):
             i += 1
             continue
         show(log, i + 1, len(queue), queue[i], current)
-        decision = answer(ask, KEEP if status == PROTECTED else suggest(credit, current))
+        decision = answer(ask, suggest(credit, current, status == PROTECTED))
         if decision == "quit":
             break
         if decision == "later":

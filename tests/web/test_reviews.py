@@ -70,7 +70,7 @@ def test_home_counts_the_same_questions(d, cta):
     assert badge in page(d, "/library")
 
 
-def test_split_question_then_an_answer_that_settles_another(d):
+def test_split_question_then_the_next(d):
     text = page(d, "/reviews/split")
     assert "Question 1 of 2" in text and "Brian May/Roger Taylor" in text and "Tracks: 3" in text
     assert 'value="split" class="primary"' in text                      # the suggestion
@@ -79,7 +79,7 @@ def test_split_question_then_an_answer_that_settles_another(d):
     assert decided(d) == {"brian may/roger taylor": "split"}
     text = page(d, response.location)
     assert "Recorded:" in text and "Brian May/Roger Taylor =&gt; split" in text
-    assert "No question left<" in text                                  # its names settle the other
+    assert "Brian May, Roger Taylor, Freddie Mercury" in text            # asked although its names are known
 
 
 def test_split_question_shows_the_tags_today_and_each_answer(d):

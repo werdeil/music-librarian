@@ -33,7 +33,7 @@ from music_librarian.media import credit_tags, metadata_cache
 from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SEPARATOR, SPLIT, decided_names,
-                                         fragments, key, names_of, resolve, suggest)
+                                         fragments, key, names_of, resolve, suggest, unbracketed)
 from music_librarian.web import editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
@@ -109,7 +109,7 @@ def pieces(credit):
     """[(separator before it, fragment)] of a credit, the first separator empty: a fragment joined to
     the one before it with its separator reads as in the credit."""
     found, joint = [], ""
-    for i, bit in enumerate(re.split(f"({SEPARATOR.pattern})", credit.strip())):
+    for i, bit in enumerate(re.split(f"({SEPARATOR.pattern})", unbracketed(credit), flags=SEPARATOR.flags)):
         if i % 2:
             joint += bit
         elif bit:
@@ -194,7 +194,7 @@ class Reviews:
                         protected=status == PROTECTED, parts=parts, pieces=pieces(credit),
                         fields=queues.fields.get(key(credit), []),
                         known=[p for p in parts if key(p) in current],
-                        suggested=KEEP if status == PROTECTED else suggest(credit, current)), len(left)
+                        suggested=suggest(credit, current, status == PROTECTED)), len(left)
 
     def decide(self, credit, decision):
         """Write the decision; return the one it replaced, for an undo."""
