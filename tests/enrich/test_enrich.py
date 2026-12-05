@@ -12,6 +12,7 @@ from music_librarian.core import runs
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, LOCK, STOP
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.media import credit_tags
+from music_librarian.split import decisions
 
 
 @pytest.fixture
@@ -231,6 +232,7 @@ def test_split_after_the_tools(tools, tmp_path, make_track, capsys):
     make_track(root / "Paul McCartney/Ram/01 Ram On.m4a", title="Ram On", composer="Paul McCartney",
                albumartist="Paul McCartney")
     state = tmp_path / "state"
+    decisions.record(state / decisions.FILE, "John Lennon, Paul McCartney", "split")
     assert enrich.main(["--root", str(root), "--state-dir", str(state)]) == 0
     assert "SPLIT    composer: John Lennon, Paul McCartney" in capsys.readouterr().out
     assert enrich.main(["--root", str(root), "--state-dir", str(state), "--apply"]) == 0

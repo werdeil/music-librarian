@@ -26,6 +26,8 @@ def lib(tmp_path, make_track):
     make_track(root / "Compil/01 Duet.m4a", title="Duet", artist="John Lennon, Paul McCartney",
                albumartist="Various Artists", composer="Lennon/McCartney")
     make_track(root / "Loose/Duet.m4a", title="Duet", artist="John Lennon, Paul McCartney")
+    for credit in ("John Lennon/Paul McCartney", "John Lennon, Paul McCartney", "Paul McCartney/John Lennon"):
+        decisions.record(tmp_path / "state" / decisions.FILE, credit, "split")
     return root
 
 
@@ -39,13 +41,15 @@ def composer(p):
 
 def test_dry_run_changes_nothing(lib, tmp_path, capsys):
     before = {p: credit_tags.read(p) for p in lib.rglob("*.*")}
+    decided = (tmp_path / "state" / decisions.FILE).read_text(encoding="utf-8")
     assert run(lib, tmp_path) == 0
     out = capsys.readouterr().out
     assert "SPLIT    composer: John Lennon/Paul McCartney\n         → John Lennon; Paul McCartney" in out
     assert "REVIEW   Angus Young/Malcolm Young  (1 track)" in out
     assert {p: credit_tags.read(p) for p in lib.rglob("*.*")} == before
     state = tmp_path / "state"
-    assert not (state / decisions.FILE).exists() and not (state / "journal").exists()
+    assert (state / decisions.FILE).read_text(encoding="utf-8") == decided
+    assert not (state / "journal").exists()
 
 
 def test_apply(lib, tmp_path):
@@ -93,12 +97,11 @@ def test_decisions_applied_and_not_asked_again(lib, tmp_path):
     assert composer(lib / "AC_DC/Back in Black/01 Hells Bells.m4a") == ["Angus Young; Malcolm Young"]
     assert composer(lib / "Compil/01 Duet.m4a") == ["John Lennon; Paul McCartney"]
     lines = path.read_text(encoding="utf-8").splitlines()
-    assert len([line for line in lines if not line.startswith("#")]) == 3
+    assert len([line for line in lines if not line.startswith("#")]) == 6
 
 
 def test_bad_decision_line_reported(lib, tmp_path, capsys):
     path = tmp_path / "state" / decisions.FILE
-    path.parent.mkdir()
     path.write_text("Angus Young/Malcolm Young split\n", encoding="utf-8")
     run(lib, tmp_path)
     assert f"ERROR    {path}:1: expected 'CREDIT => DECISION'" in capsys.readouterr().out
@@ -106,11 +109,33 @@ def test_bad_decision_line_reported(lib, tmp_path, capsys):
 
 def test_partial_pass_knows_the_names_of_the_cache(lib, tmp_path, make_track):
     scan.run(lib, tmp_path / "state", print)
-    new = make_track(lib / "The Beatles/Abbey Road/01 Come Together.m4a", title="Come Together",
-                     artist="The Beatles", albumartist="The Beatles",
-                     composer="John Lennon, Paul McCartney")
+    new = make_track(lib / "Various/Tribute/01 Serpentine Fire.m4a", title="Serpentine Fire",
+                     artist="Earth, Wind & Fire", albumartist="Various Artists",
+                     composer="Earth, Wind & Fire")
     assert run(lib, tmp_path, "--apply", str(new.parent)) == 0
-    assert composer(new) == ["John Lennon; Paul McCartney"]
+    assert credit_tags.read(new)["artist"] == ["Earth, Wind & Fire"]
+    assert "Earth, Wind & Fire =>" not in (tmp_path / "state" / decisions.FILE).read_text(encoding="utf-8")
+
+
+def test_nothing_split_without_a_decision(lib, tmp_path, make_track):
+    track = make_track(lib / "Paul McCartney/Duets/01 Ebony.m4a", title="Ebony", albumartist="Paul McCartney",
+                       artist="Paul McCartney", composer="John Lennon/Paul McCartney/Paul McCartney")
+    assert run(lib, tmp_path, "--apply") == 0
+    assert credit_tags.read(track)["composer"] == ["John Lennon/Paul McCartney/Paul McCartney"]
+    assert "John Lennon/Paul McCartney/Paul McCartney => ?" in \
+        (tmp_path / "state" / decisions.FILE).read_text(encoding="utf-8")
+
+
+def test_feat_split_once_decided(lib, tmp_path, make_track):
+    track = make_track(lib / "David Guetta/Listen/01 Dangerous.m4a", title="Dangerous",
+                       artist="David Guetta Feat. Sam Martin", albumartist="David Guetta")
+    path = tmp_path / "state" / decisions.FILE
+    assert run(lib, tmp_path, "--apply") == 0
+    assert credit_tags.read(track)["artist"] == ["David Guetta Feat. Sam Martin"]
+    assert "David Guetta Feat. Sam Martin => ?" in path.read_text(encoding="utf-8")
+    decisions.record(path, "David Guetta Feat. Sam Martin", "split")
+    assert run(lib, tmp_path, "--apply") == 0
+    assert credit_tags.read(track)["artist"] == ["David Guetta; Sam Martin"]
 
 
 def test_undo(lib, tmp_path, capsys):
