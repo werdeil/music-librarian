@@ -56,6 +56,7 @@ class Album:  # pylint: disable=too-many-instance-attributes  # one per column t
     mixed: tuple = ()   # the album fields whose tracks differ
     dates: tuple = ()   # what is wrong with its tracks' years, as dates.problems() tells
     physical: bool = False   # every track holds the marker of physical
+    feat: int = 0   # tracks whose title names a guest after a feat. that the artist does not
 
 
 SORTS = {
@@ -160,7 +161,6 @@ class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per f
     average: float | None
     durations: tuple      # tracks per bucket of DURATION_EDGES, those of unknown duration left out
     without_replaygain: int
-    feat_titles: int      # tracks whose title names a guest after a feat. that the artist does not
     genres: int
     top_genres: tuple     # ((most written spelling, tracks), ...)
     top_share: int        # percent of the tracks holding a genre of top_genres
@@ -220,7 +220,6 @@ def stats_of(catalog):
         tracks=tracks, seconds=float(sum(timed)), average=sum(timed) / len(timed) if timed else None,
         durations=tuple(durations),
         without_replaygain=sum("replaygain" not in t.flags for t in catalog.tracks),
-        feat_titles=sum("feat" in t.flags for t in catalog.tracks),
         genres=len(genre_tracks), top_genres=tuple((shown[g], n) for g, n in top_genres),
         top_share=round(100 * in_top / tracks) if tracks else 0, without_genre=without_genre,
         artists=len(set().union(*names.values())), album_artists=len(names["albumartist"]),
@@ -471,7 +470,7 @@ class Index:
         if cache_stamp(self.state_dir)[0] is None:
             return Catalog([], [], started=started)
         folders, bare, repeated = defaultdict(list), defaultdict(int), defaultdict(int)
-        physical = defaultdict(int)
+        physical, feat = defaultdict(int), defaultdict(int)
         tracks, rels, without = [], {}, []
         with part(0, 0.5):
             files = cached_files(self.root, self.state_dir)
@@ -491,6 +490,7 @@ class Index:
                                               ("feat", guests_missing(first(snap["tags"], "title"),
                                                                       snap["tags"].get("artist", []))))
                      if held]
+            feat[folder] += "feat" in flags
             tracks.append(query.track_of(rel, path.name, snap, flags))
             if not snap.get("lyrics"):
                 without.append((tracks[-1], metadata_cache.metadata(snap)))
@@ -505,7 +505,7 @@ class Index:
                                 all(first(t, "compilation") == "1" for t in held), repeated[folder],
                                 year, folder_changed(folder), mixed=mixed_fields(held),
                                 dates=dates.problems([first(t, "date", "year") for t in held]),
-                                physical=physical[folder] == len(held)))
+                                physical=physical[folder] == len(held), feat=feat[folder]))
         albums.sort(key=lambda a: (fold(a.artist), fold(a.title), a.folder))
         order = {a.folder: i for i, a in enumerate(albums)}
         tracks.sort(key=lambda t: (order[t.folder], query.number_of(t, "disc") or 0,
@@ -632,6 +632,11 @@ def with_mixed(albums):
 def with_dates(albums):
     """The albums whose tracks' years break the rule of dates, those with the most problems first."""
     return sorted((a for a in albums if a.dates), key=lambda a: (-len(a.dates), a.folder))
+
+
+def with_feat(albums):
+    """The albums with titles naming a guest the artist lacks, the most such tracks first."""
+    return sorted((a for a in albums if a.feat), key=lambda a: (-a.feat, a.folder))
 
 
 def with_repeats(albums):

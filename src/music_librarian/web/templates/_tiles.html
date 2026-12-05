@@ -86,7 +86,8 @@
 {% set c.artists = [
     dict(check='split', n=todo.split, off='split' in switched_off, label='cta_split', href=url_for('review_split')),
     dict(check='dedupe', n=todo.dedupe, off='dedupe' in switched_off, label='cta_dedupe', href=url_for('review_dedupe')),
-    dict(check='feat', n=stats.feat_titles, label='cta_feat', href=url_for('library_page', only='feat', view='tracks')),
+    dict(check='feat', n=todo.feat, off='feat' in switched_off, label='cta_feat',
+         href=url_for('album_page', folder=first_feat, list='feat', at=0) if first_feat else url_for('feat_albums')),
 ] %}
 {% endif %}
 
