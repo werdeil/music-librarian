@@ -13,13 +13,13 @@ FIELDS = {"any": TEXT, "title": TEXT, "artist": TEXT, "albumartist": TEXT, "albu
           "genre": TEXT, "grouping": TEXT, "folder": TEXT, "tag": TEXT,
           "year": NUMBER, "track": NUMBER, "disc": NUMBER, "duration": NUMBER,
           "lyrics": FLAG, "awaited": FLAG, "cover": FLAG, "replaygain": FLAG, "repeated": FLAG,
-          "compilation": FLAG, "physical": FLAG,
+          "compilation": FLAG, "physical": FLAG, "feat": FLAG,
           "format": FORMAT}
 GROUPS = (("text", ("any", "title", "artist", "albumartist", "album", "composer", "genre", "grouping",
                     "folder", "tag")),
           ("number", ("year", "track", "disc", "duration")),
           ("file", ("lyrics", "awaited", "cover", "replaygain", "format")),
-          ("state", ("repeated", "compilation", "physical")))
+          ("state", ("repeated", "feat", "compilation", "physical")))
 OPERATORS = {TEXT: ("contains", "lacks", "is", "isnot", "starts", "filled", "empty", "several"),
              NUMBER: ("eq", "lt", "gt", "between", "filled", "empty"),
              FLAG: ("yes", "no"),
@@ -33,7 +33,7 @@ ANY_FIELDS = ("title", "artist", "albumartist", "album", "composer", "genre", "g
 PRESETS = {"lyrics": ("lyrics:no",), "repeats": ("repeated:yes",),
            "compilations": ("compilation:yes",),
            "genre": ("genre:empty",), "cover": ("cover:no",),
-           "replaygain": ("replaygain:no",), "physical": ("physical:yes",)}
+           "replaygain": ("replaygain:no",), "physical": ("physical:yes",), "feat": ("feat:yes",)}
 SHOWN_ALWAYS = ("any", "title", "artist", "album")   # the track list's own columns
 
 

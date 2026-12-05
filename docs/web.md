@@ -24,7 +24,7 @@ Four cards, **Albums**, **Tracks**, **Genres** and **Artists**, each with its fi
 | Albums | tracks without an embedded cover, inconsistent albums, years to fix, Discogs releases to match |
 | Tracks | without ReplayGain, without lyrics to review, repeated values, Lyrion's orphan play counts |
 | Genres | outside the validated list, without genre |
-| Artists | credits to split, artists to unify |
+| Artists | credits to split, artists to unify, titles naming a guest after a feat. that the artist tag lacks (`split.rules.guests_missing`), listed in the library to edit artist and title together |
 
 A review switched off leaves its card's count. Then **Operations**: add music, run a pass, and the schedule of `watch` with each pass's last and next run.
 
