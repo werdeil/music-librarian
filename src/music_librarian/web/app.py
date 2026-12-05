@@ -24,7 +24,7 @@ from music_librarian.physical import collection as physical_collection
 from music_librarian.web import (albums, deezer, failed, history, library, playcounts, reviews, security,
                                  uploads)
 from music_librarian.web.common import place, server_timing, texts, when
-from music_librarian.web.history import shown, stoppable, to_check
+from music_librarian.web.history import duration, shown, stoppable, to_check
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
 from music_librarian.web.passes import LONG_WHEN, OPTIONS
 
@@ -248,7 +248,17 @@ def create_app(ctx: Context, build_now=False):
         """The passes running now, and those the dashboard queued, for the header."""
         running = [dict(shown(r), stoppable=stoppable(ctx, r))
                    for r in runs.recent(ctx.state_dir, 20) if runs.status(r) == runs.RUNNING]
-        return dict(running=running, queued=ctx.requests.pending() if ctx.requests else [])
+        return dict(running=running, queued=ctx.requests.pending() if ctx.requests else [],
+                    lyrion_scan=lyrion_scan())
+
+    def lyrion_scan():
+        """The scan of Lyrion's being followed, as last read: never asked about from here."""
+        scan = ctx.lyrion.scan if ctx.lyrion else None
+        read = scan.shown if scan else None
+        if read is None:
+            return None
+        percent = round(100 * read["done"] / read["total"]) if read["total"] else None
+        return dict(read, percent=percent, duration=duration(clock.time() - read["since"]))
 
     @app.get("/built")
     def built():

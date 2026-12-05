@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote, unquote_to_bytes
@@ -120,10 +121,12 @@ def reason(error):
 
 class Scan:
     """Lyrion's library scan, asked about over the JSON-RPC interface of the server at `url`;
-    `auth` is (user, password) when Lyrion asks for a login."""
+    `auth` is (user, password) when Lyrion asks for a login. With `follows`, a scan asked for
+    or waited for is followed until it ends, `shown` holding what was last read of it."""
 
     def __init__(self, url, auth=None, poll=SCAN_POLL, timeout=SCAN_TIMEOUT):
         self.url, self.auth, self.poll, self.timeout = url.rstrip("/"), auth, poll, timeout
+        self.follows, self.shown, self.follower = False, None, None
 
     def ask(self, *command):
         r = requests.post(f"{self.url}/jsonrpc.js", auth=self.auth, timeout=RPC_TIMEOUT,
@@ -146,21 +149,71 @@ class Scan:
             state = self.ask("serverstatus", 0, 0).get("rescan")
         return str(state or 0).strip() != "0"
 
+    def progress(self):
+        """The step Lyrion's scan is at, as Lyrion names it, and how far it got: {"step", "done",
+        "total"}, None for what Lyrion does not say."""
+        try:
+            status = self.ask("serverstatus", 0, 0)
+        except (requests.RequestException, ValueError):
+            status = {}
+        done, total = number(status.get("progressdone")), number(status.get("progresstotal"))
+        return dict(step=status.get("progressname") or None, done=done,
+                    total=total if total and done is not None else None)
+
+    def look(self, since, ours):
+        """Whether Lyrion scans, kept in `shown` with the step it is at when following; a scan
+        already followed keeps its start and whether it was asked for (`ours`)."""
+        scanning = self.running()
+        if self.follows:
+            kept = self.shown or dict(since=since, ours=ours)
+            self.shown = dict(self.progress(), since=kept["since"], ours=kept["ours"]) if scanning else None
+        return scanning
+
     def start(self):
         """Ask Lyrion for a scan of new and changed files: False when it already scans. Raises
         requests.RequestException or ValueError when it cannot be asked."""
         if self.running():
             return False
         self.ask("rescan")
+        if self.follows:
+            self.follow()
         return True
+
+    def follow(self):
+        """Follow the scan just asked for in a thread, until it ends or after `timeout`."""
+        if self.follower and self.follower.is_alive():
+            return
+        self.shown = dict(step=None, done=None, total=None, since=time.time(), ours=True)
+        self.follower = threading.Thread(target=self._follow, args=(self.shown["since"],),
+                                         name="lyrion-scan", daemon=True)
+        self.follower.start()
+
+    def _follow(self, since):
+        start = time.monotonic()
+        try:
+            # Lyrion may not report the scan it was just asked for straight away
+            time.sleep(self.poll)
+            while self.look(since, True) and time.monotonic() - start < self.timeout:
+                time.sleep(self.poll)
+        except (requests.RequestException, ValueError):
+            pass
+        finally:
+            self.shown = None
 
     def wait(self, log):
         """Wait for the end of a scan; False when it still runs after `timeout` or once a stop
         is requested. Lyrion out of reach counts as not scanning, after a warning."""
-        start, waiting = time.monotonic(), False
+        try:
+            return self._wait(log)
+        finally:
+            if self.follows and not (self.follower and self.follower.is_alive()):
+                self.shown = None
+
+    def _wait(self, log):
+        start, waiting, since = time.monotonic(), False, time.time()
         while True:
             try:
-                scanning = self.running()
+                scanning = self.look(since, False)
             except (requests.RequestException, ValueError) as e:
                 log(f"WARNING  Lyrion cannot be asked whether it scans ({reason(e)}): not waiting")
                 return True
@@ -178,6 +231,13 @@ class Scan:
             if pause(min(self.poll, self.timeout - waited)):
                 log("STOP     requested: no longer waiting for Lyrion's scan")
                 return False
+
+
+def number(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 class Lyrion:

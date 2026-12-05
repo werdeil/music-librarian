@@ -72,7 +72,7 @@ One card per review, each with a switch (`state/reviews-off.json`). The credits,
 
 ## Lyrion
 
-With `LYRION_PERSIST_DB`, the orphan play counts of `persist.db`, opened read only. An answer goes to `playcount-matches.json`, never to `persist.db`, which only the `playcounts` pass writes. **Start a scan** asks Lyrion at once (`LYRION_URL`). See [lyrion.md](lyrion.md).
+With `LYRION_PERSIST_DB`, the orphan play counts of `persist.db`, opened read only. An answer goes to `playcount-matches.json`, never to `persist.db`, which only the `playcounts` pass writes. **Start a scan** asks Lyrion at once (`LYRION_URL`). The header shows a scan of Lyrion's only while `watch` follows it: one it asked for, from this page or after a pass (`LYRION_RESCAN`), until it ends or for `LYRION_SCAN_TIMEOUT` at most, or one a pass waits for. Lyrion is asked every `LYRION_SCAN_POLL` seconds by `Scan` (`integrations/lyrion.py`), never by a page, and not at all outside those scans. See [lyrion.md](lyrion.md).
 
 ## Access and security
 

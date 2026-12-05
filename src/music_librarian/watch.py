@@ -208,6 +208,8 @@ def start_dashboard(args, physical_at, import_opts, requests, log):
                          enrich_at=args.enrich_at, physical_at=physical_at, requests=requests,
                          hosts=frozenset(args.web_hosts),
                          lyrion=import_opts.lyrion)
+    if import_opts.lyrion and import_opts.lyrion.scan:
+        import_opts.lyrion.scan.follows = True
     return server.serve(ctx, args.listen, log)
 
 
