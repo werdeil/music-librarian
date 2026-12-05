@@ -14,6 +14,10 @@ A credit is one of the names of a tag, the tag being cut on `;` first. Its separ
 
 Names are compared case, accents' Unicode form and extra spaces aside. A name that appears twice in a tag once split is written once.
 
+## The album artist first
+
+An artist tag cut into names that hold the track's album artist, but not first, such as `Big Pun; Fat Joe; Jennifer Lopez` on a Jennifer Lopez album, is reported as `ORDER` and awaits a decision too, with the album artist moved first as the suggestion. The decision's credit is the whole tag value: `keep` leaves it, `split` moves the album artist first, and names are written as given. It is only asked once no credit of the tag awaits a decision, on the value its split decisions give.
+
 ## Which tags are rewritten
 
 - The composer, on every track.
@@ -54,7 +58,7 @@ REVIEW   [1/534] Angus Young/Malcolm Young  (42 tracks)
 - **Enter** takes the suggestion: split for a feat. or when a fragment is already known, keep for an `&` between unknown names (`Hall & Oates`), a slash between short fragments (`AC/DC`) or a comma list whose fragments are single words but the last (`Bach, Johann Sebastian`, `Crosby, Stills, Nash & Young`), split otherwise. A split suggested keeps whole the fragments in a row that read as a known name: `Calexico Feat. Iron & Wine` is suggested as `Calexico; Iron & Wine` once `Iron & Wine` is an album artist.
 - **e** types the names to write, separated by `;`. **n** leaves the credit for a later review, **u** takes back the previous answer, **q** (or Ctrl-D) stops.
 
-The guarded credits come after the others, marked `album artist, kept unless split here`, with `keep` as the suggestion but for a feat., suggested split: Enter takes it, **s** splits them, **k** keeps them. Either answer is a decision, so the credit is not asked about again. The album artist tag itself is never split.
+The artist tags to put in order come after the credits awaiting a decision, marked `album artist not first`, the suggestion being the names with the album artist first. The guarded credits come last, marked `album artist, kept unless split here`, with `keep` as the suggestion but for a feat., suggested split: Enter takes it, **s** splits them, **k** keeps them. Either answer is a decision, so the credit is not asked about again. The album artist tag itself is never split.
 
 Each answer is written to the decisions file at once, so a review can stop at any point and resume where it left off. The review only writes the decisions file: the tags are rewritten by the next `split --apply` or weekly `enrich`. In a terminal it runs with `docker compose run --rm music-librarian split --review` in Docker; the dashboard asks the same questions on its Reviews page (see [web.md](web.md)).
 

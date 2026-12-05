@@ -153,7 +153,7 @@ A dry run reads only the metadata cache and the library's folders, never the net
 
 1. **Read the credits through the metadata cache**: album artist, artist and composer of every file under the paths given (the whole root by default).
 2. **Gather the known names** from every file of the library in the cache: each album artist, and each artist or composer without a separator, plus the names the decisions file vouches for.
-3. **Settle each credit holding a comma, a slash, an `&` or a feat.** (see [splitting.md](splitting.md)): a decision wins; a known name is kept (`GUARDED` when it is a feat. or its fragments are all known too); any other waits for a decision.
+3. **Settle each credit holding a comma, a slash, an `&` or a feat.** (see [splitting.md](splitting.md)): a decision wins; a known name is kept (`GUARDED` when it is a feat. or its fragments are all known too); any other waits for a decision. An artist tag whose names hold the album artist but not first waits for one too (`ORDER`).
 4. **Rewrite the tags** with `--apply`, each change journaled with its old value, and write the credits newly awaiting a decision to the decisions file. `--review` asks about them instead, writing the decisions file only.
 
 ### dedupe: one artist spelled several ways
