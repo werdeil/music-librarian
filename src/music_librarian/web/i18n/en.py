@@ -351,7 +351,7 @@ EN = {
     "only_cover": "Without embedded cover",
     "only_replaygain": "Without ReplayGain",
     "only_physical": "Physical",
-    "only_feat": "Guest in the title only",
+    "only_feat": "Feat. to review",
     "physical_badge": "Physical",
     "physical_badge_title": "Owned on a physical medium: PHYSICAL in the comment of every track",
     "no_track": "No track matches",

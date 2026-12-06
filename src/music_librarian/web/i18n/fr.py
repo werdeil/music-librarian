@@ -358,7 +358,7 @@ FR = {
     "only_cover": "Sans pochette intégrée",
     "only_replaygain": "Sans ReplayGain",
     "only_physical": "Physiques",
-    "only_feat": "Invité dans le titre seulement",
+    "only_feat": "Feat. à revoir",
     "physical_badge": "Physique",
     "physical_badge_title": "Possédé sur un support physique : PHYSICAL dans le commentaire de chaque piste",
     "no_track": "Aucune piste ne correspond",
