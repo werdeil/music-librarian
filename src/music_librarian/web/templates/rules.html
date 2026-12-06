@@ -15,7 +15,7 @@
     <h2>{{ m.icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics', 'physical': 'physical'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
     <p class="muted">{{ t['rules_' ~ kind ~ '_intro'] }}</p>
     {% if edit.saved or edit.restored %}
-    <div class="recorded">
+    <div class="recorded panel panel-done">
         <span class="muted">{{ t.edit_restored if edit.restored else t.edit_saved.format(name=path.name) }}</span>
         {% if edit.back %}
         <form method="post" action="{{ url_for('back_file', kind=edit.kind) }}" class="inline">

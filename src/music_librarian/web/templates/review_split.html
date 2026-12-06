@@ -15,7 +15,7 @@
 <section>
     <h2>{{ icon('split') }}{{ t.split_review }}</h2>
     {% if done %}
-    <form method="post" action="{{ url_for('undo_split') }}" class="recorded">
+    <form method="post" action="{{ url_for('undo_split') }}" class="recorded panel panel-done">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="credit" value="{{ done.credit }}">
         <input type="hidden" name="before" value="{{ done.before or '' }}">

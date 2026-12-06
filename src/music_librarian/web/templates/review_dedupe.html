@@ -11,7 +11,7 @@
 <section>
     <h2>{{ icon('dedupe') }}{{ t.dedupe_review }}</h2>
     {% if done %}
-    <form method="post" action="{{ url_for('undo_dedupe') }}" class="recorded">
+    <form method="post" action="{{ url_for('undo_dedupe') }}" class="recorded panel panel-done">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="entries" value="{{ done.entries | tojson | forceescape }}">
         <span class="muted">{{ t.recorded }}</span>

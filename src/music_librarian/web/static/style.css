@@ -1858,8 +1858,14 @@ form.inline {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 1rem;
+    margin: 0 0 1rem;
     font-size: var(--fs-sm);
+}
+
+.recorded > .muted:first-of-type {
+    flex-basis: 100%;
+    color: var(--ok);
+    font-weight: 600;
 }
 
 .review-building {
