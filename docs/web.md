@@ -51,7 +51,9 @@ Five lists of albums to fix, each album opened from them keeping **Previous**, *
 - **years to fix**: a track without a year or with more than one (`dates.py`);
 - **repeated values**: a field holding a value twice, or values that differ;
 - **guests in the title only**: a title naming a guest after a feat. that none of the track's artist values holds (`split.rules.guests_missing`), artist and title edited together; the track leaves the list once its artist holds the guest or its title drops the feat.;
-- **tracks without lyrics** to review, neither instrumental nor awaited; **Later** sends an album to the end.
+- **tracks without lyrics** to review, neither instrumental nor awaited.
+
+In every list but repeated values, **Later** takes the place of **Next**: it sends the album to the end of the list (`state/review-later.json`) and opens the next one.
 
 ## Editing an album
 

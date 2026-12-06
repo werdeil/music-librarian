@@ -360,9 +360,9 @@ def register(app, ctx, index, later):
         left = everything()
         albums = index.get()
         bare = without_lyrics(albums, later.times("lyrics")) if albums else []
-        mixed = with_mixed(albums) if albums else []
-        dated = with_dates(albums) if albums else []
-        featuring = with_feat(albums) if albums else []
+        mixed = with_mixed(albums, later.times("mixed")) if albums else []
+        dated = with_dates(albums, later.times("dates")) if albums else []
+        featuring = with_feat(albums, later.times("feat")) if albums else []
         WARMER.ask(*[ctx.root / a.folder for a in bare[:2] if (ctx.root / a.folder).is_dir()])
         off = switched_off.get()
         kept = collection.kept(ctx.state_dir)

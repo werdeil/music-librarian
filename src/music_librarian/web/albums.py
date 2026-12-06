@@ -17,11 +17,13 @@ from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.split.rules import names_of
 from music_librarian.tag import genre_list
 from music_librarian.web import history, library, physical, query
-from music_librarian.web.common import WORK_LISTS, paged, place, refused, submit, texts, timed
+from music_librarian.web.common import POSTPONED, WORK_LISTS, paged, place, refused, submit, texts, timed
 from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
 
 MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
+LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
+          "feat": library.with_feat}
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 
 
@@ -103,13 +105,11 @@ def register(app, ctx, index, later):
             return None
         if name == "repeats":
             return library.with_repeats(everything)
-        if name == "mixed":
-            return library.with_mixed(everything)
-        if name == "dates":
-            return library.with_dates(everything)
-        if name == "feat":
-            return library.with_feat(everything)
-        return library.without_lyrics(everything, later.times("lyrics"))
+        return ordered(name, everything)
+
+    def ordered(name, everything):
+        """The albums of the work list `name` of POSTPONED, those put off last."""
+        return LISTED[name](everything, later.times(name))
 
     def warm(*rels):
         library.WARMER.ask(*filter(None, (library.album_folder(ctx.root, r) for r in rels)))
@@ -141,12 +141,13 @@ def register(app, ctx, index, later):
             return url_for("album_page", folder=folder, **keep, at=position)
         ahead = dict.fromkeys(folders[(after + i) % len(folders)] for i in range(AHEAD)) if folders else {}
         warm(*[f for f in ahead if f != rel])
-        seen = later.seen("lyrics", folders) if where["list"] == "lyrics" and at is not None else 0
-        return dict(name=where["list"], page=page, position=at,
+        postponed = where["list"] in POSTPONED
+        seen = later.seen(where["list"], folders) if postponed and at is not None else 0
+        return dict(name=where["list"], page=page, position=at, later=postponed,
                     number=None if at is None else (seen + at) % len(folders) + 1, total=len(folders),
                     previous=step(folders[before], before) if before >= 0 else None,
                     next=step(folders[after], after) if after < len(folders)
-                    else step(folders[0], 0) if where["list"] == "lyrics" and folders and folders[0] != rel
+                    else step(folders[0], 0) if postponed and folders and folders[0] != rel
                     else None)
 
     def shown_value(name, values):
@@ -214,7 +215,7 @@ def register(app, ctx, index, later):
         everything = index.get()
         if everything is None:
             return render_template("lyrics.html", building=True)
-        albums = library.without_lyrics(everything, later.times("lyrics"))
+        albums = ordered("lyrics", everything)
         shown, page, pages = paged(albums, library.PAGE)
         warm(*[a.folder for a in shown[:AHEAD]])
         return render_template("lyrics.html", albums=shown, offset=(page - 1) * library.PAGE,
@@ -227,7 +228,7 @@ def register(app, ctx, index, later):
         everything = index.get()
         if everything is None:
             return render_template("mixed.html", building=True)
-        albums = library.with_mixed(everything)
+        albums = ordered("mixed", everything)
         shown, page, pages = paged(albums, library.PAGE)
         return render_template("mixed.html", albums=shown, offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
@@ -237,7 +238,7 @@ def register(app, ctx, index, later):
         everything = index.get()
         if everything is None:
             return render_template("dates.html", building=True)
-        albums = library.with_dates(everything)
+        albums = ordered("dates", everything)
         shown, page, pages = paged(albums, library.PAGE)
         return render_template("dates.html", albums=shown, offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
@@ -247,7 +248,7 @@ def register(app, ctx, index, later):
         everything = index.get()
         if everything is None:
             return render_template("feat.html", building=True)
-        albums = library.with_feat(everything)
+        albums = ordered("feat", everything)
         shown, page, pages = paged(albums, library.PAGE)
         return render_template("feat.html", albums=shown, offset=(page - 1) * library.PAGE,
                                tracks=sum(a.feat for a in albums), count=len(albums), page=page, pages=pages)
@@ -405,23 +406,23 @@ def register(app, ctx, index, later):
 
     @app.post("/library/album/later")
     def album_later():
-        """Put the album off to the end of the list of tracks without lyrics, unless it left the
-        list, then step on (see step_on)."""
-        rel = request.form.get("folder", "")
-        if library.album_folder(ctx.root, rel) is None:
+        """Put the album off to the end of its work list of POSTPONED, unless it left the list,
+        then step on (see step_on)."""
+        rel, name = request.form.get("folder", ""), request.form.get("list", "lyrics")
+        if library.album_folder(ctx.root, rel) is None or name not in POSTPONED:
             abort(404)
-        if rel in [a.folder for a in work_list("lyrics") or []]:
-            later.put("lyrics", rel)
-        return step_on(rel, request.form.get("at", 0, type=int))
+        if rel in [a.folder for a in work_list(name) or []]:
+            later.put(name, rel)
+        return step_on(rel, request.form.get("at", 0, type=int), name)
 
-    def step_on(rel, at):
-        """Open the album of the list of tracks without lyrics now standing at `at`, where `rel`
-        stood, the first one past the end; the list once none but `rel` is left."""
-        folders = [a.folder for a in work_list("lyrics") or []]
+    def step_on(rel, at, name="lyrics"):
+        """Open the album of the work list `name` now standing at `at`, where `rel` stood, the first
+        one past the end; the list once none but `rel` is left."""
+        folders = [a.folder for a in work_list(name) or []]
         following = next((i for i in (at, 0) if i < len(folders) and folders[i] != rel), None)
         if following is None:
-            return redirect(url_for("missed_lyrics"))
-        return redirect(url_for("album_page", folder=folders[following], list="lyrics", at=following))
+            return redirect(url_for(WORK_LISTS[name]))
+        return redirect(url_for("album_page", folder=folders[following], list=name, at=following))
 
     @app.post("/library/album/awaited")
     def await_album_lyrics():

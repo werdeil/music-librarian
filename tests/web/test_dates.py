@@ -42,7 +42,8 @@ def test_tile_and_list(d, cta, settled):
 def test_album_page_in_the_list(d):
     page = d.client.get("/library/album?folder=B/Whole&list=dates&at=0", headers=EN).get_data(as_text=True)
     assert 'href="/library/dates">' in page and "Years to fix</a>" in page
-    assert 'href="/library/album?folder=C/Missing&amp;list=dates&amp;at=1">Next<svg' in page
+    assert 'name="list" value="dates"' in page
+    assert '<button type="submit" class="primary">Later</button>' in page
 
 
 def test_card_on_the_reviews_page(d):
