@@ -22,6 +22,7 @@ from mutagen.oggvorbis import OggVorbis
 from mutagen.oggopus import OggOpus
 
 from music_librarian.core.files import AUDIO_EXT
+from music_librarian.media import artwork
 from music_librarian.media.atoms import leading_mdat
 
 # the library's formats, plus the other ones these functions can tag
@@ -542,6 +543,7 @@ def read_snapshot(path):
     {"tags": {easy key, or the lower-case name of a freeform MP4 or TXXX tag: [str]},
      "duration": seconds or None, "lyrics": bool, "replaygain": bool,
      "cover": SHA-1 hex of the embedded cover or None,
+     "artwork": artwork.measure() of the embedded cover or None,
      "leading_mdat": bool, true for an MP4 file whose moov atom comes after mdat}
     """
     try:
@@ -566,6 +568,7 @@ def read_snapshot(path):
         "lyrics": bool(_read_lyrics(audio)),
         "replaygain": _has_replaygain(audio),
         "cover": cover_hash(cover) if cover else None,
+        "artwork": artwork.measure(cover) if cover else None,
         "leading_mdat": isinstance(audio, MP4) and leading_mdat(path),
     }
 

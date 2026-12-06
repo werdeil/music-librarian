@@ -8,17 +8,20 @@ import unicodedata
 from dataclasses import dataclass, field as dataclass_field
 from pathlib import Path
 
+from music_librarian.media import artwork
+
 TEXT, NUMBER, FLAG, FORMAT = "text", "number", "flag", "format"
 FIELDS = {"any": TEXT, "title": TEXT, "artist": TEXT, "albumartist": TEXT, "album": TEXT, "composer": TEXT,
           "genre": TEXT, "grouping": TEXT, "folder": TEXT, "tag": TEXT,
           "year": NUMBER, "track": NUMBER, "disc": NUMBER, "duration": NUMBER,
+          "coverside": NUMBER, "folderside": NUMBER,
           "lyrics": FLAG, "awaited": FLAG, "cover": FLAG, "replaygain": FLAG, "repeated": FLAG,
           "compilation": FLAG, "physical": FLAG, "feat": FLAG,
           "format": FORMAT}
 GROUPS = (("text", ("any", "title", "artist", "albumartist", "album", "composer", "genre", "grouping",
                     "folder", "tag")),
           ("number", ("year", "track", "disc", "duration")),
-          ("file", ("lyrics", "awaited", "cover", "replaygain", "format")),
+          ("file", ("lyrics", "awaited", "cover", "coverside", "folderside", "replaygain", "format")),
           ("state", ("repeated", "feat", "compilation", "physical")))
 OPERATORS = {TEXT: ("contains", "lacks", "is", "isnot", "starts", "filled", "empty", "several"),
              NUMBER: ("eq", "lt", "gt", "between", "filled", "empty"),
@@ -33,7 +36,9 @@ ANY_FIELDS = ("title", "artist", "albumartist", "album", "composer", "genre", "g
 PRESETS = {"lyrics": ("lyrics:no",), "repeats": ("repeated:yes",),
            "compilations": ("compilation:yes",),
            "genre": ("genre:empty",), "cover": ("cover:no",),
+           "smallcover": (f"coverside:lt:{artwork.SMALL}", f"folderside:lt:{artwork.SMALL}"),
            "replaygain": ("replaygain:no",), "physical": ("physical:yes",), "feat": ("feat:yes",)}
+EITHER = frozenset({"smallcover"})   # the presets keeping a track that any of their conditions keeps
 SHOWN_ALWAYS = ("any", "title", "artist", "album")   # the track list's own columns
 
 
@@ -48,13 +53,15 @@ def kind_of(name):
 
 
 @dataclass(slots=True)
-class Track:
+class Track:  # pylint: disable=too-many-instance-attributes  # what the search tests, then its folded forms
     folder: str              # relative to the root
     name: str                # the file's name in it
     values: dict             # {field of SNAPSHOT_KEYS: [values]}
     tags: dict               # every tag of the snapshot, {lowercase key: [values]}
-    flags: frozenset         # of lyrics, awaited, cover, replaygain, repeated, compilation, physical
+    flags: frozenset         # of the FLAG fields it has
     duration: float | None = None
+    artwork: dict | None = None        # artwork.measure() of its embedded cover
+    folder_cover: dict | None = None   # artwork.measure() of its album's folder.jpg
     folded: dict = dataclass_field(default_factory=dict)
     text: str = ""           # what the search box matches, folded
     presets: frozenset = frozenset()
@@ -73,11 +80,13 @@ class Track:
         return next(iter(self.values.get(name, [])), "")
 
 
-def track_of(folder, name, snap, flags):
-    """The Track of a metadata cache snapshot, `flags` saying which of FLAG fields it has."""
+def track_of(folder, name, snap, flags, folder_cover=None):
+    """The Track of a metadata cache snapshot, `flags` saying which of FLAG fields it has,
+    `folder_cover` the artwork.measure() of its album's folder.jpg."""
     easy = {k.lower(): [v for v in vs if v.strip()] for k, vs in snap["tags"].items()}
     values = {f: [v for k in keys for v in easy.get(k, [])] for f, keys in SNAPSHOT_KEYS.items()}
-    return Track(folder, name, values, easy, frozenset(flags), snap.get("duration"))
+    return Track(folder, name, values, easy, frozenset(flags), snap.get("duration"), snap.get("artwork"),
+                 folder_cover)
 
 
 def number(text):
@@ -90,6 +99,8 @@ def number(text):
 def number_of(track, name):
     if name == "duration":
         return None if track.duration is None else track.duration / 60
+    if name in ("coverside", "folderside"):
+        return artwork.side(track.artwork if name == "coverside" else track.folder_cover)
     value = track.first(name)
     if name == "year":
         value = value[:4]
@@ -197,7 +208,8 @@ class Search:
     def preset(self):
         """The name of the preset this search is, or None."""
         address = tuple(str(c) for c in self.conditions)
-        return next((name for name, held in PRESETS.items() if held == address and not self.either), None)
+        return next((name for name, held in PRESETS.items()
+                     if held == address and self.either == (name in EITHER)), None)
 
     def args(self):
         """What the address carries of it: {"c": [conditions], "match": "any"}, empty for none."""
@@ -209,7 +221,8 @@ class Search:
         return list(dict.fromkeys(c.field for c in self.conditions if c.field not in SHOWN_ALWAYS))
 
 
-PRESET_SEARCHES = {name: Search(tuple(parse(c) for c in held)) for name, held in PRESETS.items()}
+PRESET_SEARCHES = {name: Search(tuple(parse(c) for c in held), name in EITHER)
+                   for name, held in PRESETS.items()}
 
 
 def from_args(args):
@@ -235,6 +248,11 @@ def minutes(seconds):
     return f"{m}:{s:02d}"
 
 
+def dimensions(measured):
+    """A measure() as "width × height", None when unknown."""
+    return f"{measured['width']} × {measured['height']}" if artwork.side(measured) else None
+
+
 def cell(track, name):
     """What the track list shows of `name`: its values as text, a bool for a flag, None for none."""
     if FIELDS.get(name) == FLAG:
@@ -243,6 +261,8 @@ def cell(track, name):
         return track.format
     if name == "duration":
         return minutes(track.duration)
+    if name in ("coverside", "folderside"):
+        return dimensions(track.artwork if name == "coverside" else track.folder_cover)
     if name == "folder":
         return track.folder
     values = track.tags.get(name[4:], []) if name.startswith("tag.") else track.values.get(name, [])

@@ -88,3 +88,16 @@ def test_no_genre_list_from_a_stopped_scan(lib, tmp_path):
     STOP.set()
     run(lib[0], tmp_path)
     assert not (tmp_path / "state" / "genres.txt").exists()
+
+
+def test_summary_counts_the_covers_by_smaller_side(tmp_path, make_track, image, capsys):
+    root = tmp_path / "Musique"
+    for n, (width, height) in enumerate(((250, 250), (640, 480), (640, 640), (3000, 3000)), 1):
+        make_track(root / "A" / "B" / f"0{n}.flac", cover=image(f"{n}.jpg", width, height))
+    make_track(root / "A" / "B" / "05.flac", cover=b"\xff\xd8 not an image")
+    make_track(root / "A" / "B" / "06.flac")
+    assert run(root, tmp_path) == 0
+    covers = capsys.readouterr().out.split("--- Embedded covers by smaller side ---")[1]
+    assert covers.split("\n")[1:] == ["            < 300 px: 1", "          300-499 px: 1",
+                                      "          500-799 px: 1", "          >= 1500 px: 1",
+                                      "        size unknown: 1", "       without cover: 1", ""]

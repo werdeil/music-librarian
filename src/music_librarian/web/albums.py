@@ -52,7 +52,9 @@ def register(app, ctx, index, later):
         rows = [condition_row(c) for c in shown["search"].conditions] + [condition_row(None)]
         t = texts()
         shown.update(rows=rows, groups=query.GROUPS, operators=query.OPERATORS, bare=query.BARE,
-                     kinds=query.FIELDS, presets=query.PRESETS,
+                     kinds=query.FIELDS,
+                     presets={name: {**search.args(), **shown["keep"]}
+                              for name, search in query.PRESET_SEARCHES.items()},
                      operator_names={op: t[f"op_{op}"] for ops in query.OPERATORS.values() for op in ops},
                      paging={**shown["keep"], **shown["search"].args()},
                      views={name: url_for("library_page", **{**shown["keep"], **shown["search"].args(),

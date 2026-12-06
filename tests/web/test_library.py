@@ -1,5 +1,7 @@
 """The library in the dashboard (web/library.py): the index of the metadata cache and its builds."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+import json
+import os
 import re
 import threading
 import time
@@ -341,8 +343,8 @@ def album(folder, year="", **kw):
 def test_stats_of_an_empty_catalog():
     stats = library.stats_of(library.Catalog([], []))
     assert stats == library.LibraryStats(
-        albums=0, physical=0, compilations=0, decades=(), without_cover=0, tracks=0, seconds=0.0,
-        average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(),
+        albums=0, physical=0, compilations=0, decades=(), without_cover=0, small_cover=0, tracks=0,
+        seconds=0.0, average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(),
         top_share=0, without_genre=0, artists=0, album_artists=0, track_artists=0, composers=0,
         top_artists=())
 
@@ -396,3 +398,41 @@ def test_stats_worked_out_once_a_build(lib, tmp_path, monkeypatch):
     assert stats.album_artists == 1 and stats.track_artists == 3 and stats.artists == 4
     monkeypatch.setattr(library, "stats_of", lambda _catalog: pytest.fail("worked out again"))
     assert index.stats() is stats
+
+
+@pytest.fixture
+def covers(tmp_path, make_track, image):
+    """A library of 3 albums: a small folder.jpg over a large embedded cover, a cover wider than
+    tall, none."""
+    root = tmp_path / "Music"
+    make_track(root / "A/Small/01.flac", title="T", album="Small", cover=image("big.jpg", 1000, 1000))
+    (root / "A/Small/Folder.JPG").write_bytes(image("small.jpg", 400, 300))
+    make_track(root / "B/Wide/01.flac", title="T", album="Wide", cover=image("wide.jpg", 2400, 1200))
+    make_track(root / "C/None/01.flac", title="T", album="None")
+    scan.run(root, tmp_path / "state", Log())
+    return root
+
+
+def test_cover_sides_of_albums_and_tracks(covers, tmp_path, monkeypatch):
+    index = library.Index(covers, tmp_path / "state")
+    catalog = index.catalog()
+    sides = {a.folder: a.cover_side for a in catalog.albums}
+    assert sides == {"A/Small": 300, "B/Wide": 1200, "C/None": None}
+    assert [a.folder for a in library.find(catalog, "", query.Search(), "cover", "albums").albums] == \
+        ["A/Small", "B/Wide", "C/None"]
+    assert index.stats().small_cover == 1
+    small = library.find(catalog, "", query.PRESET_SEARCHES["smallcover"], "artist", "albums")
+    assert [a.folder for a in small.albums] == ["A/Small"]
+    monkeypatch.setattr(library.artwork, "measure_file", lambda _path: pytest.fail("read again"))
+    assert index._build().album("A/Small").cover_side == 300   # pylint: disable=protected-access
+
+
+def test_cover_side_unknown_in_a_snapshot_of_an_older_version(covers, tmp_path):
+    with MetadataCache(tmp_path / "state") as cache:
+        for path, snap in list(cache.cached(covers)):
+            snap.pop("artwork")
+            cache.db.execute("UPDATE files SET snapshot = ? WHERE path = ?",
+                             (json.dumps(snap), os.fsencode(path)))
+    catalog = library.Index(covers, tmp_path / "state").catalog()
+    sides = {a.folder: a.cover_side for a in catalog.albums}
+    assert sides == {"A/Small": 300, "B/Wide": None, "C/None": None}

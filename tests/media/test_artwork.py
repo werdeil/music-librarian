@@ -10,6 +10,7 @@ import struct
 import unittest
 import zlib
 
+from music_librarian.media import artwork
 from music_librarian.media.artwork import image_size
 
 
@@ -93,3 +94,27 @@ class NotAnImageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_measure_of_bytes():
+    assert artwork.measure(png(800, 600)) == {"format": "png", "width": 800, "height": 600,
+                                              "bytes": len(png(800, 600))}
+    assert artwork.measure(b"not an image") == {"format": None, "width": None, "height": None, "bytes": 12}
+
+
+def test_measure_file_reads_on_past_a_large_profile(tmp_path):
+    profile = b"".join(app_segment(0xE2, b"\0" * 60000) for _ in range(3))
+    path = tmp_path / "folder.jpg"
+    path.write_bytes(jpeg(1200, 1000, before=profile) + b"\0" * 10)
+    assert artwork.measure_file(path) == {"format": "jpeg", "width": 1200, "height": 1000,
+                                          "bytes": path.stat().st_size}
+    path.write_bytes(b"junk")
+    assert artwork.measure_file(path)["width"] is None
+    assert artwork.measure_file(tmp_path / "none.jpg") is None
+
+
+def test_side():
+    def m(width, height):
+        return {"format": "jpeg", "width": width, "height": height, "bytes": 1000}
+    assert artwork.side(m(1200, 1000)) == 1000 and artwork.side(m(None, None)) is None
+    assert artwork.side(None) is None

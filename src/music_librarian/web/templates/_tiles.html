@@ -64,6 +64,7 @@
 {% if has_stats %}
 {% set c.albums = [
     dict(check='cover', n=stats.without_cover, href=url_for('library_page', only='cover'), label='cta_cover'),
+    dict(check='smallcover', n=stats.small_cover, href=url_for('library_page', only='smallcover'), label='cta_smallcover'),
     dict(check='mixed', n=todo.mixed, off='mixed' in switched_off, label='cta_mixed',
          href=url_for('album_page', folder=first_mixed, list='mixed', at=0) if first_mixed else url_for('mixed_albums')),
     dict(check='dates', n=todo.dates, off='dates' in switched_off, label='cta_dates',

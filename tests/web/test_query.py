@@ -68,3 +68,43 @@ def test_presets_and_columns():
     assert query.cell(SONG, "artist") == "Ané; Bob" and query.cell(SONG, "cover") is True
     assert query.cell(SONG, "duration") == "3:20" and query.cell(SONG, "genre") is None
     assert query.cell(SONG, "tag.isrc") == "FR123" and query.cell(SONG, "format") == "m4a"
+
+
+def measured(width, height, size=100_000):
+    return {"format": "jpeg", "width": width, "height": height, "bytes": size}
+
+
+def covered(embedded, folder_jpg=None, flags=("cover",)):
+    snap = {"tags": {}, "duration": 200.0, "artwork": embedded}
+    return query.track_of("Artist/Album", "01.m4a", snap, flags, folder_jpg)
+
+
+@pytest.mark.parametrize("text, kept", [
+    ("coverside:lt:500", True), ("coverside:gt:400", True), ("coverside:between:300:480", True),
+    ("folderside:lt:500", False), ("folderside:eq:1000", True), ("coverside:filled", True),
+])
+def test_cover_sides(text, kept):
+    condition = query.parse(text)
+    held = covered(measured(600, 480), measured(1000, 1200))
+    assert str(condition) == text and condition.keeps(held) is kept
+
+
+def test_cover_side_unknown_or_absent_keeps_no_bound():
+    for held in (covered(None), covered({"format": None, "width": None, "height": None, "bytes": 9})):
+        assert not query.parse("coverside:lt:500").keeps(held)
+        assert query.parse("coverside:empty").keeps(held)
+
+
+def test_small_cover_preset_holds_either_cover():
+    assert "smallcover" in covered(measured(1000, 1000), measured(300, 300)).presets
+    assert "smallcover" in covered(measured(300, 300)).presets
+    assert "smallcover" not in covered(measured(500, 800), measured(500, 500)).presets
+    search = query.from_args(MultiDict([("only", "smallcover")]))
+    assert search.either and search.preset == "smallcover"
+    assert search.args() == {"c": ["coverside:lt:500", "folderside:lt:500"], "match": "any"}
+    assert query.from_args(MultiDict([("c", "coverside:lt:500"), ("c", "folderside:lt:500")])).preset is None
+
+
+def test_cover_cells():
+    held = covered(measured(600, 480), None)
+    assert query.cell(held, "coverside") == "600 × 480" and query.cell(held, "folderside") is None

@@ -99,7 +99,7 @@ src/music_librarian/
 | every night (`--organize-at`) | `organize --since` | refiles the folders changed since the last full pass |
 | every week (`--enrich-at`) | `enrich --rescan` | reads the whole library again, then fills genres, gain, covers and lyrics, and applies the split decisions and artist aliases |
 | every week (`--physical-at`), by hand, or the dashboard's Reviews page | `physical` | reads the Discogs collection, then marks the albums it holds and unmarks the others |
-| by hand | `scan` | fills the metadata cache and prints the track count per genre; writes the genre list from the library's genres when there is none |
+| by hand | `scan` | fills the metadata cache and prints the track count per genre and the embedded covers by smaller side; writes the genre list from the library's genres when there is none |
 | by hand, or the dashboard's Reviews page | `split --review`, `dedupe --review` | asks about the credits and names the library cannot settle |
 | by hand, or an album's page of the dashboard | `tag PATH --set FIELD=VALUE` | rewrites tag fields of tracks, then files them where their new tags put them; the dashboard edits the lyrics and removes the ReplayGain through it too |
 | by hand, or an album's page of the dashboard | `cover FOLDER IMAGE` | puts an image as the album's `folder.jpg`, then embeds it into its tracks |
