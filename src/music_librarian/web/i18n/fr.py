@@ -429,6 +429,8 @@ FR = {
     "tracks_count": "Pistes : {n}",
     "track_one": "{n} piste",
     "track_many": "{n} pistes",
+    "discs_corner": "{n} CD · {tracks}",
+    "discs_count": "{n} disques",
     "page_previous": "Précédents",
     "page_next": "Suivants",
     "album_fields": "Album",

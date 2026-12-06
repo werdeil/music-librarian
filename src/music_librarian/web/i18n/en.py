@@ -422,6 +422,8 @@ EN = {
     "tracks_count": "Tracks: {n}",
     "track_one": "{n} track",
     "track_many": "{n} tracks",
+    "discs_corner": "{n} CD · {tracks}",
+    "discs_count": "{n} discs",
     "page_previous": "Previous",
     "page_next": "Next",
     "album_fields": "Album",

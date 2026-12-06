@@ -123,6 +123,10 @@
                     {% set count = (t.track_one if album.tracks == 1 else t.track_many).format(n=album.tracks) %}
                     {% set corner = album.tracks %}
                     {% endif %}
+                    {% if album.discs > 1 %}
+                    {% set count = t.discs_count.format(n=album.discs) ~ ', ' ~ count %}
+                    {% set corner = t.discs_corner.format(n=album.discs, tracks=corner) %}
+                    {% endif %}
                     <span class="cover">
                         <img src="{{ cover_url(album.folder) }}" alt="" loading="lazy" width="160" height="160">
                         <span class="track-count" title="{{ count }}" aria-label="{{ count }}">{{ corner }}</span>
