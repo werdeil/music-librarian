@@ -639,7 +639,7 @@ EN = {
     "physical_no_collection": "The Discogs collection has not been read yet.",
     "physical_first_run": "Read the Discogs collection",
     "start_review": "Answer",
-    "apply_answers": "Preview these answers",
+    "apply_answers": "Apply to tracks…",
     "review_done": "No question left",
     "unit_split": "credits to settle",
     "unit_dedupe": "groups to settle",

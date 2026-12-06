@@ -648,7 +648,7 @@ FR = {
     "physical_no_collection": "La collection Discogs n'a pas encore été lue.",
     "physical_first_run": "Lire la collection Discogs",
     "start_review": "Répondre",
-    "apply_answers": "Aperçu de ces réponses",
+    "apply_answers": "Appliquer aux morceaux…",
     "review_done": "Plus aucune question",
     "unit_split": "crédits à trancher",
     "unit_dedupe": "groupes à trancher",
