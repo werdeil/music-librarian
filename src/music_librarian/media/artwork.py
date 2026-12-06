@@ -2,6 +2,7 @@
 
 Dependency-free; only the first bytes of a file are ever needed.
 """
+import os
 
 _JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
@@ -94,3 +95,38 @@ def image_size(data):
         if size:
             return size
     return None
+
+
+SMALL = 500   # px, on the smaller side
+SIDE_EDGES = (300, 500, 800, 1000, 1500)   # px: <300, 300-499, 500-799, 800-999, 1000-1499, >=1500
+HEAD_BYTES = 64 * 1024
+
+
+def measure(data):
+    """{"format", "width", "height", "bytes"} of image bytes, the first three None when unknown."""
+    size = image_size(data) or (None, None, None)
+    return {"format": size[0], "width": size[1], "height": size[2], "bytes": len(data)}
+
+
+def measure_file(path):
+    """measure() of an image file, read only as far as its header; None when it cannot be read."""
+    try:
+        with open(path, "rb") as handle:
+            total = os.fstat(handle.fileno()).st_size
+            data = handle.read(HEAD_BYTES)
+            while image_size(data) is None and len(data) < total:
+                more = handle.read(len(data))
+                if not more:
+                    break
+                data += more
+    except OSError:
+        return None
+    return {**measure(data), "bytes": total}
+
+
+def side(measured):
+    """The smaller side in px of a measure(), the one that decides how sharp it shows; None when
+    unknown or there is none."""
+    if not measured or not measured.get("width") or not measured.get("height"):
+        return None
+    return min(measured["width"], measured["height"])

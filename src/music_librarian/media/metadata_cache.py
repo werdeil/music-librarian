@@ -11,7 +11,7 @@ from pathlib import Path
 from music_librarian.media import tags
 
 FILE = "metadata.db"
-VERSION = 7  # bumped when read_snapshot returns other fields
+VERSION = 8  # bumped when read_snapshot returns other fields
 COMMIT_EVERY = 200
 
 
@@ -65,6 +65,14 @@ class MetadataCache:
         prefix = os.fsencode(os.path.join(os.path.abspath(root), ""))
         for key, snap in self.db.execute("SELECT path, snapshot FROM files"):
             if key.startswith(prefix):
+                yield os.fsdecode(key), json.loads(snap)
+
+    def in_folder(self, folder):
+        """(path, snapshot) of every file directly in `folder` in the cache, as last read."""
+        prefix = os.fsencode(os.path.join(os.path.abspath(folder), ""))
+        for key, snap in self.db.execute("SELECT path, snapshot FROM files WHERE substr(path, 1, ?) = ?",
+                                         (len(prefix), prefix)):
+            if b"/" not in key[len(prefix):]:
                 yield os.fsdecode(key), json.loads(snap)
 
     def paths(self, root):

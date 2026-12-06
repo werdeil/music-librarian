@@ -54,7 +54,9 @@ def register(app, ctx, index, later):
         rows = [condition_row(c) for c in shown["search"].conditions] + [condition_row(None)]
         t = texts()
         shown.update(rows=rows, groups=query.GROUPS, operators=query.OPERATORS, bare=query.BARE,
-                     kinds=query.FIELDS, presets=query.PRESETS,
+                     kinds=query.FIELDS,
+                     presets={name: {**search.args(), **shown["keep"]}
+                              for name, search in query.PRESET_SEARCHES.items()},
                      operator_names={op: t[f"op_{op}"] for ops in query.OPERATORS.values() for op in ops},
                      paging={**shown["keep"], **shown["search"].args()},
                      views={name: url_for("library_page", **{**shown["keep"], **shown["search"].args(),
@@ -199,7 +201,8 @@ def register(app, ctx, index, later):
                                total=None if total is None else history.duration(total),
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
-                               followed=followed(rel), work=work, physical=owned, **shown)
+                               followed=followed(rel), work=work, physical=owned,
+                               covers=library.album_covers(ctx.state_dir, folder), **shown)
         return page, status
 
     @app.get("/library/album")

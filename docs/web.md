@@ -21,7 +21,7 @@ Four cards, **Albums**, **Tracks**, **Genres** and **Artists**, each with its fi
 
 | Card | Checks |
 |---|---|
-| Albums | tracks without an embedded cover, inconsistent albums, years to fix, Discogs releases to match |
+| Albums | tracks without an embedded cover, covers under 500 px, inconsistent albums, years to fix, Discogs releases to match |
 | Tracks | without ReplayGain, without lyrics to review, repeated values, guests in the title only, Lyrion's orphan play counts |
 | Genres | outside the validated list, without genre |
 | Artists | credits to split, artists to unify |
@@ -44,6 +44,8 @@ A review switched off leaves its card's count. Then **Operations**: add music, r
 ## The library
 
 The albums of the metadata cache, or their tracks, searched without case or accents. **Advanced search** keeps the tracks by conditions on any tag and on their state (`web/query.py`); the address holds the whole search, to bookmark it.
+
+A cover's size is always its smaller side, the one that decides how sharp it shows. The embedded cover is measured from its header when a file is read into the metadata cache (`artwork` in the snapshot: format, width, height, bytes); a snapshot of an older cache version lacks it, and its cover's size counts as unknown until the file is read again. The album's `folder.jpg` is measured as the album list is built, its header alone, again only when its time or size changes (`library.folder_measure`). An album's size is that of its smallest cover, `folder.jpg` or embedded: the **Cover under 500 px** filter and the overview's count hold either one under 500 px, and sorting by cover size puts the albums of unknown size last. An album's page gives both covers' size: its `folder.jpg` measured as the page opens, its embedded covers as the metadata cache holds them, so not the files the page reads (`library.album_covers`).
 
 Five lists of albums to fix, each album opened from them keeping **Previous**, **Next** and the way back:
 

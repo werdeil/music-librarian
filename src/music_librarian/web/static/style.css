@@ -1474,6 +1474,16 @@ h2.title {
     min-width: 0;
 }
 
+@media (min-width: 641px) {
+    .album-head > div > h2 {
+        margin: 0 0 0.5rem;
+    }
+
+    .album-head > div > p {
+        margin: 0.35rem 0 0;
+    }
+}
+
 .cover-pick {
     position: relative;
     flex: none;

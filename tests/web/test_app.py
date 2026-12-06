@@ -509,7 +509,7 @@ def test_library_section_figures_and_their_rebuild(dashboard, settled, monkeypat
 
 
 @pytest.fixture
-def figures(tmp_path, make_track):
+def figures(tmp_path, make_track, image):
     """A scanned library of 3 albums over the 1970s to the 1990s, with a track of each check."""
     make_track = partial(make_track, disc=1, disctotal=1)   # every album holds its number of discs
     root = tmp_path / "Music"
@@ -518,7 +518,7 @@ def figures(tmp_path, make_track):
         make_track(root / f"A/One/0{n} T.flac", title="T", artist="A", albumartist="A", album="One",
                    track=n, cover=JPEG, extra={"GENRE": "Rock", "DATE": "1975", **gain})
     make_track(root / "A/Two/01 T.flac", title="T", artist="A", albumartist="A", album="Two", track=1,
-               cover=JPEG, extra={"GENRE": "Jazz", "DATE": "1992"})
+               cover=image("small.jpg", 300, 300), extra={"GENRE": "Jazz", "DATE": "1992"})
     make_track(root / "B/Three/01 T.flac", title="T", artist="B; C", albumartist="B", album="Three", track=1,
                composer="D", extra={"DATE": "1999", **gain})
     scan.run(root, tmp_path / "state", Log())
@@ -539,7 +539,9 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert 'aria-label="Albums by decade: 1970s 1, 1980s 0, 1990s 2"' in albums
     assert '<div class="mini-axis"><span>1970</span><span>1990</span></div>' in albums
     assert cta(albums, "cover") == (1, "/library?only=cover") and "<b>1</b> without cover" in albums
-    assert '<span class="score" title="2 of 3 checks with nothing left"' in albums and ">2/3</span>" in albums
+    assert cta(albums, "smallcover") == (1, "/library?only=smallcover")
+    assert "<b>1</b> with a cover under 500\u00a0px" in albums
+    assert '<span class="score" title="2 of 4 checks with nothing left"' in albums and ">2/4</span>" in albums
     tracks = card(page, "tracks")
     assert '<a class="stat-big" href="/library?view=tracks">4</a>' in tracks
     assert "<b>0 h</b>" in tracks and "<b>0 min 00</b> per track" in tracks

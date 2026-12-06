@@ -18,7 +18,7 @@ from music_librarian import dates, repeats
 from music_librarian.core.files import AUDIO_EXT, is_junk, relative
 from music_librarian.dedupe import FIELDS as CREDIT_FIELDS
 from music_librarian.lyrics import INSTRUMENTAL, awaited, is_instrumental
-from music_librarian.media import fields, metadata_cache, tags
+from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.physical import marks
 from music_librarian.split.rules import guests_missing, names_of
@@ -58,6 +58,7 @@ class Album:  # pylint: disable=too-many-instance-attributes  # one per column t
     physical: bool = False   # every track holds the marker of physical
     feat: int = 0   # tracks whose title names a guest after a feat. that the artist does not
     discs: int = 1   # the disc numbers its tracks hold, one for a track without any
+    cover_side: int | None = None   # px: the smaller side of its smallest cover, folder.jpg or embedded
 
 
 SORTS = {
@@ -66,6 +67,7 @@ SORTS = {
     "year": lambda a: (not a.year[:4].isdigit(), -int(a.year[:4]) if a.year[:4].isdigit() else 0,
                        fold(a.artist), fold(a.title)),
     "recent": lambda a: (-a.changed, a.folder),
+    "cover": lambda a: (a.cover_side is None, a.cover_side or 0, fold(a.artist), fold(a.title), a.folder),
 }
 VIEWS = ("albums", "tracks")
 
@@ -94,7 +96,7 @@ def with_awaited(catalog, marked):
     names, flagged = defaultdict(set), {}
     for t in held.values():
         names[t.folder].add(t.name)
-        flagged[id(t)] = query.Track(t.folder, t.name, t.values, t.tags, t.flags | {"awaited"}, t.duration)
+        flagged[id(t)] = replace(t, flags=t.flags | {"awaited"})
     albums = [replace(a, without_lyrics=a.without_lyrics - len(names[a.folder]), awaited=len(names[a.folder]))
               if a.folder in names else a for a in catalog.albums]
     tracks = [flagged.get(id(t), t) for t in catalog.tracks] if flagged else catalog.tracks
@@ -157,6 +159,7 @@ class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per f
     compilations: int
     decades: tuple        # ((first year of the decade, albums), ...), contiguous, empty decades 0
     without_cover: int    # albums with a track without an embedded cover
+    small_cover: int      # albums whose cover_side is under artwork.SMALL
     tracks: int
     seconds: float        # over the tracks of known duration
     average: float | None
@@ -218,6 +221,7 @@ def stats_of(catalog):
         albums=len(catalog.albums), physical=sum(a.physical for a in catalog.albums),
         compilations=sum(a.compilation for a in catalog.albums), decades=decades_of(catalog.albums),
         without_cover=sum(a.folder in uncovered for a in catalog.albums),
+        small_cover=sum(a.cover_side is not None and a.cover_side < artwork.SMALL for a in catalog.albums),
         tracks=tracks, seconds=float(sum(timed)), average=sum(timed) / len(timed) if timed else None,
         durations=tuple(durations),
         without_replaygain=sum("replaygain" not in t.flags for t in catalog.tracks),
@@ -418,6 +422,7 @@ class Index:
         self.settled = {}   # {folder: time.monotonic() its page found nothing to sort out}
         self.reread = {}   # {folder: (time.monotonic() its page read its files, {Album field: value})}
         self.counted = None   # (build, its LibraryStats)
+        self.measured = {}   # {folder.jpg: ((mtime_ns, size), artwork.measure())}, kept between builds
 
     def settle(self, rel, settled):
         """Note whether the page of the album `rel`, read from its files, found no track left to sort
@@ -471,13 +476,16 @@ class Index:
         if cache_stamp(self.state_dir)[0] is None:
             return Catalog([], [], started=started)
         folders, bare, repeated = defaultdict(list), defaultdict(int), defaultdict(int)
-        physical, feat = defaultdict(int), defaultdict(int)
-        tracks, rels, without = [], {}, []
+        physical, feat, sides = defaultdict(int), defaultdict(int), defaultdict(list)
+        tracks, rels, without, covers, measured = [], {}, [], {}, {}
         with part(0, 0.5):
             files = cached_files(self.root, self.state_dir)
         for path, snap in files:
             folder = path.parent
             rel = rels.setdefault(folder, str(folder.relative_to(self.root)))
+            if folder not in covers:
+                covers[folder] = folder_measure(folder, self.measured, measured)
+            embedded = snap.get("artwork")
             folders[folder].append(snap["tags"])
             bare[folder] += not snap.get("lyrics")
             twice = bool(repeats.findings(repeats.from_snapshot(snap)))
@@ -492,7 +500,8 @@ class Index:
                                                                       snap["tags"].get("artist", []))))
                      if held]
             feat[folder] += "feat" in flags
-            tracks.append(query.track_of(rel, path.name, snap, flags))
+            tracks.append(query.track_of(rel, path.name, snap, flags, covers[folder]))
+            sides[folder].append(artwork.side(embedded))
             if not snap.get("lyrics"):
                 without.append((tracks[-1], metadata_cache.metadata(snap)))
         albums = []
@@ -508,12 +517,32 @@ class Index:
                                 dates=dates.problems([first(t, "date", "year") for t in held]),
                                 physical=physical[folder] == len(held), feat=feat[folder],
                                 discs=len({first(t, "discnumber").partition("/")[0].strip() or "1"
-                                           for t in held})))
+                                           for t in held}),
+                                cover_side=min((n for n in (*sides[folder], artwork.side(covers[folder]))
+                                                if n is not None), default=None)))
+        self.measured = measured
         albums.sort(key=lambda a: (fold(a.artist), fold(a.title), a.folder))
         order = {a.folder: i for i, a in enumerate(albums)}
         tracks.sort(key=lambda t: (order[t.folder], query.number_of(t, "disc") or 0,
                                    query.number_of(t, "track") or 0, t.name))
         return Catalog(albums, tracks, without, started=started)
+
+
+def folder_measure(folder: Path, known, measured):
+    """artwork.measure() of the folder's folder.jpg, None without one; taken from `known` while the
+    file's time and size are unchanged, and noted in `measured`."""
+    try:
+        jpg = cover_file(folder)
+        st = jpg.stat() if jpg else None
+    except OSError:
+        return None
+    if jpg is None:
+        return None
+    stamp = st.st_mtime_ns, st.st_size
+    held = known.get(jpg)
+    found = held[1] if held and held[0] == stamp else artwork.measure_file(jpg)
+    measured[jpg] = stamp, found
+    return found
 
 
 def album_folder(root: Path, rel):
@@ -755,6 +784,36 @@ def preview_changes(preview, root: Path, shown=fields.brief):
 def cover_file(folder: Path):
     """The album's folder.jpg, whatever the case of its name, or None."""
     return next((p for p in folder.iterdir() if p.name.lower() == "folder.jpg" and p.is_file()), None)
+
+
+@dataclass(frozen=True)
+class AlbumCovers:
+    folder: dict | None   # artwork.measure() of its folder.jpg, None without one
+    embedded: tuple       # ((artwork.measure(), "none" or "unknown", tracks), ...), the most held first
+
+    @property
+    def same(self):
+        """Whether every track embeds a cover of the folder.jpg's measure."""
+        return self.folder is not None and len(self.embedded) == 1 and self.embedded[0][0] == self.folder
+
+
+def album_covers(state_dir: Path, folder: Path):
+    """The AlbumCovers of the album folder: its folder.jpg measured now, its embedded covers as the
+    metadata cache holds them, none without a cache: the dashboard never creates one."""
+    try:
+        jpg = cover_file(folder)
+    except OSError:
+        jpg = None
+    held = Counter()
+    if (state_dir / metadata_cache.FILE).exists():
+        with MetadataCache(state_dir) as cache:
+            for _path, snap in cache.in_folder(folder):
+                if snap is not None:
+                    unknown = "unknown" if snap.get("cover") else "none"
+                    held[json.dumps(snap["artwork"], sort_keys=True) if snap.get("artwork") else unknown] += 1
+    embedded = tuple((json.loads(key) if key not in ("none", "unknown") else key, n)
+                     for key, n in held.most_common())
+    return AlbumCovers(artwork.measure_file(jpg) if jpg else None, embedded)
 
 
 def cover_version(root: Path, rel):

@@ -7,6 +7,7 @@ first full read a scan takes as long as listing the library. Every command that
 checks tags (enrich and its tools, import) reads through the same cache. Nothing
 in the library is changed. Without a genre list in the state folder, a scan that
 went through the whole library writes one: each genre it found, validated.
+The summary counts the tracks per genre, then the embedded covers by their smaller side.
 
   music-librarian scan                # refresh state/metadata.db, then the summary
   music-librarian scan --force        # read every file again, whatever the cache holds
@@ -15,6 +16,7 @@ Exit codes: 0 = OK, 4 = stopped before the end.
 """
 import sys
 import time
+from bisect import bisect_right
 from collections import Counter
 
 from music_librarian.core import arguments
@@ -23,10 +25,11 @@ from music_librarian.core.log import Log, count
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import state_path
 from music_librarian.enrich.common import album_folders, rough
-from music_librarian.media import metadata_cache
+from music_librarian.media import artwork, metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
 
 PROGRESS_EVERY = 1000
+SIDES = ("< 300 px", "300-499 px", "500-799 px", "800-999 px", "1000-1499 px", ">= 1500 px")
 
 
 def progress(read, seen, total, started):
@@ -36,12 +39,30 @@ def progress(read, seen, total, started):
     return f"{line}, {rough(spent * (total - seen) / seen)} left" if seen < total else line
 
 
+def cover_key(measured):
+    """The line of the covers' summary an embedded cover's artwork.measure(), None for none, counts
+    on: a range of SIDES, "without cover" or "size unknown"."""
+    if not measured:
+        return "without cover"
+    side = artwork.side(measured)
+    return "size unknown" if side is None else SIDES[bisect_right(artwork.SIDE_EDGES, side)]
+
+
+def covers_summary(measured, log):
+    """The embedded covers' artwork.measure() of the readable tracks, by smaller side."""
+    held = Counter(cover_key(m) for m in measured)
+    log("\n--- Embedded covers by smaller side ---")
+    for key in (*SIDES, "size unknown", "without cover"):
+        if held[key]:
+            log(f"{key:>20}: {held[key]}")
+
+
 def run(root, state_dir, log, force=False):
     """Refresh the cache for every music file under `root`; return the exit code."""
     # enrich imports scan, then runs enrich.genres with -m: imported at module level, it would be loaded twice
     from music_librarian.enrich import genres  # pylint: disable=import-outside-toplevel
     per_genre, names = Counter(), Counter()
-    seen, reported, unreadable = [], 0, 0
+    seen, covers, reported, unreadable = [], [], 0, 0
     folders = list(album_folders([str(root)], log))
     total = sum(len(files) for _folder, files in folders)
     log(f"SCAN     {count(total, 'file')} to go through")
@@ -57,6 +78,8 @@ def run(root, state_dir, log, force=False):
                 if snap is None:
                     log(f"ERROR    {path}: no readable tags")
                     unreadable += 1
+                else:
+                    covers.append(snap.get("artwork"))
                 values = metadata_cache.genres(snap)
                 per_genre.update(values[:1] or ["(none)"])
                 names.update(values)
@@ -78,6 +101,7 @@ def run(root, state_dir, log, force=False):
     log("\n--- Tracks per genre ---")
     for genre, n in sorted(per_genre.items(), key=lambda kv: (-kv[1], kv[0])):
         log(f"{n:>8}  {genre}")
+    covers_summary(covers, log)
     return EXIT_STOPPED if stopped else 0
 
 

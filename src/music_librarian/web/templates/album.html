@@ -87,7 +87,7 @@
 {% if bad_value %}<p class="warning">{{ t.bad_value.format(error=bad_value) }}</p>{% endif %}
 {% if cover_refused %}<p class="warning">{{ t.cover_not_an_image }}</p>{% endif %}
 
-<section class="album-head">
+<section class="album-head" data-cover-fits>
     {% set shown_cover = url_for('uploaded_cover', name=new_cover) if new_cover else cover_url(folder) %}
     {% set badge = m.physical_badge(t, '%d/%d' % (physical.marked, physical.tracks) if physical.marked < physical.tracks else none)
                    if physical.marked else '' %}
@@ -107,6 +107,19 @@
         <p class="muted">{{ common.albumartist or '' }}</p>
         <p class="muted">{{ (t.track_one if tracks | length == 1 else t.track_many).format(n=tracks | length) }}
             {%- if total is not none %} · {{ total }}{% endif %}</p>
+        {% macro measured(m) -%}
+        {%- if m.width %}{{ m.width }} × {{ m.height }} px{% else %}{{ t.cover_size_unknown }}{% endif %}
+        {%- endmacro %}
+        {% if covers.same %}
+        <p class="muted cover-sizes">{{ t.cover_label.format(label=t.cover_album, what=measured(covers.folder)) }}</p>
+        {% else %}
+        <p class="muted cover-sizes">{{ t.cover_label.format(label='folder.jpg', what=measured(covers.folder) if covers.folder else t.cover_no_folder) }}
+        {%- for m, n in covers.embedded %}
+            {%- set what = t.cover_size_unknown if m == 'unknown' else t.cover_no_embedded if m == 'none' else measured(m) %}
+            <br>{{ t.cover_label.format(label=t.cover_embedded, what=what) }}
+            {%- if covers.embedded | length > 1 %} · {{ (t.track_one if n == 1 else t.track_many).format(n=n) }}{% endif %}
+        {%- endfor %}</p>
+        {% endif %}
     </div>
 </section>
 

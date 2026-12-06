@@ -1,5 +1,6 @@
 """media.metadata_cache: snapshots kept between passes, re-read when a file changes."""
 # pylint: disable=redefined-outer-name,unused-argument  # pytest fixtures
+import json
 import os
 
 import pytest
@@ -141,3 +142,25 @@ def test_credits_of_a_snapshot(make_track, tmp_path):
     for ext in (".m4a", ".mp3", ".flac"):
         p = make_track(tmp_path / f"t{ext}", title="T", artist="A", albumartist="AA", composer="C")
         assert credit_tags.from_snapshot(tags.read_snapshot(p)) == credit_tags.read(p)
+
+
+def test_snapshot_measures_the_embedded_cover(tmp_path, make_track, image):
+    p = make_track(tmp_path / "01.flac", cover=image("c.jpg", 640, 480))
+    measured = tags.read_snapshot(str(p))["artwork"]
+    assert (measured["format"], measured["width"], measured["height"]) == ("jpeg", 640, 480)
+    assert measured["bytes"] == len(tags.read_cover(str(p)))
+    assert tags.read_snapshot(str(make_track(tmp_path / "02.flac")))["artwork"] is None
+
+
+def test_snapshot_of_an_older_version_read_again(tmp_path, make_track, reads):
+    state = tmp_path / "state"
+    p = make_track(tmp_path / "01.flac", cover=COVER)
+    with MetadataCache(state) as cache:
+        old = {**cache.snapshot(p)}
+        del old["artwork"]
+        cache.db.execute("UPDATE files SET version = ?, snapshot = ?",
+                         (metadata_cache.VERSION - 1, json.dumps(old)))
+    with MetadataCache(state) as cache:
+        assert [snap.get("artwork") for _, snap in cache.cached(tmp_path)] == [None]
+        assert cache.snapshot(p)["artwork"]["bytes"] == len(COVER)
+    assert reads == ["01.flac", "01.flac"]

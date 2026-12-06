@@ -19,7 +19,7 @@
             </div>
             <label class="sort">{{ t.sort_by }}
                 <select name="sort">
-                {% for name in ('artist', 'title', 'year', 'recent') %}
+                {% for name in ('artist', 'title', 'year', 'recent', 'cover') %}
                     <option value="{{ name }}"{% if sort == name %} selected{% endif %}>{{ t['sort_' ~ name] }}</option>
                 {% endfor %}
                 </select>
@@ -80,7 +80,7 @@
             </span>
             <a href="{{ url_for('library_page', **keep) }}"{% if not search.conditions %} aria-current="true"{% endif %}>{{ t.only_all }} <span class="muted">({{ counts.all }})</span></a>
             {% for name, held in presets.items() if counts[name] or search.preset == name %}
-            <a href="{{ url_for('library_page', c=held|list, **keep) }}"{% if search.preset == name %} aria-current="true"{% endif %}>{{ t['only_' ~ name] }} <span class="muted">({{ counts[name] }})</span></a>
+            <a href="{{ url_for('library_page', **held) }}"{% if search.preset == name %} aria-current="true"{% endif %}>{{ t['only_' ~ name] }} <span class="muted">({{ counts[name] }})</span></a>
             {% endfor %}
         </p>
         {% if not listed %}
@@ -135,6 +135,7 @@
                     <span class="album-title">{{ album.title or album.folder }}</span>
                     {% if album.compilation %}<span class="muted compilation">{{ t.field_compilation }}</span>
                     {% else %}<span class="muted">{{ album.artist }}</span>{% endif %}
+                    {% if sort == 'cover' %}<span class="muted cover-side">{{ t.cover_side.format(n=album.cover_side) if album.cover_side else t.cover_side_unknown }}</span>{% endif %}
                 </a>
             </li>
         {% endfor %}
