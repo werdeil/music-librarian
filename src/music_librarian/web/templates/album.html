@@ -107,6 +107,21 @@
         <p class="muted">{{ common.albumartist or '' }}</p>
         <p class="muted">{{ (t.track_one if tracks | length == 1 else t.track_many).format(n=tracks | length) }}
             {%- if total is not none %} · {{ total }}{% endif %}</p>
+        {% macro measured(m) -%}
+        {%- if m.width -%}{{ m.width }} × {{ m.height }} px · {{ m.format | upper }} · {% else %}{{ t.cover_size_unknown }} · {% endif -%}
+        {%- if m.bytes >= 1000000 %}{{ t.size_mb.format(n=('%.1f' % (m.bytes / 1000000)).replace('.', t.decimal)) }}
+        {%- else %}{{ t.size_kb.format(n=(m.bytes / 1000) | round | int) }}{% endif %}
+        {%- endmacro %}
+        {% if covers.same %}
+        <p class="muted cover-sizes">{{ t.cover_label.format(label=t.cover_album, what=measured(covers.folder)) }}</p>
+        {% else %}
+        <p class="muted cover-sizes">{{ t.cover_label.format(label='folder.jpg', what=measured(covers.folder) if covers.folder else t.cover_no_folder) }}
+        {%- for m, n in covers.embedded %}
+            {%- set what = t.cover_size_unknown if m == 'unknown' else t.cover_no_embedded if m == 'none' else measured(m) %}
+            <br>{{ t.cover_label.format(label=t.cover_embedded, what=what) }}
+            {%- if covers.embedded | length > 1 %} · {{ (t.track_one if n == 1 else t.track_many).format(n=n) }}{% endif %}
+        {%- endfor %}</p>
+        {% endif %}
     </div>
 </section>
 

@@ -786,6 +786,34 @@ def cover_file(folder: Path):
     return next((p for p in folder.iterdir() if p.name.lower() == "folder.jpg" and p.is_file()), None)
 
 
+@dataclass(frozen=True)
+class AlbumCovers:
+    folder: dict | None   # artwork.measure() of its folder.jpg, None without one
+    embedded: tuple       # ((artwork.measure(), "none" or "unknown", tracks), ...), the most held first
+
+    @property
+    def same(self):
+        """Whether every track embeds a cover of the folder.jpg's measure."""
+        return self.folder is not None and len(self.embedded) == 1 and self.embedded[0][0] == self.folder
+
+
+def album_covers(catalog, rel, folder: Path):
+    """The AlbumCovers of the album `rel`: its folder.jpg measured now, its embedded covers as the
+    catalog's tracks hold them, from the metadata cache."""
+    try:
+        jpg = cover_file(folder)
+    except OSError:
+        jpg = None
+    held = Counter()
+    for t in (catalog.tracks if catalog else ()):
+        if t.folder == rel:
+            unknown = "unknown" if "cover" in t.flags else "none"
+            held[json.dumps(t.artwork, sort_keys=True) if t.artwork else unknown] += 1
+    embedded = tuple((json.loads(key) if key not in ("none", "unknown") else key, n)
+                     for key, n in held.most_common())
+    return AlbumCovers(artwork.measure_file(jpg) if jpg else None, embedded)
+
+
 def cover_version(root: Path, rel):
     """What changes when the album's cover does, for its URL: the time of its folder.jpg, else
     of its folder; "" for a folder not in the library."""
