@@ -539,6 +539,25 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert ">✓ 2/2</span>" in artists and 'class="ctas"' not in artists
 
 
+def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, settled, cta):
+    make_track(figures / "A/One/03 Song (feat. E).flac", title="Song (feat. E)", artist="A", albumartist="A",
+               album="One", track=3, disc=1, disctotal=1)
+    make_track(figures / "A/One/04 Duet (feat. B).flac", title="Duet (feat. B)", artist="A; B",
+               albumartist="A", album="One", track=4, disc=1, disctotal=1)
+    scan.run(figures, tmp_path / "state", Log())
+    client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
+    tracks = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "tracks")
+    assert cta(tracks, "feat") == (1, "/library/album?folder=A/One&list=feat&at=0")
+    listed = settled(lambda: client.get("/library?only=feat&view=tracks", headers=EN)).get_data(as_text=True)
+    assert "Song (feat. E)" in listed and "Duet (feat. B)" not in listed
+    albums = client.get("/library/feat", headers=EN).get_data(as_text=True)
+    assert "tracks to fix, across 1 albums" in albums and "1 / 4" in albums
+    assert 'href="/library?only=feat&amp;view=tracks">See the tracks</a>' in albums
+    reviews = client.get("/reviews", headers=EN).get_data(as_text=True)
+    assert "Guests in the title only</h2>" in reviews
+    assert 'href="/library/album?folder=A/One&amp;list=feat&amp;at=0">Fix</a>' in reviews
+
+
 def test_library_cards_with_a_genre_list(figures, tmp_path, serve, settled, cta):
     (tmp_path / "state" / "genres.txt").write_text("Rock\n", encoding="utf-8")
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client

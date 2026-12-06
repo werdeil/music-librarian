@@ -107,6 +107,8 @@ def register(app, ctx, index, later):
             return library.with_mixed(everything)
         if name == "dates":
             return library.with_dates(everything)
+        if name == "feat":
+            return library.with_feat(everything)
         return library.without_lyrics(everything, later.times("lyrics"))
 
     def warm(*rels):
@@ -239,6 +241,16 @@ def register(app, ctx, index, later):
         shown, page, pages = paged(albums, library.PAGE)
         return render_template("dates.html", albums=shown, offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
+
+    @app.get("/library/feat")
+    def feat_albums():
+        everything = index.get()
+        if everything is None:
+            return render_template("feat.html", building=True)
+        albums = library.with_feat(everything)
+        shown, page, pages = paged(albums, library.PAGE)
+        return render_template("feat.html", albums=shown, offset=(page - 1) * library.PAGE,
+                               tracks=sum(a.feat for a in albums), count=len(albums), page=page, pages=pages)
 
     @app.get("/library/repeats")
     def repeated_values():

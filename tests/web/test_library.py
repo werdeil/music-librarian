@@ -342,8 +342,9 @@ def test_stats_of_an_empty_catalog():
     stats = library.stats_of(library.Catalog([], []))
     assert stats == library.LibraryStats(
         albums=0, physical=0, compilations=0, decades=(), without_cover=0, tracks=0, seconds=0.0,
-        average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(), top_share=0,
-        without_genre=0, artists=0, album_artists=0, track_artists=0, composers=0, top_artists=())
+        average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(),
+        top_share=0, without_genre=0, artists=0, album_artists=0, track_artists=0, composers=0,
+        top_artists=())
 
 
 def test_stats_of_albums():

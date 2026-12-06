@@ -36,13 +36,13 @@ from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT,
 from music_librarian.web import editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
-                                         with_mixed, without_lyrics)
+                                         with_feat, with_mixed, without_lyrics)
 
 
 LATER = "review-later.json"
 SWITCHED_OFF = "reviews-off.json"
 REVIEWS = ("split", "dedupe", "genres", "physical")
-KINDS = (*REVIEWS, "lyrics", "mixed", "dates")
+KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "feat")
 
 
 def quiet(_msg):
@@ -341,7 +341,8 @@ def register(app, ctx, index, later):
                   physical=lambda _albums: doubts.item()[1],
                   lyrics=lambda albums: None if albums is None else sum(a.without_lyrics for a in albums),
                   mixed=lambda albums: None if albums is None else sum(bool(a.mixed) for a in albums),
-                  dates=lambda albums: None if albums is None else sum(bool(a.dates) for a in albums))
+                  dates=lambda albums: None if albums is None else sum(bool(a.dates) for a in albums),
+                  feat=lambda albums: None if albums is None else sum(a.feat for a in albums))
 
     def everything():
         if "waiting" not in g:
@@ -361,6 +362,7 @@ def register(app, ctx, index, later):
         bare = without_lyrics(albums, later.times("lyrics")) if albums else []
         mixed = with_mixed(albums) if albums else []
         dated = with_dates(albums) if albums else []
+        featuring = with_feat(albums) if albums else []
         WARMER.ask(*[ctx.root / a.folder for a in bare[:2] if (ctx.root / a.folder).is_dir()])
         off = switched_off.get()
         kept = collection.kept(ctx.state_dir)
@@ -373,6 +375,8 @@ def register(app, ctx, index, later):
                                lyrics_albums=len(bare), first_bare=bare[0].folder if bare else None,
                                mixed_albums=len(mixed), first_mixed=mixed[0].folder if mixed else None,
                                dated_albums=len(dated), first_dated=dated[0].folder if dated else None,
+                               feat_albums=len(featuring),
+                               first_feat=featuring[0].folder if featuring else None,
                                list_path=genre_review.path, physical_kept=kept,
                                rules=dict(decisions=len(decisions.entries(reviews.decisions)),
                                           aliases=len(aliases_file.entries(reviews.aliases)),

@@ -6,6 +6,8 @@ import unicodedata
 SEPARATOR = re.compile(r" ?[,/] ?| & | (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
 _CUT = re.compile(f"({SEPARATOR.pattern})", re.IGNORECASE)
 FEAT = re.compile(r" (?:feat\.?|ft\.|featuring) ", re.IGNORECASE)
+_TITLE_FEAT = re.compile(r"[(\[](?:feat\.?|ft\.|featuring) ([^()\[\]]*)[)\]]"
+                         r"| (?:feat\.?|ft\.|featuring) ([^()\[\]]*)", re.IGNORECASE)
 _FEAT_BRACKETS = re.compile(r"[(\[]((?:feat\.?|ft\.|featuring) [^()\[\]]*)[)\]]", re.IGNORECASE)
 LYRION_SEPARATOR = "; "
 KEEP, SPLIT, PENDING = "keep", "split", "?"
@@ -121,6 +123,15 @@ def rewrite(value, known, decisions):
         unique.setdefault(key(name), name)
     new = LYRION_SEPARATOR.join(unique.values())
     return (new if new != value else None), pending
+
+
+def guests_missing(title, artists):
+    """The guests a title names after a feat. that none of the artist values holds."""
+    found = _TITLE_FEAT.search(" ".join(title.split()))
+    if not found:
+        return []
+    held = {key(n) for value in artists for n in names_of(value)}
+    return [g for g in fragments(found[1] or found[2]) if key(g) not in held]
 
 
 def reordered(value, albumartist):

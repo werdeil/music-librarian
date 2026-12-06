@@ -22,7 +22,7 @@ Four cards, **Albums**, **Tracks**, **Genres** and **Artists**, each with its fi
 | Card | Checks |
 |---|---|
 | Albums | tracks without an embedded cover, inconsistent albums, years to fix, Discogs releases to match |
-| Tracks | without ReplayGain, without lyrics to review, repeated values, Lyrion's orphan play counts |
+| Tracks | without ReplayGain, without lyrics to review, repeated values, guests in the title only, Lyrion's orphan play counts |
 | Genres | outside the validated list, without genre |
 | Artists | credits to split, artists to unify |
 
@@ -45,11 +45,12 @@ A review switched off leaves its card's count. Then **Operations**: add music, r
 
 The albums of the metadata cache, or their tracks, searched without case or accents. **Advanced search** keeps the tracks by conditions on any tag and on their state (`web/query.py`); the address holds the whole search, to bookmark it.
 
-Four lists of albums to fix, each album opened from them keeping **Previous**, **Next** and the way back:
+Five lists of albums to fix, each album opened from them keeping **Previous**, **Next** and the way back:
 
 - **inconsistent albums**: tracks disagreeing on an album field (the genre included on a compilation), or a track without its disc number or number of discs, `1/1` for one disc, or without an album artist unless every track of the album is flagged compilation, since `organize` would otherwise file the tracks by their artist, splitting the album among several folders when their artists differ (`library.mixed_fields`);
 - **years to fix**: a track without a year or with more than one (`dates.py`);
 - **repeated values**: a field holding a value twice, or values that differ;
+- **guests in the title only**: a title naming a guest after a feat. that none of the track's artist values holds (`split.rules.guests_missing`), artist and title edited together; the track leaves the list once its artist holds the guest or its title drops the feat.;
 - **tracks without lyrics** to review, neither instrumental nor awaited; **Later** sends an album to the end.
 
 ## Editing an album
