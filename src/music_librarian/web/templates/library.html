@@ -80,7 +80,7 @@
             </span>
             <a href="{{ url_for('library_page', **keep) }}"{% if not search.conditions %} aria-current="true"{% endif %}>{{ t.only_all }} <span class="muted">({{ counts.all }})</span></a>
             {% for name, held in presets.items() if counts[name] or search.preset == name %}
-            <a href="{{ url_for('library_page', **held) }}"{% if search.preset == name %} aria-current="true"{% endif %}>{{ t['only_' ~ name] }} <span class="muted">({{ counts[name] }})</span></a>
+            <a href="{{ url_for('library_page', **held) }}"{% if search.preset == name %} aria-current="true"{% endif %}>{{ t['only_' ~ name].format(px=small_cover) }} <span class="muted">({{ counts[name] }})</span></a>
             {% endfor %}
         </p>
         {% if not listed %}

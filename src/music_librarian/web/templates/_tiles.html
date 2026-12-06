@@ -7,7 +7,7 @@
 <li><{{ tag }} class="cta-btn" data-check="{{ check }}"
     {%- if tag == 'a' %} href="{{ href }}"{% else %} type="button"{% endif %}
     {%- if runs %} data-runs-pass="{{ runs }}"{% endif %}{% if ticks %} data-ticks-only="{{ ticks }}"{% endif %}>
-<span class="what">{% if n is not none %}<b>{{ num(n) }}</b> {{ t[label ~ ('_one' if n == 1 else '_many')] }}{% else %}{{ t[label] }}{% endif %}</span>
+<span class="what">{% if n is not none %}<b>{{ num(n) }}</b> {{ t[label ~ ('_one' if n == 1 else '_many')].format(px=small_cover) }}{% else %}{{ t[label] }}{% endif %}</span>
 <span class="go" aria-hidden="true">›</span></{{ tag }}></li>
 {%- endmacro %}
 

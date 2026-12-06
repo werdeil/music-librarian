@@ -3,8 +3,10 @@ cover — puts an image as an album's folder.jpg, then embeds it into the album'
 
   music-librarian cover FOLDER IMAGE            # dry run
   music-librarian cover "Beyonce/4" ~/4.jpg --apply
+  music-librarian cover "Beyonce/4" ~/4.jpg --no-embed --apply   # folder.jpg alone
 
 FOLDER is an album folder of the library, IMAGE an image file, copied: it is left where it is.
+With --no-embed, only folder.jpg is replaced: the next enrich embeds it where it differs.
 An image in another format than JPEG (PNG, WebP, HEIC…) is converted to JPEG with ffmpeg.
 The folder.jpg it replaces is kept in the state folder (covers/), and both moves go to the
 journal: `music-librarian undo` puts the previous folder.jpg back, which the next enrich
@@ -41,6 +43,7 @@ class Options:
     image: Path
     apply: bool = False
     state_dir: Path = field(default_factory=state_path)
+    embed: bool = True
 
     def __post_init__(self):
         self.root = Path(self.root).resolve()
@@ -103,9 +106,9 @@ class Placing:
     outdated: list
 
 
-def planned(folder: Path, image: Path, rel, state_dir, log):
+def planned(folder: Path, image: Path, rel, state_dir, log, embed=True):
     """The Placing of the image file in the album folder, logged as the dry run shows it, or None
-    once refused."""
+    once refused; without `embed`, no track to embed it into."""
     files = tracks_of(folder) if folder.is_dir() else []
     if not files:
         log(f"REFUSED  (not an album folder of the library)  {rel}")
@@ -121,6 +124,8 @@ def planned(folder: Path, image: Path, rel, state_dir, log):
         old = artwork.image_size(previous.read_bytes()) if previous else None
         was = f"replacing {dimensions(old) if old else 'an unreadable image'}" if previous else "new"
         log(f"COVER    {COVER}  {dimensions(dims)}, {was}  {rel}")
+    if not embed:
+        return Placing(folder, files, data, dims, previous, [])
     with MetadataCache(state_dir) as cache:
         outdated = covers.stale(files, data, cache)
     return Placing(folder, files, data, dims, previous, outdated)
@@ -154,7 +159,7 @@ def cover_pass(opts: Options, log):
     if not opts.folder.is_relative_to(opts.root):
         log(f"REFUSED  (not an album folder of the library)  {rel}")
         return 2
-    placing = planned(opts.folder, opts.image, rel, opts.state_dir, log)
+    placing = planned(opts.folder, opts.image, rel, opts.state_dir, log, opts.embed)
     if placing is None:
         return 2
     stats = {"tracks": len(placing.files)}
@@ -193,12 +198,14 @@ def main(argv=None):
     arguments.add_root(ap)
     ap.add_argument("folder", help="the album folder, relative to the root or absolute")
     ap.add_argument("image", help="the image to put as its cover, converted to JPEG when in another format")
+    ap.add_argument("--no-embed", action="store_true",
+                    help="replace folder.jpg alone, embedded into the tracks by the next enrich")
     arguments.add_apply(ap, "write the cover")
     arguments.add_state_dir(ap)
     arguments.add_syslog(ap)
     args = ap.parse_args(argv)
     opts = Options(root=args.root, folder=Path(args.folder), image=args.image,
-                   apply=args.apply, state_dir=state_path(args.state_dir))
+                   apply=args.apply, state_dir=state_path(args.state_dir), embed=not args.no_embed)
     log = Log(args.syslog)
     return recorded(lambda: run(opts, log), log, opts.state_dir, "cover", opts.apply)
 

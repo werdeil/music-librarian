@@ -1902,6 +1902,49 @@ form.inline {
     font-size: var(--fs-sm);
 }
 
+.cover-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.cover-figure img {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: 6px;
+    background: var(--stat-bg);
+}
+
+.cover-figure figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.6rem;
+}
+
+.cover-size {
+    font-size: var(--fs-lg);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-bright);
+}
+
+.cover-figure .badge {
+    margin-left: 0;
+    border: 1px solid currentcolor;
+}
+
+.cover-figure .cover-check {
+    color: var(--warning);
+}
+
+.cover-figure .cover-exact {
+    color: var(--ok);
+}
+
 .review-later {
     margin-top: 1rem;
 }

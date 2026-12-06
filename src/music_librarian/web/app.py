@@ -20,6 +20,7 @@ from music_librarian.lyrics import enabled_providers
 from music_librarian.tag import genre_list
 from music_librarian.deezer import config as deezer_config, kept as deezer_kept
 from music_librarian.editions import discogs
+from music_librarian.media import artwork
 from music_librarian.physical import collection as physical_collection
 from music_librarian.web import (albums, deezer, failed, history, library, playcounts, reviews, security,
                                  uploads)
@@ -143,7 +144,8 @@ def create_app(ctx: Context, build_now=False):
                     waiting_total=lambda: sum(n or 0 for n in waiting().values()), activity=activity(),
                     orphans_waiting=orphans_waiting,
                     rebuilding=request.endpoint in shows and not settled(request.endpoint),
-                    cover_url=cover_url, build_percent=lambda: build_percent(request.endpoint), place=place())
+                    cover_url=cover_url, build_percent=lambda: build_percent(request.endpoint), place=place(),
+                    small_cover=artwork.SMALL)
 
     def cover_url(rel):
         return url_for("album_cover", folder=rel, v=library.cover_version(ctx.root, rel))

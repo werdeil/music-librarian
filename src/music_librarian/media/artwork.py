@@ -103,7 +103,16 @@ def image_size(data):
     return None
 
 
-SMALL = 500   # px, on the smaller side
+def small_below(environ=os.environ):
+    """The size in px, on the smaller side, under which a cover counts as small: $SMALL_COVER_BELOW,
+    500 by default."""
+    try:
+        return max(1, int(environ.get("SMALL_COVER_BELOW", "")))
+    except ValueError:
+        return 500
+
+
+SMALL = small_below()   # read once: the album list and its filters are built with it
 SIDE_EDGES = (300, 500, 800, 1000, 1500)   # px: <300, 300-499, 500-799, 800-999, 1000-1499, >=1500
 HEAD_BYTES = 64 * 1024
 
