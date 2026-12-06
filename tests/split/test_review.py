@@ -130,3 +130,16 @@ def test_enter_keeps_a_known_name_whole(lib, tmp_path, make_track, answers):
     answers("n", "n", "n", "")
     run(lib, tmp_path, "--review")
     assert decided(tmp_path)["calexico feat. iron & wine"] == "Calexico; Iron & Wine"
+
+
+def test_enter_puts_the_album_artist_first(lib, tmp_path, make_track, answers, capsys):
+    make_track(lib / "Lizzo/Cuz I Love You/01 Tempo.m4a", title="Tempo", artist="Missy Elliott; Lizzo",
+               albumartist="Lizzo")
+    answers("n", "n", "n", "")
+    run(lib, tmp_path, "--review")
+    out = capsys.readouterr().out
+    assert "artist: Missy Elliott; Lizzo  (1 track)  album artist not first" in out
+    assert "album artist first: Lizzo; Missy Elliott" in out
+    assert decided(tmp_path)["missy elliott; lizzo"] == "Lizzo; Missy Elliott"
+    assert run(lib, tmp_path, "--apply") == 0
+    assert credit_tags.read(lib / "Lizzo/Cuz I Love You/01 Tempo.m4a")["artist"] == ["Lizzo; Missy Elliott"]

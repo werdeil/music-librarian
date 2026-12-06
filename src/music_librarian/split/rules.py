@@ -10,6 +10,7 @@ _FEAT_BRACKETS = re.compile(r"[(\[]((?:feat\.?|ft\.|featuring) [^()\[\]]*)[)\]]"
 LYRION_SEPARATOR = "; "
 KEEP, SPLIT, PENDING = "keep", "split", "?"
 PROTECTED = "protected"
+ORDER = "order"
 
 
 def key(name):
@@ -120,6 +121,38 @@ def rewrite(value, known, decisions):
         unique.setdefault(key(name), name)
     new = LYRION_SEPARATOR.join(unique.values())
     return (new if new != value else None), pending
+
+
+def reordered(value, albumartist):
+    """The value's names with the album artist moved first, or None when it is first already or
+    not among them."""
+    names = names_of(value)
+    keys = [key(n) for n in names]
+    if not keys or keys[0] == key(albumartist) or key(albumartist) not in keys:
+        return None
+    i = keys.index(key(albumartist))
+    return LYRION_SEPARATOR.join([names[i], *names[:i], *names[i + 1:]])
+
+
+def ordered(value, albumartist, decisions):
+    """(the artist value to write, waiting): its order as decided, the whole value being the
+    decision's credit; waiting while the album artist is among its names, not first, undecided."""
+    proposal = reordered(value, albumartist)
+    decision = decisions.get(key(value))
+    if proposal is None or decision == KEEP:
+        return value, False
+    if decision == SPLIT:
+        return proposal, False
+    if decision in (None, PENDING):
+        return value, True
+    return LYRION_SEPARATOR.join(names_of(decision)), False
+
+
+def awaits_answer(credit, status, known, decisions):
+    """Whether a question of the review still awaits its answer."""
+    if status == ORDER:
+        return decisions.get(key(credit)) in (None, PENDING)
+    return resolve(credit, known, decisions)[1] in (PENDING, PROTECTED)
 
 
 def decided_names(decisions):

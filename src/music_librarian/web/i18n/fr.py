@@ -658,6 +658,8 @@ FR = {
     "protected_note": ("Aussi artiste d'album : une découpe ici ne réécrit que les tags artiste et "
                        "compositeur, jamais l'artiste de l'album, qui se change depuis la page de son album "
                        "(qui change alors de dossier)."),
+    "order_note": "L'artiste de l'album est parmi ces artistes, mais pas en premier.",
+    "order_button": "Artiste de l'album en premier",
     "split_button": "Découper",
     "keep_button": "Garder entier",
     "names_button": "Écrire ces noms",

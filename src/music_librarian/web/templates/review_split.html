@@ -33,9 +33,20 @@
         <p class="parts"><span class="part whole">{{ item.credit }}</span></p>
         <p class="muted">{% for field in item.fields %}{{ t['field_' ~ field] }} · {% endfor %}{{ t.tracks_count.format(n=item.tracks) }} · {{ t.example }} <a href="{{ url_for('album_page', folder=item.folder) }}"><code>{{ item.example }}</code></a></p>
         {% if item.protected %}<p class="warning">{{ t.protected_note }}</p>{% endif %}
+        {% if item.order %}<p class="warning">{{ t.order_note }}</p>{% endif %}
     </div>
     <p class="step">{{ t.split_becomes }}</p>
     <div class="review-choices">
+        {% if item.order %}
+        <form method="post" action="{{ url_for('answer_split') }}" class="review-choice suggested">
+            {{ hidden(item) }}
+            <input type="hidden" name="names" value="{{ item.parts | join('; ') }}">
+            <h3>{{ t.order_button }}{{ badge(item, 'order') }}</h3>
+            <p class="parts">{% for name in item.parts %}<span class="part">{{ name }}</span>{% endfor %}</p>
+            <p class="muted">{{ t.names_count.format(n=item.parts | length) }}</p>
+            {{ submit(item, 'order', t.order_button, 'names') }}
+        </form>
+        {% else %}
         <form method="post" action="{{ url_for('answer_split') }}" class="review-choice{{ ' suggested' if item.suggested == 'split' }}" data-joints>
             {{ hidden(item) }}
             <input type="hidden" name="names" value="{{ item.parts | join('; ') }}">
@@ -50,6 +61,7 @@
             <p class="muted hint" data-hint hidden>{{ t.join_hint }}</p>
             {{ submit(item, 'split', t.split_button, 'names' if item.joined) }}
         </form>
+        {% endif %}
         <form method="post" action="{{ url_for('answer_split') }}" class="review-choice{{ ' suggested' if item.suggested == 'keep' }}">
             {{ hidden(item) }}
             <h3>{{ t.keep_button }}{{ badge(item, 'keep') }}</h3>

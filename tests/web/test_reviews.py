@@ -124,6 +124,24 @@ def test_split_question_keeps_a_known_name_whole(lib, tmp_path, serve, make_trac
     assert 'value="names" class="primary"' in text
 
 
+def test_split_question_about_the_order(lib, tmp_path, serve, make_track):
+    make_track(lib / "Lizzo/Cuz I Love You/01 Tempo.m4a", title="Tempo", artist="Missy Elliott; Lizzo",
+               albumartist="Lizzo", disc=1, disctotal=1)
+    scan.run(lib, tmp_path / "state", Log())
+    for credit in ("Brian May/Roger Taylor", "Brian May, Roger Taylor, Freddie Mercury"):
+        decisions.record(tmp_path / "state" / decisions.FILE, credit, "keep")
+    d = serve(lib, tmp_path / "state", tmp_path / "Inbox")
+    text = page(d, "/reviews/split")
+    assert "The album artist is among these artists, but not first." in text
+    assert 'name="names" value="Lizzo; Missy Elliott"' in text
+    assert 'value="names" class="primary"' in text
+    d.client.post("/reviews/split", data={"csrf": d.token, "credit": "Missy Elliott; Lizzo",
+                                          "choice": "names", "names": "Lizzo; Missy Elliott",
+                                          "position": "0"})
+    assert decided(d)["missy elliott; lizzo"] == "Lizzo; Missy Elliott"
+    assert "No question left<" in page(d, "/reviews/split")
+
+
 def test_split_answer_with_names_then_undo(d):
     d.client.post("/reviews/split", data={"csrf": d.token, "credit": "Brian May/Roger Taylor",
                                           "choice": "names", "names": "Brian May ; Roger Taylor",

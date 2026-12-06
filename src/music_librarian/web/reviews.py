@@ -31,8 +31,8 @@ from music_librarian.lyrics import awaited
 from music_librarian.media import credit_tags, metadata_cache
 from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
-from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, grouped,
-                                         grouped_names, key, names_of, resolve, suggest)
+from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
+                                         fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
@@ -139,10 +139,10 @@ class Reviews:
         with part(0.3, 0.45):
             known = split.known_from([c for _, c in tracks])
             decided = decisions.load(self.decisions, quiet)
-            _, waiting = split.plan(tracks, known | decided_names(decided), decided)
-            asked = [(credit, n, str(p.relative_to(self.root)), status)
-                     for status in (PENDING, PROTECTED)
-                     for credit, n, p, status in split.by_frequency(waiting, status)]
+            _, left_whole = split.plan(tracks, known | decided_names(decided), decided)
+            asked = [(credit, n, str(p.relative_to(self.root)), status, proposal)
+                     for status in (PENDING, ORDER, PROTECTED)
+                     for credit, n, p, status, proposal in split.by_frequency(left_whole, status)]
         with part(0.45, 0.55):
             aliases, different = aliases_file.load(self.aliases, quiet)
             counts, mbids = dedupe.names_in(tracks, aliases)
@@ -167,17 +167,20 @@ class Reviews:
             decided = decisions.load(self.decisions, quiet)
             current = queues.known | decided_names(decided)
             left = [i for i, item in enumerate(queues.credits)
-                    if resolve(item[0], current, decided)[1] in (PENDING, PROTECTED)]
+                    if awaits_answer(item[0], item[3], current, decided)]
             nxt, number = self.later.pick("split", left, lambda i: key(queues.credits[i][0]), start,
                                           len(queues.credits))
             if nxt is None:
                 return None, len(left)
-            credit, tracks, example, status = queues.credits[nxt]
+            credit, tracks, example, status, proposal = queues.credits[nxt]
+            shown = dict(number=number, total=len(queues.credits), later=key(credit), credit=credit,
+                         tracks=tracks, example=example, folder=str(Path(example).parent))
+            if status == ORDER:
+                return dict(shown, order=True, parts=names_of(proposal), fields=["artist"],
+                            suggested="order"), len(left)
             status = resolve(credit, current, decided)[1]
             parts = grouped_names(credit, current)
-            return dict(number=number, total=len(queues.credits), later=key(credit), credit=credit,
-                        tracks=tracks, example=example, folder=str(Path(example).parent),
-                        protected=status == PROTECTED, parts=parts, pieces=grouped(credit, current),
+            return dict(shown, protected=status == PROTECTED, parts=parts, pieces=grouped(credit, current),
                         joined=parts != fragments(credit),
                         fields=queues.fields.get(key(credit), []),
                         known=[p for p in parts if key(p) in current],

@@ -7,6 +7,9 @@ only splits a credit once decided:
   - a credit that is an album artist somewhere (AC/DC, Earth, Wind & Fire) is kept;
   - any other credit waits for a decision in state/split-decisions.txt, one line
     per credit: "CREDIT => split", "=> keep" or "=> Name A; Name B".
+An artist tag whose names hold the album artist, but not first, waits for a decision
+too, its line being the whole tag value: "=> keep", "=> split" (the album artist
+first) or the names in order.
 --apply writes the credits waiting for a decision at the end of that file, and
 --review asks about them one at a time (see split/review.py).
 
@@ -44,7 +47,8 @@ from music_librarian.split import decisions
 from music_librarian.split.library import (CreditOptions, parser, read_tracks, run_locked,
                                            run_review)
 from music_librarian.split.review import review
-from music_librarian.split.rules import PENDING, PROTECTED, decided_names, key, known_names, rewrite
+from music_librarian.split.rules import (ORDER, PENDING, PROTECTED, decided_names, key, known_names, ordered,
+                                         reordered, rewrite)
 
 FIELDS = ("composer", "artist")
 
@@ -107,8 +111,9 @@ def splittable(tracks):
 
 
 def plan(tracks, known, decided):
-    """({(field, old, new): [files]}, {key: [credit, tracks, first file, status]} left whole,
-    status being PENDING or PROTECTED)."""
+    """({(field, old, new): [files]}, {key: [credit, tracks, first file, status, proposal]} left as
+    they are, status being PENDING or PROTECTED for a credit left whole, ORDER for an artist value
+    whose album artist is not first, `proposal` the value with it first)."""
     changes, pending = defaultdict(list), {}
     fields_of = splittable(tracks)
     for p, tags in tracks:
@@ -116,7 +121,14 @@ def plan(tracks, known, decided):
             values = tags[field]
             new, waiting = rewrite(values[0], known, decided)
             for credit, status in waiting:
-                pending.setdefault(key(credit), [credit, 0, p, status])[1] += 1
+                pending.setdefault(key(credit), [credit, 0, p, status, None])[1] += 1
+            if field == "artist" and len(tags["albumartist"]) == 1 and not waiting:
+                value = new or values[0]
+                final, asked = ordered(value, tags["albumartist"][0], decided)
+                if asked:
+                    proposal = reordered(value, tags["albumartist"][0])
+                    pending.setdefault(key(value), [value, 0, p, ORDER, proposal])[1] += 1
+                new = final if final != values[0] else None
             if new:
                 changes[(field, values[0], new)].append(p)
     return changes, pending
@@ -134,11 +146,12 @@ def review_pass(opts: Options, log):
     tracks = read_tracks(scan, state_dir, log, stats)
     known = library_names(root, state_dir)
     _, pending = plan(tracks, known | decided_names(decided), decided)
-    queue = [(credit, n, p.relative_to(root) if p.is_relative_to(root) else p, status)
-             for status in (PENDING, PROTECTED) for credit, n, p, status in by_frequency(pending, status)]
+    queue = [(credit, n, p.relative_to(root) if p.is_relative_to(root) else p, status, proposal)
+             for status in (PENDING, ORDER, PROTECTED)
+             for credit, n, p, status, proposal in by_frequency(pending, status)]
     answered = review(queue, known, decided, decisions_path, input, log)
     _, left = plan(tracks, known | decided_names(decided), decided)
-    waiting = sum(1 for c in left.values() if c[3] == PENDING)
+    waiting = sum(1 for c in left.values() if c[3] in (PENDING, ORDER))
 
     log("\n--- Review summary ---")
     log(f"{'answered':>20}: {answered}")
@@ -165,9 +178,11 @@ def split_pass(opts: Options, log):
 
     for (field, old, new), files in sorted(changes.items()):
         log(f"SPLIT    {field}: {old}\n         → {new}  ({count(len(files), 'track')})")
-    for credit, n, _, _ in by_frequency(pending, PENDING):
+    for credit, n, _, _, _ in by_frequency(pending, PENDING):
         log(f"REVIEW   {credit}  ({count(n, 'track')})")
-    for credit, n, _, _ in by_frequency(pending, PROTECTED):
+    for value, n, _, _, proposal in by_frequency(pending, ORDER):
+        log(f"ORDER    artist: {value}  ({count(n, 'track')})\n         album artist first: {proposal}")
+    for credit, n, _, _, _ in by_frequency(pending, PROTECTED):
         log(f"GUARDED  {credit}  ({count(n, 'track')}): an album artist, kept unless decided otherwise")
 
     writes = [(p, field, old, new) for (field, old, new), files in sorted(changes.items())
@@ -176,8 +191,8 @@ def split_pass(opts: Options, log):
     stopped = False
     if opts.apply:
         stopped = credit_tags.rewrite_tags(writes, journal, log, stats)
-        new_pending = [c for k, (c, _, _, status) in sorted(pending.items())
-                       if status == PENDING and k not in decided]
+        new_pending = [c for k, (c, _, _, status, _) in sorted(pending.items())
+                       if status in (PENDING, ORDER) and k not in decided]
         if new_pending:
             decisions.append_pending(decisions_path, new_pending)
     journal.close()
@@ -186,9 +201,10 @@ def split_pass(opts: Options, log):
     stats["tags to rewrite"] = len(writes)
     stats["awaiting decision"] = len(by_frequency(pending, PENDING))
     stats["protected"] = len(by_frequency(pending, PROTECTED))
+    stats["to reorder"] = len(by_frequency(pending, ORDER))
     log("\n--- Split summary ---")
     for k in ("scanned", "credits to split", "tags to rewrite", "rewritten",
-              "awaiting decision", "protected", "skipped", "errors"):
+              "awaiting decision", "to reorder", "protected", "skipped", "errors"):
         if stats[k]:
             log(f"{k:>20}: {stats[k]}")
     if pending:

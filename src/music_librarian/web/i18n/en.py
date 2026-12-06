@@ -648,6 +648,8 @@ EN = {
     "known_names": "known names",
     "protected_note": ("Also an album artist: a split here rewrites the artist and composer tags only, "
                        "never the album artist, changed from its album's page (the album then moves)."),
+    "order_note": "The album artist is among these artists, but not first.",
+    "order_button": "Album artist first",
     "split_button": "Split",
     "keep_button": "Keep whole",
     "names_button": "Write these names",

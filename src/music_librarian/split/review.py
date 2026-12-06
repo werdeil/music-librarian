@@ -7,14 +7,20 @@ point and resume where it left off.
 from music_librarian.core.lock import STOP
 from music_librarian.core.log import count
 from music_librarian.split import decisions
-from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, key,
-                                         names_of, resolve, split_answer, suggest)
+from music_librarian.split.rules import (KEEP, ORDER, PROTECTED, SPLIT, awaits_answer, decided_names,
+                                         fragments, key, names_of, resolve, split_answer, suggest)
 
 CHOICES = "s split · k keep · e edit · n later · u undo · q quit"
 
 
 def show(log, position, total, item, known):
-    credit, tracks, example, status = item
+    credit, tracks, example, status, proposal = item
+    if status == ORDER:
+        log(f"REVIEW   [{position}/{total}] artist: {credit}  ({count(tracks, 'track')})"
+            "  album artist not first")
+        log(f"         album artist first: {proposal}")
+        log(f"         e.g. {example}")
+        return
     parts = fragments(credit)
     seen = [p for p in parts if key(p) in known]
     log(f"REVIEW   [{position}/{total}] {credit}  ({count(tracks, 'track')})"
@@ -38,21 +44,24 @@ def answer(ask, hint):
 
 
 def review(queue, known, decided, path, ask, log):
-    """Ask about each (credit, tracks, example, status) of queue not decided yet.
+    """Ask about each (credit, tracks, example, status, proposal) of queue not decided yet.
 
     Writes each answer to the decisions file at `path` and updates `decided`.
     Returns the number of answers kept."""
     history, later, i = [], set(), 0
     while i < len(queue) and not STOP.is_set():
-        credit = queue[i][0]
+        credit, _, _, status, proposal = queue[i]
         current = known | decided_names(decided)
-        status = resolve(credit, current, decided)[1]
-        if key(credit) in later or status not in (PENDING, PROTECTED):
+        if key(credit) in later or not awaits_answer(credit, status, current, decided):
             i += 1
             continue
         show(log, i + 1, len(queue), queue[i], current)
-        hint = suggest(credit, current, status == PROTECTED)
-        decision = answer(ask, split_answer(credit, current) if hint == SPLIT else hint)
+        if status == ORDER:
+            hint = proposal
+        else:
+            hint = suggest(credit, current, resolve(credit, current, decided)[1] == PROTECTED)
+            hint = split_answer(credit, current) if hint == SPLIT else hint
+        decision = answer(ask, hint)
         if decision == "quit":
             break
         if decision == "later":

@@ -184,3 +184,50 @@ def test_decisions_checked_as_text():
     twice = {"name": "brian may/roger taylor", "line": 3, "other": "split"}
     assert decisions.check(text) == [(4, "unreadable", {}), (5, "twice", twice), (6, "unreadable", {})]
     assert not decisions.check(f"{decisions.HEADER}Earth, Wind & Fire => keep\nA, B => ?\n")
+
+
+@pytest.fixture
+def unordered(lib, make_track):
+    for i in range(2):
+        make_track(lib / f"Jennifer Lopez/On the 6/0{i} Feelin' So Good.m4a", title="Feelin' So Good",
+                   artist="Big Pun; Fat Joe; Jennifer Lopez", albumartist="Jennifer Lopez")
+    make_track(lib / "Jennifer Lopez/On the 6/09 Waiting.m4a", title="Waiting",
+               artist="Big Pun, Jennifer Lopez", albumartist="Jennifer Lopez")
+    return lib
+
+
+def artist(p):
+    return credit_tags.read(p)["artist"]
+
+
+def test_an_album_artist_not_first_asked_about(unordered, tmp_path, capsys):
+    track = unordered / "Jennifer Lopez/On the 6/00 Feelin' So Good.m4a"
+    assert run(unordered, tmp_path, "--apply") == 0
+    out = capsys.readouterr().out
+    assert ("ORDER    artist: Big Pun; Fat Joe; Jennifer Lopez  (2 tracks)\n"
+            "         album artist first: Jennifer Lopez; Big Pun; Fat Joe") in out
+    assert "REVIEW   Big Pun, Jennifer Lopez" in out and "ORDER    artist: Big Pun, Jennifer" not in out
+    assert artist(track) == ["Big Pun; Fat Joe; Jennifer Lopez"]
+    path = tmp_path / "state" / decisions.FILE
+    assert "Big Pun; Fat Joe; Jennifer Lopez => ?" in path.read_text(encoding="utf-8")
+    decisions.record(path, "Big Pun; Fat Joe; Jennifer Lopez", "Jennifer Lopez; Big Pun; Fat Joe")
+    assert run(unordered, tmp_path, "--apply") == 0
+    assert artist(track) == ["Jennifer Lopez; Big Pun; Fat Joe"]
+
+
+def test_order_asked_once_the_credit_is_split(unordered, tmp_path, capsys):
+    path = tmp_path / "state" / decisions.FILE
+    decisions.record(path, "Big Pun, Jennifer Lopez", "split")
+    assert run(unordered, tmp_path) == 0
+    assert "ORDER    artist: Big Pun; Jennifer Lopez  (1 track)" in capsys.readouterr().out
+    decisions.record(path, "Big Pun; Jennifer Lopez", "split")
+    assert run(unordered, tmp_path, "--apply") == 0
+    assert artist(unordered / "Jennifer Lopez/On the 6/09 Waiting.m4a") == ["Jennifer Lopez; Big Pun"]
+
+
+def test_an_order_kept(unordered, tmp_path):
+    path = tmp_path / "state" / decisions.FILE
+    decisions.record(path, "Big Pun; Fat Joe; Jennifer Lopez", "keep")
+    assert run(unordered, tmp_path, "--apply") == 0
+    assert artist(unordered / "Jennifer Lopez/On the 6/00 Feelin' So Good.m4a") == \
+        ["Big Pun; Fat Joe; Jennifer Lopez"]
