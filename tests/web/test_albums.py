@@ -38,6 +38,19 @@ def album_form(d, folder, **changes):
     return form
 
 
+def test_library_page_names_the_discs(lib, tmp_path, make_track, serve):
+    for disc in (1, 2):
+        make_track(lib / f"Pink Floyd/The Wall/{disc}-01 T.m4a", title="T", artist="Pink Floyd",
+                   albumartist="Pink Floyd", album="The Wall", track=1, disc=disc, disctotal=2)
+    scan.run(lib, tmp_path / "state", Log())
+    page = serve(lib, tmp_path / "state", tmp_path / "Inbox").client.get("/library", headers=EN)
+    page = page.get_data(as_text=True)
+    corner = ('<span class="track-count" title="2 discs, 2 tracks" aria-label="2 discs, 2 tracks">'
+              '2 CD · 2</span>')
+    assert corner in page
+    assert '<span class="track-count" title="2 tracks" aria-label="2 tracks">2</span>' in page   # one disc
+
+
 def test_library_page(dashboard):
     page = dashboard.client.get("/library", headers=EN).get_data(as_text=True)
     assert '<a href="/library" aria-current="true">All <span class="muted">(2)</span>' in page

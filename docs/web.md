@@ -53,7 +53,9 @@ Five lists of albums to fix, each album opened from them keeping **Previous**, *
 - **years to fix**: a track without a year or with more than one (`dates.py`);
 - **repeated values**: a field holding a value twice, or values that differ;
 - **guests in the title only**: a title naming a guest after a feat. that none of the track's artist values holds (`split.rules.guests_missing`), artist and title edited together; the track leaves the list once its artist holds the guest or its title drops the feat.;
-- **tracks without lyrics** to review, neither instrumental nor awaited; **Later** sends an album to the end.
+- **tracks without lyrics** to review, neither instrumental nor awaited.
+
+In every list but repeated values, **Later** takes the place of **Next**: it sends the album to the end of the list (`state/review-later.json`) and opens the next one.
 
 ## Editing an album
 
@@ -65,7 +67,7 @@ The page reads the tracks from the files. Its fields, the tracks', their lyrics 
 
 ## Reviews
 
-One card per review, each with a switch (`state/reviews-off.json`). The credits, the artist spellings, the genres and the Discogs releases are asked one at a time, as `split --review` and `dedupe --review` ask them ([splitting.md](splitting.md), [dedupe.md](dedupe.md), [physical.md](physical.md)). An answer is written at once to `state/split-decisions.txt`, `state/artist-aliases.txt`, the genre list (`state/genres.txt`, which the first scan writes from the library's genres; until then the genre review waits) or `state/physical.json`, and can be undone; **Later** moves a question to the end (`state/review-later.json`). **Preview these answers** queues the pass that applies them; the weekly tag update applies them too. These files and `state/lyrics-awaited.txt` are also **edited** as text from their page (`web/editor.py`), `physical.json` as one line per answer ([physical.md](physical.md#on-the-dashboard)): each checked whole before it is written as typed, refused when it changed since it was opened, the version it replaces kept in `state/edits/` for one step back; a save builds the review's queue again, so that an answer taken out asks its question again. A validated genre the text drops while tracks carry it is kept as a name of another genre, or let go back to the genre review, as the form is told.
+One card per review, each with a switch (`state/reviews-off.json`). The credits, the artist spellings, the genres and the Discogs releases are asked one at a time, as `split --review` and `dedupe --review` ask them ([splitting.md](splitting.md), [dedupe.md](dedupe.md), [physical.md](physical.md)). An answer is written at once to `state/split-decisions.txt`, `state/artist-aliases.txt`, the genre list (`state/genres.txt`, which the first scan writes from the library's genres; until then the genre review waits) or `state/physical.json`, and can be undone; **Later** moves a question to the end (`state/review-later.json`). **Apply to tracks…** queues a dry run of the pass that applies them; the weekly tag update applies them too. These files and `state/lyrics-awaited.txt` are also **edited** as text from their page (`web/editor.py`), `physical.json` as one line per answer ([physical.md](physical.md#on-the-dashboard)): each checked whole before it is written as typed, refused when it changed since it was opened, the version it replaces kept in `state/edits/` for one step back; a save builds the review's queue again, so that an answer taken out asks its question again. A validated genre the text drops while tracks carry it is kept as a name of another genre, or let go back to the genre review, as the form is told.
 
 ## Adding music
 

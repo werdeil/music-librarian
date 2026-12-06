@@ -46,6 +46,16 @@
         </ul>
         {% endif %}
         {% if not busy %}<p class="muted activity-heading">{{ t.activity_none }}</p>{% endif %}
+        {% if activity.last and not busy %}{% set run = activity.last %}
+        <p class="muted activity-heading">{{ t.last_run }}</p>
+        <ul class="activity-items">
+            <li><a class="activity-what" href="{{ url_for('run_page', run_id=run.id) }}">
+                    <span>{{ t.commands.get(run.command, run.command) }} {{ m.status(t, run) }}</span>
+                    <span class="muted">{{ t.apply if run.apply else t.dry_run }} · {{ run.when }}{% if run.duration %} · {{ run.duration }}{% endif %}</span>
+                    <span class="muted">{{ m.origin(t, run) }}</span>
+                </a></li>
+        </ul>
+        {% endif %}
         <a class="button activity-history" href="{{ url_for('history') }}">{{ m.icon('clock') }}{{ t.history }}</a>
     </div>
 </details>

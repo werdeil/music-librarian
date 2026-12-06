@@ -228,28 +228,25 @@ def create_app(ctx: Context, build_now=False):
         todo = dict(waiting(), failed=len(inbox or ()), orphans=orphans_waiting(),
                     repeats=None if everything is None else sum(a.repeated for a in everything),
                     deezer_arl=int(bool(downloads and (downloads["refused"] or not downloads["arl"]))))
-        bare = library.without_lyrics(everything, later.times("lyrics")) if everything else []
         return dict(todo=todo, switched_off=set(reviews.KINDS) - set(todo), stats=stats,
                     scanned=library.cache_stamp(ctx.state_dir)[0] is not None,
                     building=stats is not None and not index.albums.ready(),
                     percent=round(100 * index.albums.progress()),
                     physical_kept=physical_collection.kept(ctx.state_dir) is not None,
                     deezer_arl_missing=bool(downloads and not downloads["arl"]),
-                    genre_list=genre_list(ctx.state_dir, lambda _msg: None) is not None,
-                    first_bare=bare[0].folder if bare else None,
-                    first_mixed=next((a.folder for a in library.with_mixed(everything or [])), None),
-                    first_dated=next((a.folder for a in library.with_dates(everything or [])), None),
-                    first_feat=next((a.folder for a in library.with_feat(everything or [])), None))
+                    genre_list=genre_list(ctx.state_dir, lambda _msg: None) is not None)
 
     @app.get("/tiles")
     def tiles_fragment():
         return render_template("_tiles.html", **to_do(inbox_state(ctx.inbox)))
 
     def activity():
-        """The passes running now, and those the dashboard queued, for the header."""
+        """The passes running now, those the dashboard queued and the last one ended, for the header."""
+        recent = runs.recent(ctx.state_dir, 20)
         running = [dict(shown(r), stoppable=stoppable(ctx, r))
-                   for r in runs.recent(ctx.state_dir, 20) if runs.status(r) == runs.RUNNING]
-        return dict(running=running, queued=ctx.requests.pending() if ctx.requests else [],
+                   for r in recent if runs.status(r) == runs.RUNNING]
+        last = next((shown(r) for r in recent if runs.status(r) != runs.RUNNING), None)
+        return dict(running=running, queued=ctx.requests.pending() if ctx.requests else [], last=last,
                     lyrion_scan=lyrion_scan())
 
     def lyrion_scan():

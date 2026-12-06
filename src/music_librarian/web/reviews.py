@@ -19,7 +19,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from types import SimpleNamespace
 
-from flask import abort, g, redirect, render_template, request, url_for
+from flask import abort, g, jsonify, redirect, render_template, request, url_for
 
 from music_librarian import dedupe, split
 from music_librarian.dedupe import aliases as aliases_file
@@ -185,6 +185,16 @@ class Reviews:
                         fields=queues.fields.get(key(credit), []),
                         known=[p for p in parts if key(p) in current],
                         suggested=suggest(credit, current, status == PROTECTED)), len(left)
+
+    def known(self, names):
+        """Those of `names` the library or a decision already holds, as the split's choice marks
+        them; none until the queue is first built."""
+        queues = self.queues.get()
+        if queues is None:
+            return []
+        with self.lock:
+            current = queues.known | decided_names(decisions.load(self.decisions, quiet))
+        return [n for n in names if key(n) in current]
 
     def decide(self, credit, decision):
         """Write the decision; return the one it replaced, for an undo."""
@@ -360,9 +370,9 @@ def register(app, ctx, index, later):
         left = everything()
         albums = index.get()
         bare = without_lyrics(albums, later.times("lyrics")) if albums else []
-        mixed = with_mixed(albums) if albums else []
-        dated = with_dates(albums) if albums else []
-        featuring = with_feat(albums) if albums else []
+        mixed = with_mixed(albums, later.times("mixed")) if albums else []
+        dated = with_dates(albums, later.times("dates")) if albums else []
+        featuring = with_feat(albums, later.times("feat")) if albums else []
         WARMER.ask(*[ctx.root / a.folder for a in bare[:2] if (ctx.root / a.folder).is_dir()])
         off = switched_off.get()
         kept = collection.kept(ctx.state_dir)
@@ -473,6 +483,10 @@ def register(app, ctx, index, later):
                 decision) or names_of(decision)
         return render_template("review_split.html", item=item, left=left, done=done,
                                rules=len(decisions.entries(reviews.decisions)))
+
+    @app.get("/reviews/split/known")
+    def known_names():
+        return jsonify(known=reviews.known(request.args.getlist("name")[:50]))
 
     @app.post("/reviews/split")
     def answer_split():
