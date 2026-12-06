@@ -95,7 +95,7 @@ def test_split_question_shows_the_tags_today_and_each_answer(d):
 def test_split_recorded_shows_the_names_written(d):
     response = d.client.post("/reviews/split", data={"csrf": d.token, "credit": "Brian May/Roger Taylor",
                                                      "choice": "split"})
-    recorded = page(d, response.location).split('class="recorded"')[1].split("</form>")[0]
+    recorded = page(d, response.location).split('class="recorded panel panel-done"')[1].split("</form>")[0]
     assert '<span class="part known">Brian May</span><span class="part known">Roger Taylor</span>' in recorded
 
 
