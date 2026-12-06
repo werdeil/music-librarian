@@ -325,6 +325,7 @@ FR = {
     "opt_rescan": "relire d'abord tous les fichiers (même inchangés)",
     "opt_genres": "aligner les genres sur la liste validée",
     "opt_replaygain": "mesurer le ReplayGain manquant",
+    "opt_cover_files": "mettre en place le folder.jpg de chaque album depuis sa meilleure image",
     "opt_covers": "intégrer folder.jpg dans les pistes",
     "opt_lyrics": "chercher les paroles",
     "opt_dates": "ramener les dates à l'année de l'édition",

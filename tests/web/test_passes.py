@@ -105,14 +105,15 @@ def test_options_taken_from_the_form(tmp_path, requests):
                                  "repeats": "1", "split": "1", "since": "1", "retry": "1", "csrf": token})
     client.post("/passes", data={"command": "rm", "csrf": token})
     assert [(r.command, r.options) for r in requests.pending()] == \
-        [("enrich", {"rescan": True, "no_covers": True, "no_lyrics": True, "no_dates": True,
-                     "no_dedupe": True})]
+        [("enrich", {"rescan": True, "no_cover_files": True, "no_covers": True, "no_lyrics": True,
+                     "no_dates": True, "no_dedupe": True})]
 
 
 def test_enrich_options_shown_ticked(tmp_path, requests):
     _, client, _ = dashboard(tmp_path, requests)
     page = client.get("/", headers=EN).get_data(as_text=True)
-    for box in ("genres", "replaygain", "covers", "lyrics", "dates", "repeats", "split", "dedupe"):
+    for box in ("genres", "replaygain", "cover_files", "covers", "lyrics", "dates", "repeats", "split",
+                "dedupe"):
         assert f'name="{box}" value="1" checked' in page
     assert 'name="rescan" value="1">' in page and "no_" not in page
     assert "retry" not in page

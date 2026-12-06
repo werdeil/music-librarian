@@ -318,6 +318,7 @@ EN = {
     "opt_rescan": "first read even the unchanged files",
     "opt_genres": "align the genres with the validated list",
     "opt_replaygain": "measure the missing ReplayGain",
+    "opt_cover_files": "put each album's folder.jpg in place from its best image",
     "opt_covers": "embed folder.jpg into the tracks",
     "opt_lyrics": "look the lyrics up",
     "opt_dates": "cut the dates down to the edition's year",

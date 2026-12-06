@@ -16,7 +16,6 @@ the end.
 import secrets
 import shlex
 import sys
-import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,12 +28,10 @@ from music_librarian.core.log import Log, count
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import state_path
 from music_librarian.enrich import covers
-from music_librarian.importer import COVER
-from music_librarian.media import artwork, tags, tool
+from music_librarian.media import artwork, tags
+from music_librarian.media.artwork import COVER, KEPT, NotAnImage, as_jpeg
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.split.library import run_locked
-
-KEPT = "covers"
 
 
 @dataclass
@@ -63,28 +60,6 @@ def present(folder: Path):
 
 def dimensions(dims):
     return f"{dims[1]}x{dims[2]}"
-
-
-class NotAnImage(Exception):
-    """Bytes ffmpeg cannot read as an image."""
-
-
-def as_jpeg(data):
-    """(JPEG bytes, artwork.image_size() of them) of an image in any format ffmpeg reads, the
-    bytes as they are for a JPEG. Raises NotAnImage."""
-    dims = artwork.image_size(data)
-    if dims and dims[0] == "jpeg":
-        return data, dims
-    with tempfile.TemporaryDirectory() as work:
-        source, target = Path(work) / "image", Path(work) / "cover.jpg"
-        source.write_bytes(data)
-        done = tool.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(source), "-frames:v", "1",
-                         "-pix_fmt", "yuvj420p", "-q:v", "2", str(target)], tool.PROBE_SECONDS)
-        converted = target.read_bytes() if done.returncode == 0 and target.exists() else b""
-    dims = artwork.image_size(converted)
-    if not dims:
-        raise NotAnImage(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "not an image")
-    return converted, dims
 
 
 def read_image(image: Path, log):

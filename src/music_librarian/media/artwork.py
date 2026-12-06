@@ -1,8 +1,14 @@
-"""Read an image's dimensions from its header bytes.
-
-Dependency-free; only the first bytes of a file are ever needed.
+"""Read an image's dimensions from its header bytes (only the first bytes of a file are ever
+needed), measure a cover, and convert an image to JPEG with ffmpeg.
 """
 import os
+import tempfile
+from pathlib import Path
+
+from music_librarian.media import tool
+
+COVER = "folder.jpg"
+KEPT = "covers"   # where a replaced folder.jpg goes, in the state folder
 
 _JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
@@ -130,3 +136,25 @@ def side(measured):
     if not measured or not measured.get("width") or not measured.get("height"):
         return None
     return min(measured["width"], measured["height"])
+
+
+class NotAnImage(Exception):
+    """Bytes ffmpeg cannot read as an image."""
+
+
+def as_jpeg(data):
+    """(JPEG bytes, image_size() of them) of an image in any format ffmpeg reads, the bytes as they
+    are for a JPEG. Raises NotAnImage."""
+    dims = image_size(data)
+    if dims and dims[0] == "jpeg":
+        return data, dims
+    with tempfile.TemporaryDirectory() as work:
+        source, target = Path(work) / "image", Path(work) / "cover.jpg"
+        source.write_bytes(data)
+        done = tool.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(source), "-frames:v", "1",
+                         "-pix_fmt", "yuvj420p", "-q:v", "2", str(target)], tool.PROBE_SECONDS)
+        converted = target.read_bytes() if done.returncode == 0 and target.exists() else b""
+    dims = image_size(converted)
+    if not dims:
+        raise NotAnImage(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "not an image")
+    return converted, dims
