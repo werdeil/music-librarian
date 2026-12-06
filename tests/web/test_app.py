@@ -536,7 +536,7 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert "<b>0 h</b>" in tracks and "<b>0 min 00</b> per track" in tracks
     assert "<title>Under 2 min: 4</title>" in tracks and "<span>10\u2032+</span>" in tracks
     assert cta(tracks, "replaygain") == (1, "/library?only=replaygain&view=tracks")
-    assert cta(tracks, "lyrics") == (4, "/library/album?folder=A/One&list=lyrics&at=0")
+    assert cta(tracks, "lyrics") == (4, "/library/lyrics")
     assert cta(tracks, "repeats") is None and cta(tracks, "orphans") is None
     genres = card(page, "genres")
     assert '<a class="stat-big" href="/library">2</a>' in genres
@@ -565,7 +565,7 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
     scan.run(figures, tmp_path / "state", Log())
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
     tracks = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "tracks")
-    assert cta(tracks, "feat") == (1, "/library/album?folder=A/One&list=feat&at=0")
+    assert cta(tracks, "feat") == (1, "/library/feat")
     listed = settled(lambda: client.get("/library?only=feat&view=tracks", headers=EN)).get_data(as_text=True)
     assert "Song (feat. E)" in listed and "Duet (feat. B)" not in listed
     albums = client.get("/library/feat", headers=EN).get_data(as_text=True)

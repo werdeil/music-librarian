@@ -30,7 +30,7 @@ def d(tmp_path, make_track, serve):
 
 def test_tile_and_list(d, cta, settled):
     home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
-    assert cta(home, "dates") == (2, "/library/album?folder=B/Whole&list=dates&at=0")
+    assert cta(home, "dates") == (2, "/library/dates")
     assert "<b>2</b> with years to fix" in home
     page = d.client.get("/library/dates", headers=EN).get_data(as_text=True)
     assert TO_FIX.format(2) in page and "A/Good" not in page

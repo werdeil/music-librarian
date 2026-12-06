@@ -65,9 +65,9 @@
 {% set c.albums = [
     dict(check='cover', n=stats.without_cover, href=url_for('library_page', only='cover'), label='cta_cover'),
     dict(check='mixed', n=todo.mixed, off='mixed' in switched_off, label='cta_mixed',
-         href=url_for('album_page', folder=first_mixed, list='mixed', at=0) if first_mixed else url_for('mixed_albums')),
+         href=url_for('mixed_albums')),
     dict(check='dates', n=todo.dates, off='dates' in switched_off, label='cta_dates',
-         href=url_for('album_page', folder=first_dated, list='dates', at=0) if first_dated else url_for('dated_albums')),
+         href=url_for('dated_albums')),
 ] + ([dict(check='physical', n=todo.physical, off='physical' in switched_off, label='cta_physical',
            href=url_for('review_physical'))] if physical_kept else []) %}
 {% set c.tracks = [
@@ -75,10 +75,10 @@
          href=url_for('library_page', only='replaygain', view='tracks'),
          runs='enrich' if pass_dialogs else none, ticks='replaygain' if pass_dialogs else none),
     dict(check='lyrics', n=todo.lyrics, off='lyrics' in switched_off, label='cta_lyrics',
-         href=url_for('album_page', folder=first_bare, list='lyrics', at=0) if first_bare else url_for('missed_lyrics')),
+         href=url_for('missed_lyrics')),
     dict(check='repeats', n=todo.repeats, label='cta_repeats', href=url_for('repeated_values')),
     dict(check='feat', n=todo.feat, off='feat' in switched_off, label='cta_feat',
-         href=url_for('album_page', folder=first_feat, list='feat', at=0) if first_feat else url_for('feat_albums')),
+         href=url_for('feat_albums')),
 ] + ([dict(check='orphans', n=todo.orphans, label='cta_orphans', href=url_for('lyrion_page'))] if ctx.lyrion else []) %}
 {% set c.genres = [
     dict(check='genres', n=todo.genres if genre_list else 1, unset=not genre_list, off='genres' in switched_off,

@@ -56,7 +56,7 @@ def test_mixed_fields(tags, mixed):
 
 def test_tile_and_list(d, cta, settled):
     home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
-    assert cta(home, "mixed") == (3, "/library/album?folder=A/B&list=mixed&at=0")
+    assert cta(home, "mixed") == (3, "/library/mixed")
     page = d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
     assert '<span class="tile-value">3</span> <span>albums to fix</span>' in page
     assert "folder=Compilations/E" in page                           # one genre on a compilation too
