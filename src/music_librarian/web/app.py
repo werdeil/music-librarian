@@ -241,10 +241,12 @@ def create_app(ctx: Context, build_now=False):
         return render_template("_tiles.html", **to_do(inbox_state(ctx.inbox)))
 
     def activity():
-        """The passes running now, and those the dashboard queued, for the header."""
+        """The passes running now, those the dashboard queued and the last one ended, for the header."""
+        recent = runs.recent(ctx.state_dir, 20)
         running = [dict(shown(r), stoppable=stoppable(ctx, r))
-                   for r in runs.recent(ctx.state_dir, 20) if runs.status(r) == runs.RUNNING]
-        return dict(running=running, queued=ctx.requests.pending() if ctx.requests else [],
+                   for r in recent if runs.status(r) == runs.RUNNING]
+        last = next((shown(r) for r in recent if runs.status(r) != runs.RUNNING), None)
+        return dict(running=running, queued=ctx.requests.pending() if ctx.requests else [], last=last,
                     lyrion_scan=lyrion_scan())
 
     def lyrion_scan():
