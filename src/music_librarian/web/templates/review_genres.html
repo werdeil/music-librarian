@@ -11,7 +11,7 @@
 <section>
     <h2>{{ icon('genres') }}{{ t.genre_review }}</h2>
     {% if done %}
-    <form method="post" action="{{ url_for('undo_genre') }}" class="recorded">
+    <form method="post" action="{{ url_for('undo_genre') }}" class="recorded panel panel-done">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="genre" value="{{ done.genre }}">
         <input type="hidden" name="alias" value="{{ done.alias or '' }}">

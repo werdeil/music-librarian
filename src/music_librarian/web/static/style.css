@@ -1671,8 +1671,11 @@ form.inline {
 }
 
 .review-now {
-    padding: 0.2rem 1rem 0.4rem;
-    border-left: 3px solid var(--border-color);
+    padding: 0.2rem 1rem 0.8rem;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--text-muted);
+    border-radius: 10px;
+    background: rgb(0 0 0 / 18%);
 }
 
 .review-now .step {
@@ -1710,17 +1713,33 @@ form.inline {
     flex-direction: column;
     gap: 0.6rem;
     padding: 0.8rem 1rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border: 1px solid #555;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 4%);
 }
 
 .review-choice.suggested {
     border-color: var(--accent-color);
+    background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    box-shadow: inset 4px 0 0 var(--accent-color);
 }
 
 .review-choice h3,
 .review-choice p {
     margin: 0;
+}
+
+.review-choice > h3 {
+    margin: -0.8rem -1rem 0.2rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid #555;
+    border-radius: 10px 10px 0 0;
+    background: rgb(255 255 255 / 6%);
+}
+
+.review-choice.suggested > h3 {
+    border-bottom-color: color-mix(in srgb, var(--accent-color) 50%, transparent);
+    background: color-mix(in srgb, var(--accent-color) 18%, transparent);
 }
 
 .review-choice .parts {
@@ -1858,8 +1877,14 @@ form.inline {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 1rem;
+    margin: 0 0 1rem;
     font-size: var(--fs-sm);
+}
+
+.recorded > .muted:first-of-type {
+    flex-basis: 100%;
+    color: var(--ok);
+    font-weight: 600;
 }
 
 .review-building {
@@ -2806,6 +2831,12 @@ table.tracks .lyrics-row input[type="checkbox"] {
 .leaving main {
     opacity: 0.5;
     pointer-events: none;
+}
+
+.leaving button.loading-from:not(.primary) {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--text-on-accent);
 }
 
 .leaving button.loading-from > .icon:first-child {
