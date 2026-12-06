@@ -26,6 +26,9 @@ The comparison is on bytes, not on dimensions, so replacing a folder.jpg with a
 tracks that actually differ are rewritten, so an interrupted run resumes
 cheaply. A stop request lets the current album finish, then stops (exit code 4);
 a failed album gives exit code 2.
+
+A cover file that is neither JPEG nor PNG (WebP, GIF, BMP) is skipped: an MP4
+cover can only be one of the two.
 """
 
 import argparse
@@ -38,6 +41,9 @@ from music_librarian.core.state import state_path
 from music_librarian.enrich.common import album_folders, finish, label
 from music_librarian.media import artwork, tags
 from music_librarian.media.metadata_cache import MetadataCache
+
+# The formats an MP4 covr atom declares; ID3 and FLAC follow so a cover reads the same everywhere.
+MIMES = {"jpeg": "image/jpeg", "png": "image/png"}
 
 
 def read_folder_cover(folder, name):
@@ -70,11 +76,12 @@ def stale(files, data, cache):
 
 
 def process(folder, files, data, dims, log):
-    """Write `data` into every track given, returning the failures as text."""
+    """Write `data` into every track given, declared in the format `dims` names (JPEG or PNG),
+    returning the failures as text."""
     failures = []
     for path in files:
         try:
-            tags.write_cover(path, data)
+            tags.write_cover(path, data, MIMES[dims[0]])
         except tags.CoverTagError as exc:
             failures.append(f"{os.path.basename(path)}: {exc}")
     rel = label(folder)
@@ -110,7 +117,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     log = Log()
 
-    counts = dict.fromkeys(("scanned", "re-tagged", "up to date", f"without {args.name}", "failed"), 0)
+    unsupported = f"{args.name} not JPEG or PNG"
+    counts = dict.fromkeys(("scanned", "re-tagged", "up to date", f"without {args.name}", unsupported,
+                            "failed"), 0)
     added = 0
     stopped = False
 
@@ -131,6 +140,10 @@ def main(argv=None):
                 continue
 
             data, dims = cover
+            if dims[0] not in MIMES:
+                counts[unsupported] += 1
+                log(f"SKIPPED  ({args.name} is {dims[0].upper()}, not JPEG or PNG)  {rel}")
+                continue
             outdated = stale(files, data, cache)
             if not outdated:
                 counts["up to date"] += 1
