@@ -3,6 +3,9 @@
 import struct
 
 import pytest
+from mutagen.flac import FLAC
+from mutagen.id3 import ID3
+from mutagen.mp4 import MP4, MP4Cover
 
 from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.enrich import common, covers
@@ -85,8 +88,29 @@ def test_write_failure_is_exit_2(album, monkeypatch):
     d, _ = album
     (d / "folder.jpg").write_bytes(jpeg(600, 600))
 
-    def broken(path, data):
+    def broken(path, data, mime):
         raise tags.CoverTagError("read-only file")
 
     monkeypatch.setattr(tags, "write_cover", broken)
     assert covers.main([str(d)]) == 2
+
+
+def test_png_declared_as_png(album, image):
+    d, tracks = album
+    png = image("cover.png", 64, 64)
+    (d / "folder.jpg").write_bytes(png)
+    assert covers.main([str(d)]) == 0
+    m4a, mp3, flac = (str(t) for t in tracks)
+    assert MP4(m4a)["covr"][0].imageformat == MP4Cover.FORMAT_PNG
+    assert ID3(mp3).getall("APIC")[0].mime == "image/png"
+    assert FLAC(flac).pictures[0].mime == "image/png"
+
+
+def test_other_format_skipped(album, image, capsys):
+    d, tracks = album
+    (d / "folder.jpg").write_bytes(image("cover.gif", 64, 64))
+    assert covers.main([str(d)]) == 0
+    out = capsys.readouterr().out
+    assert "SKIPPED  (folder.jpg is GIF, not JPEG or PNG)" in out
+    assert "folder.jpg not JPEG or PNG: 1" in out
+    assert all(tags.read_cover(str(t)) is None for t in tracks)
