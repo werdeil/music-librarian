@@ -114,7 +114,7 @@ def test_home_shows_latest_runs_problems_and_inbox(client, ctx):
     last = record(ctx, "organize")
     (ctx.inbox / "New Album").mkdir()
     (ctx.inbox / "_failed" / "Broken").mkdir(parents=True)
-    page = client.get("/", headers=EN).get_data(as_text=True)
+    page = client.get("/", headers=EN).get_data(as_text=True).split("<main>")[1]
     assert f"/runs/{last}" in page and f"/runs/{first}" not in page        # the latest of each command
     row = page[page.index(f"/runs/{last}") - 200:page.index(f"/runs/{last}")]
     assert '<tr class="row-link">' in row
@@ -310,6 +310,15 @@ def test_unknown_run(client):
     assert "No such run" in client.get("/runs/42", headers=EN).get_data(as_text=True)
 
 
+def test_last_run_shown_while_nothing_runs(client, ctx):
+    run_id = record(ctx, "organize", apply=False)
+    header = client.get("/activity", headers=EN).get_data(as_text=True)
+    assert "Last run" in header and f'href="/runs/{run_id}"' in header and "dry run" in header
+    unfinished(ctx, "enrich", os.getpid())
+    header = client.get("/activity", headers=EN).get_data(as_text=True)
+    assert "Last run" not in header and f'href="/runs/{run_id}"' not in header
+
+
 def test_running_run_followed_live(client, ctx):
     run_id = unfinished(ctx, "enrich", os.getpid())
     page = client.get(f"/runs/{run_id}", headers=EN).get_data(as_text=True)
@@ -362,7 +371,7 @@ def test_problems_marked_checked_from_their_page(client, ctx):
     assert f"/runs/{first}?problems=1\"" not in page and f"/runs/{second}?problems=1\"" in page
     assert "Unchecked runs with problems over the last 7 days: 1" in client.get("/", headers=EN).get_data(
         as_text=True)
-    page = client.get("/runs", headers=EN).get_data(as_text=True)
+    page = client.get("/runs", headers=EN).get_data(as_text=True).split("<main>")[1]
     assert page.count('class="status status-checked"') == 1
     assert page.count('class="status status-issues"') == 0 and page.count('class="status status-failed"') == 1
     page = client.get(f"/runs/{first}", headers=EN).get_data(as_text=True)
@@ -536,7 +545,7 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert "<b>0 h</b>" in tracks and "<b>0 min 00</b> per track" in tracks
     assert "<title>Under 2 min: 4</title>" in tracks and "<span>10\u2032+</span>" in tracks
     assert cta(tracks, "replaygain") == (1, "/library?only=replaygain&view=tracks")
-    assert cta(tracks, "lyrics") == (4, "/library/album?folder=A/One&list=lyrics&at=0")
+    assert cta(tracks, "lyrics") == (4, "/library/lyrics")
     assert cta(tracks, "repeats") is None and cta(tracks, "orphans") is None
     genres = card(page, "genres")
     assert '<a class="stat-big" href="/library">2</a>' in genres
@@ -565,7 +574,7 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
     scan.run(figures, tmp_path / "state", Log())
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
     tracks = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "tracks")
-    assert cta(tracks, "feat") == (1, "/library/album?folder=A/One&list=feat&at=0")
+    assert cta(tracks, "feat") == (1, "/library/feat")
     listed = settled(lambda: client.get("/library?only=feat&view=tracks", headers=EN)).get_data(as_text=True)
     assert "Song (feat. E)" in listed and "Duet (feat. B)" not in listed
     albums = client.get("/library/feat", headers=EN).get_data(as_text=True)
@@ -573,7 +582,7 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
     assert 'href="/library?only=feat&amp;view=tracks">See the tracks</a>' in albums
     reviews = client.get("/reviews", headers=EN).get_data(as_text=True)
     assert "Guests in the title only</h2>" in reviews
-    assert 'href="/library/album?folder=A/One&amp;list=feat&amp;at=0">Fix</a>' in reviews
+    assert 'href="/library/album?folder=A/One&amp;list=feat&amp;at=0">Review next</a>' in reviews
 
 
 def test_library_cards_with_a_genre_list(figures, tmp_path, serve, settled, cta):

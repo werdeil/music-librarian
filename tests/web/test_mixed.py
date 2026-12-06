@@ -56,7 +56,7 @@ def test_mixed_fields(tags, mixed):
 
 def test_tile_and_list(d, cta, settled):
     home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
-    assert cta(home, "mixed") == (3, "/library/album?folder=A/B&list=mixed&at=0")
+    assert cta(home, "mixed") == (3, "/library/mixed")
     page = d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
     assert '<span class="tile-value">3</span> <span>albums to fix</span>' in page
     assert "folder=Compilations/E" in page                           # one genre on a compilation too
@@ -69,10 +69,21 @@ def test_tile_and_list(d, cta, settled):
 def test_album_page_in_the_list(d):
     page = d.client.get("/library/album?folder=A/B&list=mixed&at=0", headers=EN).get_data(as_text=True)
     assert 'href="/library/mixed">' in page and "Inconsistent albums</a>" in page
-    assert ('href="/library/album?folder=C/D&amp;list=mixed&amp;at=1">Next<svg class="icon icon-after"'
-            ' aria-hidden="true" focusable="false">'
-            '<use href="/static/icons.svg#next"></use></svg></a>') in page
+    assert 'action="/library/album/later"' in page and 'name="list" value="mixed"' in page
+    assert '<button type="submit" class="primary">Later</button>' in page
     assert 'data-spread="album.albumartist"' in page
+
+
+def test_album_put_off_goes_to_the_end_of_the_list(d):
+    later = {"csrf": d.token, "folder": "A/B", "list": "mixed", "at": "0"}
+    response = d.client.post("/library/album/later", data=later)
+    assert response.location.endswith("/library/album?folder=C/D&list=mixed&at=0")
+    assert "Album 2 of 3" in d.client.get(response.location, headers=EN).get_data(as_text=True)
+    listed = d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
+    assert listed.index("C/D") < listed.index("A/B")
+    reviews = d.client.get("/reviews", headers=EN).get_data(as_text=True)
+    assert 'href="/library/album?folder=C/D&amp;list=mixed&amp;at=0">Review next</a>' in reviews
+    assert d.client.post("/library/album/later", data={**later, "list": "repeats"}).status_code == 404
 
 
 def test_no_album_inconsistent(tmp_path, make_track, serve):
@@ -91,7 +102,7 @@ def test_card_on_the_reviews_page(d):
     assert page.index("Tracks without lyrics</h2>") < at
     assert '<span class="tile-value">3</span> <span>albums to fix</span>' in card
     assert 'href="/library/mixed">See the list</a>' in card
-    assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Fix</a>' in card
+    assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Review next</a>' in card
 
 
 def test_an_album_without_its_disc_numbers(tmp_path, make_track, serve):

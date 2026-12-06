@@ -52,7 +52,8 @@ html {
 
 body {
     margin: 0;
-    padding: var(--page-pad);
+    padding: calc(var(--page-pad) + env(safe-area-inset-top)) max(var(--page-pad), env(safe-area-inset-right))
+        calc(var(--page-pad) + env(safe-area-inset-bottom)) max(var(--page-pad), env(safe-area-inset-left));
     font-family: Arial, sans-serif;
     color: var(--text);
     max-width: 1200px;
@@ -2105,7 +2106,7 @@ form.inline {
 .actions.sticky {
     position: sticky;
     bottom: 0;
-    padding: 12px 0;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
     background: var(--base-bg);
     border-top: 1px solid var(--border-color);
 }
@@ -2794,7 +2795,7 @@ table.tracks .lyrics-row input[type="checkbox"] {
 
 .page-loading {
     position: fixed;
-    top: 0;
+    top: env(safe-area-inset-top);
     left: 0;
     right: 0;
     z-index: 100;

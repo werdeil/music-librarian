@@ -57,6 +57,7 @@ class Album:  # pylint: disable=too-many-instance-attributes  # one per column t
     dates: tuple = ()   # what is wrong with its tracks' years, as dates.problems() tells
     physical: bool = False   # every track holds the marker of physical
     feat: int = 0   # tracks whose title names a guest after a feat. that the artist does not
+    discs: int = 1   # the disc numbers its tracks hold, one for a track without any
 
 
 SORTS = {
@@ -505,7 +506,9 @@ class Index:
                                 all(first(t, "compilation") == "1" for t in held), repeated[folder],
                                 year, folder_changed(folder), mixed=mixed_fields(held),
                                 dates=dates.problems([first(t, "date", "year") for t in held]),
-                                physical=physical[folder] == len(held), feat=feat[folder]))
+                                physical=physical[folder] == len(held), feat=feat[folder],
+                                discs=len({first(t, "discnumber").partition("/")[0].strip() or "1"
+                                           for t in held})))
         albums.sort(key=lambda a: (fold(a.artist), fold(a.title), a.folder))
         order = {a.folder: i for i, a in enumerate(albums)}
         tracks.sort(key=lambda t: (order[t.folder], query.number_of(t, "disc") or 0,
@@ -624,19 +627,27 @@ def album_repeats(repeated):
     return out
 
 
-def with_mixed(albums):
-    """The albums whose tracks differ on an album field, those differing on the most fields first."""
-    return sorted((a for a in albums if a.mixed), key=lambda a: (-len(a.mixed), a.folder))
+def with_mixed(albums, later=None):
+    """The albums whose tracks differ on an album field, those differing on the most fields first,
+    those of `later` last as without_lyrics orders them."""
+    later = later or {}
+    return sorted((a for a in albums if a.mixed),
+                  key=lambda a: (later.get(a.folder, 0.0), -len(a.mixed), a.folder))
 
 
-def with_dates(albums):
-    """The albums whose tracks' years break the rule of dates, those with the most problems first."""
-    return sorted((a for a in albums if a.dates), key=lambda a: (-len(a.dates), a.folder))
+def with_dates(albums, later=None):
+    """The albums whose tracks' years break the rule of dates, those with the most problems first,
+    those of `later` last as without_lyrics orders them."""
+    later = later or {}
+    return sorted((a for a in albums if a.dates),
+                  key=lambda a: (later.get(a.folder, 0.0), -len(a.dates), a.folder))
 
 
-def with_feat(albums):
-    """The albums with titles naming a guest the artist lacks, the most such tracks first."""
-    return sorted((a for a in albums if a.feat), key=lambda a: (-a.feat, a.folder))
+def with_feat(albums, later=None):
+    """The albums with titles naming a guest the artist lacks, the most such tracks first, those of
+    `later` last as without_lyrics orders them."""
+    later = later or {}
+    return sorted((a for a in albums if a.feat), key=lambda a: (later.get(a.folder, 0.0), -a.feat, a.folder))
 
 
 def with_repeats(albums):

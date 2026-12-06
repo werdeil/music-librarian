@@ -99,6 +99,17 @@ def test_split_recorded_shows_the_names_written(d):
     assert '<span class="part known">Brian May</span><span class="part known">Roger Taylor</span>' in recorded
 
 
+def test_split_typed_names_known(d):
+    assert 'data-known="/reviews/split/known"' in page(d, "/reviews/split")
+
+    def known(*names):
+        return d.client.get("/reviews/split/known", query_string={"name": names}).get_json()["known"]
+    assert known("Queen", "freddie  mercury", "Brian May", "Nobody") == ["Queen", "freddie  mercury"]
+    d.client.post("/reviews/split", data={"csrf": d.token, "credit": "Brian May/Roger Taylor",
+                                          "choice": "split"})
+    assert known("Brian May", "Nobody") == ["Brian May"]                   # a name decided counts too
+
+
 def test_dedupe_question_shows_what_each_spelling_becomes(d):
     text = page(d, "/reviews/dedupe")
     assert '<li data-name="Beyonce"><span class="part">Beyonce</span><span class="arrow">→</span>' in text

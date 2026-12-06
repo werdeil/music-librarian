@@ -15,6 +15,7 @@ from music_librarian.web.passes import OPTIONS
 WORK_LISTS = {"repeats": "repeated_values", "mixed": "mixed_albums", "dates": "dated_albums",   # its page
               "lyrics": "missed_lyrics", "feat": "feat_albums",
               "search": "library_page"}
+POSTPONED = ("lyrics", "mixed", "dates", "feat")   # the work lists whose albums Later puts off
 
 
 @contextmanager

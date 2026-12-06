@@ -30,7 +30,7 @@ def d(tmp_path, make_track, serve):
 
 def test_tile_and_list(d, cta, settled):
     home = settled(lambda: d.client.get("/", headers=EN)).get_data(as_text=True)
-    assert cta(home, "dates") == (2, "/library/album?folder=B/Whole&list=dates&at=0")
+    assert cta(home, "dates") == (2, "/library/dates")
     assert "<b>2</b> with years to fix" in home
     page = d.client.get("/library/dates", headers=EN).get_data(as_text=True)
     assert TO_FIX.format(2) in page and "A/Good" not in page
@@ -42,7 +42,8 @@ def test_tile_and_list(d, cta, settled):
 def test_album_page_in_the_list(d):
     page = d.client.get("/library/album?folder=B/Whole&list=dates&at=0", headers=EN).get_data(as_text=True)
     assert 'href="/library/dates">' in page and "Years to fix</a>" in page
-    assert 'href="/library/album?folder=C/Missing&amp;list=dates&amp;at=1">Next<svg' in page
+    assert 'name="list" value="dates"' in page
+    assert '<button type="submit" class="primary">Later</button>' in page
 
 
 def test_card_on_the_reviews_page(d):
@@ -50,7 +51,7 @@ def test_card_on_the_reviews_page(d):
     card = page[page.index("Albums with years to fix</h2>"):].split("</section>")[0]
     assert TO_FIX.format(2) in card
     assert 'href="/library/dates">See the list</a>' in card
-    assert 'href="/library/album?folder=B/Whole&amp;list=dates&amp;at=0">Fix</a>' in card
+    assert 'href="/library/album?folder=B/Whole&amp;list=dates&amp;at=0">Review next</a>' in card
 
 
 def test_every_year_alone(tmp_path, make_track, serve):
