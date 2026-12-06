@@ -439,15 +439,21 @@ def test_cover_side_unknown_in_a_snapshot_of_an_older_version(covers, tmp_path):
     assert sides == {"A/Small": 300, "B/Wide": None, "C/None": None}
 
 
-def test_album_covers(covers, tmp_path):
-    catalog = library.Index(covers, tmp_path / "state").catalog()
-    small = library.album_covers(catalog, "A/Small", covers / "A/Small")
+def test_album_covers_from_the_cache_without_the_album_list(covers, tmp_path):
+    state = tmp_path / "state"
+    small = library.album_covers(state, covers / "A/Small")
     assert (small.folder["width"], small.folder["height"]) == (400, 300) and not small.same
     assert [(m["width"], n) for m, n in small.embedded] == [(1000, 1)]
-    bare = library.album_covers(catalog, "C/None", covers / "C/None")
+    bare = library.album_covers(state, covers / "C/None")
     assert bare.folder is None and bare.embedded == (("none", 1),)
     jpg = covers / "B/Wide/folder.jpg"
     jpg.write_bytes(tags.read_cover(str(covers / "B/Wide/01.flac")))
-    assert library.album_covers(catalog, "B/Wide", covers / "B/Wide").same
-    catalog.tracks[:] = [query.Track(t.folder, t.name, t.values, t.tags, t.flags) for t in catalog.tracks]
-    assert library.album_covers(catalog, "B/Wide", covers / "B/Wide").embedded == (("unknown", 1),)
+    assert library.album_covers(state, covers / "B/Wide").same
+    with MetadataCache(state) as cache:
+        for path, snap in list(cache.in_folder(covers / "B/Wide")):
+            snap.pop("artwork")
+            cache.db.execute("UPDATE files SET snapshot = ? WHERE path = ?",
+                             (json.dumps(snap), os.fsencode(path)))
+    assert library.album_covers(state, covers / "B/Wide").embedded == (("unknown", 1),)
+    assert not library.album_covers(tmp_path / "none", covers / "B/Wide").embedded
+    assert not (tmp_path / "none").exists()

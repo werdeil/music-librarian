@@ -92,7 +92,7 @@ def test_album_page(dashboard):
     assert '<th class="t-length">Duration</th>' in page and 'data-label="Duration">0:00</td>' in page
     assert '<p class="muted">2 tracks · 0 s</p>' in page
     sizes = re.sub(r"\s+", " ", page.split('class="muted cover-sizes">')[1].split("</p>")[0])
-    assert sizes == ("folder.jpg: none <br>Embedded: size unknown · 0 KB · 1 track "
+    assert sizes == ("folder.jpg: none <br>Embedded: size unknown · 1 track "
                      "<br>Embedded: none · 1 track")
 
 

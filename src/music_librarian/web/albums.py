@@ -202,7 +202,7 @@ def register(app, ctx, index, later):
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
                                followed=followed(rel), work=work, physical=owned,
-                               covers=library.album_covers(catalog, rel, folder), **shown)
+                               covers=library.album_covers(ctx.state_dir, folder), **shown)
         return page, status
 
     @app.get("/library/album")

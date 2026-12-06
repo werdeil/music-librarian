@@ -797,18 +797,20 @@ class AlbumCovers:
         return self.folder is not None and len(self.embedded) == 1 and self.embedded[0][0] == self.folder
 
 
-def album_covers(catalog, rel, folder: Path):
-    """The AlbumCovers of the album `rel`: its folder.jpg measured now, its embedded covers as the
-    catalog's tracks hold them, from the metadata cache."""
+def album_covers(state_dir: Path, folder: Path):
+    """The AlbumCovers of the album folder: its folder.jpg measured now, its embedded covers as the
+    metadata cache holds them, none without a cache: the dashboard never creates one."""
     try:
         jpg = cover_file(folder)
     except OSError:
         jpg = None
     held = Counter()
-    for t in (catalog.tracks if catalog else ()):
-        if t.folder == rel:
-            unknown = "unknown" if "cover" in t.flags else "none"
-            held[json.dumps(t.artwork, sort_keys=True) if t.artwork else unknown] += 1
+    if (state_dir / metadata_cache.FILE).exists():
+        with MetadataCache(state_dir) as cache:
+            for _path, snap in cache.in_folder(folder):
+                if snap is not None:
+                    unknown = "unknown" if snap.get("cover") else "none"
+                    held[json.dumps(snap["artwork"], sort_keys=True) if snap.get("artwork") else unknown] += 1
     embedded = tuple((json.loads(key) if key not in ("none", "unknown") else key, n)
                      for key, n in held.most_common())
     return AlbumCovers(artwork.measure_file(jpg) if jpg else None, embedded)

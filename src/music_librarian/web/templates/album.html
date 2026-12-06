@@ -108,9 +108,7 @@
         <p class="muted">{{ (t.track_one if tracks | length == 1 else t.track_many).format(n=tracks | length) }}
             {%- if total is not none %} · {{ total }}{% endif %}</p>
         {% macro measured(m) -%}
-        {%- if m.width -%}{{ m.width }} × {{ m.height }} px · {{ m.format | upper }} · {% else %}{{ t.cover_size_unknown }} · {% endif -%}
-        {%- if m.bytes >= 1000000 %}{{ t.size_mb.format(n=('%.1f' % (m.bytes / 1000000)).replace('.', t.decimal)) }}
-        {%- else %}{{ t.size_kb.format(n=(m.bytes / 1000) | round | int) }}{% endif %}
+        {%- if m.width %}{{ m.width }} × {{ m.height }} px{% else %}{{ t.cover_size_unknown }}{% endif %}
         {%- endmacro %}
         {% if covers.same %}
         <p class="muted cover-sizes">{{ t.cover_label.format(label=t.cover_album, what=measured(covers.folder)) }}</p>
