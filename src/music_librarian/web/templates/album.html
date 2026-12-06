@@ -87,7 +87,7 @@
 {% if bad_value %}<p class="warning">{{ t.bad_value.format(error=bad_value) }}</p>{% endif %}
 {% if cover_refused %}<p class="warning">{{ t.cover_not_an_image }}</p>{% endif %}
 
-<section class="album-head">
+<section class="album-head" data-cover-fits>
     {% set shown_cover = url_for('uploaded_cover', name=new_cover) if new_cover else cover_url(folder) %}
     {% set badge = m.physical_badge(t, '%d/%d' % (physical.marked, physical.tracks) if physical.marked < physical.tracks else none)
                    if physical.marked else '' %}

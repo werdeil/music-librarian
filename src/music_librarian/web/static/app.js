@@ -1372,3 +1372,25 @@
     });
     window.addEventListener("pageshow", stayed);
 }());
+
+// On a wide screen, an album's cover as tall as the lines beside it; on a phone, as the style sheet sets it.
+(function () {
+    "use strict";
+
+    var head = document.querySelector("[data-cover-fits]");
+    if (!head || !window.ResizeObserver) {
+        return;
+    }
+    var img = head.querySelector("img");
+    var text = head.querySelector(":scope > div");
+    var phone = window.matchMedia("(max-width: 640px)");
+
+    function fit() {
+        var side = phone.matches ? "" : Math.round(text.getBoundingClientRect().height) + "px";
+        img.style.width = side;
+        img.style.height = side;
+    }
+
+    new window.ResizeObserver(fit).observe(text);
+    phone.addEventListener("change", fit);
+}());
