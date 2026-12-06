@@ -658,7 +658,7 @@ FR = {
     "unit_dates": "albums aux années à corriger",
     "unit_feat": "morceaux à corriger, sur {albums} albums",
     "unit_repeats": "morceaux à corriger, sur {albums} albums",
-    "start_fixing": "Corriger",
+    "start_fixing": "Revoir suivant",
     "review_switch_on": "Activer : compter ces questions",
     "review_switch_off": "Désactiver : ne plus compter ces questions",
     "question_of": "Question {i} sur {n}",

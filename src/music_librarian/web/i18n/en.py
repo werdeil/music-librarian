@@ -649,7 +649,7 @@ EN = {
     "unit_dates": "albums with years to fix",
     "unit_feat": "tracks to fix, across {albums} albums",
     "unit_repeats": "tracks to fix, across {albums} albums",
-    "start_fixing": "Fix",
+    "start_fixing": "Review next",
     "review_switch_on": "Switch on: count these questions",
     "review_switch_off": "Switch off: stop counting these questions",
     "question_of": "Question {i} of {n}",

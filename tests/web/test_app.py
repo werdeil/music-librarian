@@ -573,7 +573,7 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
     assert 'href="/library?only=feat&amp;view=tracks">See the tracks</a>' in albums
     reviews = client.get("/reviews", headers=EN).get_data(as_text=True)
     assert "Guests in the title only</h2>" in reviews
-    assert 'href="/library/album?folder=A/One&amp;list=feat&amp;at=0">Fix</a>' in reviews
+    assert 'href="/library/album?folder=A/One&amp;list=feat&amp;at=0">Review next</a>' in reviews
 
 
 def test_library_cards_with_a_genre_list(figures, tmp_path, serve, settled, cta):

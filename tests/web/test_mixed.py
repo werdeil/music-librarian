@@ -91,7 +91,7 @@ def test_card_on_the_reviews_page(d):
     assert page.index("Tracks without lyrics</h2>") < at
     assert '<span class="tile-value">3</span> <span>albums to fix</span>' in card
     assert 'href="/library/mixed">See the list</a>' in card
-    assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Fix</a>' in card
+    assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Review next</a>' in card
 
 
 def test_an_album_without_its_disc_numbers(tmp_path, make_track, serve):

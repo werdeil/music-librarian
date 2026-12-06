@@ -50,7 +50,7 @@ def test_card_on_the_reviews_page(d):
     card = page[page.index("Albums with years to fix</h2>"):].split("</section>")[0]
     assert TO_FIX.format(2) in card
     assert 'href="/library/dates">See the list</a>' in card
-    assert 'href="/library/album?folder=B/Whole&amp;list=dates&amp;at=0">Fix</a>' in card
+    assert 'href="/library/album?folder=B/Whole&amp;list=dates&amp;at=0">Review next</a>' in card
 
 
 def test_every_year_alone(tmp_path, make_track, serve):
