@@ -2833,6 +2833,12 @@ table.tracks .lyrics-row input[type="checkbox"] {
     pointer-events: none;
 }
 
+.leaving button.loading-from:not(.primary) {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--text-on-accent);
+}
+
 .leaving button.loading-from > .icon:first-child {
     display: none;
 }
