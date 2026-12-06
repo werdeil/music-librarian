@@ -10,6 +10,7 @@ import pytest
 from mutagen.mp4 import MP4
 
 from music_librarian import enrich, importer, scan
+from music_librarian.split import decisions
 from music_librarian.core import runs
 from music_librarian.media import convert, fields
 
@@ -297,6 +298,7 @@ def test_credits_split_after_filing(env, make_track, capsys):
     make_track(env.inbox / "Album/1.flac", title="Un", track=1, composer="Jean/Paul", **base)
     make_track(env.inbox / "Album/2.flac", title="Deux", track=2, composer="Jean; Paul", **base)
     make_track(env.inbox / "Album/3.flac", title="Trois", track=3, composer="Jean, Pierre", **base)
+    decisions.record(env.state / decisions.FILE, "Jean/Paul", "split")
     assert env.run("--apply") == 0
     assert MP4(env.lib / "A/B/01 Un.m4a").tags["\xa9wrt"] == ["Jean; Paul"]
     assert MP4(env.lib / "A/B/03 Trois.m4a").tags["\xa9wrt"] == ["Jean, Pierre"]
@@ -304,16 +306,14 @@ def test_credits_split_after_filing(env, make_track, capsys):
 
 
 def test_names_known_from_earlier_imports(env, make_track):
-    make_track(env.lib / "Iggy Pop/Lust for Life/01 T.m4a", title="T", artist="Iggy Pop",
-               albumartist="Iggy Pop")
+    make_track(env.lib / "Earth, Wind & Fire/All 'n All/01 T.m4a", title="T", artist="Earth, Wind & Fire",
+               albumartist="Earth, Wind & Fire")
     scan.run(env.lib, env.state, print)
-    make_track(env.inbox / "Absolution/1.flac", title="T", artist="Muse", albumartist="Muse",
-               album="Absolution", track=1)
-    assert env.run("--apply") == 0
-    make_track(env.inbox / "Single/1.flac", title="X", artist="Iggy Pop, Muse",
+    make_track(env.inbox / "Single/1.flac", title="X", artist="Earth, Wind & Fire",
                albumartist="Various Artists", album="X", track=1)
     assert env.run("--apply") == 0
-    assert MP4(env.lib / "Various Artists/X/01 X.m4a").tags["\xa9ART"] == ["Iggy Pop; Muse"]
+    assert MP4(env.lib / "Various Artists/X/01 X.m4a").tags["\xa9ART"] == ["Earth, Wind & Fire"]
+    assert not (env.state / decisions.FILE).exists()
 
 
 def test_repeated_values_after_filing(env, make_track, capsys):

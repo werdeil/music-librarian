@@ -646,7 +646,8 @@ EN = {
     "join_hint": "Click a separator to join the names on each side of it.",
     "names_hint": "A “;” between two names.",
     "known_names": "known names",
-    "protected_note": "An album artist: kept whole unless split here.",
+    "protected_note": ("Also an album artist: a split here rewrites the artist and composer tags only, "
+                       "never the album artist, changed from its album's page (the album then moves)."),
     "split_button": "Split",
     "keep_button": "Keep whole",
     "names_button": "Write these names",

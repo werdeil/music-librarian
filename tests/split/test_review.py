@@ -32,15 +32,14 @@ def decided(tmp_path):
     return decisions.load(tmp_path / "state" / decisions.FILE, print)
 
 
-def test_an_answer_settles_the_credits_it_vouches_for(lib, tmp_path, answers, capsys):
+def test_each_credit_is_asked(lib, tmp_path, answers, capsys):
     answers("")                                                      # Enter: the suggested split
     assert run(lib, tmp_path, "--review") == 0
     out = capsys.readouterr().out
     assert "REVIEW   [1/3] Angus Young/Malcolm Young  (3 tracks)" in out
-    assert "Angus Young, Malcolm Young, Bon Scott" not in out        # all its names known now
     assert "REVIEW   [2/3] Bach, Johann Sebastian" in out
     assert decided(tmp_path) == {"angus young/malcolm young": "split"}
-    assert "settled by answers: 1" in out and "awaiting decision: 1" in out
+    assert "awaiting decision: 2" in out
     assert credit_tags.read(lib / "AC_DC/Back in Black/00 T.m4a")["composer"] == \
         ["Angus Young/Malcolm Young"]                                # review never writes tags
 
@@ -48,12 +47,12 @@ def test_an_answer_settles_the_credits_it_vouches_for(lib, tmp_path, answers, ca
 def test_resume_where_it_stopped(lib, tmp_path, answers, capsys):
     answers("s", "q")
     run(lib, tmp_path, "--review")
-    answers("")
+    answers("", "")
     run(lib, tmp_path, "--review")
     out = capsys.readouterr().out.split("Review summary")[1]
     assert "Angus Young/Malcolm Young" not in out
-    assert decided(tmp_path) == {"angus young/malcolm young": "split",
-                                 "bach, johann sebastian": "keep"}
+    assert decided(tmp_path) == {"angus young/malcolm young": "split", "bach, johann sebastian": "keep",
+                                 "angus young, malcolm young, bon scott": "split"}
     assert run(lib, tmp_path, "--apply") == 0
     assert credit_tags.read(lib / "AC_DC/Powerage/01 Riff Raff.m4a")["composer"] == \
         ["Angus Young; Malcolm Young; Bon Scott"]
@@ -63,7 +62,8 @@ def test_resume_where_it_stopped(lib, tmp_path, answers, capsys):
 def test_edit_later_and_undo(lib, tmp_path, answers):
     answers("k", "u", "e", "Angus Young; Malcolm Young", "n", "x", "e", "", "k")
     run(lib, tmp_path, "--review")
-    assert decided(tmp_path) == {"angus young/malcolm young": "Angus Young; Malcolm Young"}
+    assert decided(tmp_path) == {"angus young/malcolm young": "Angus Young; Malcolm Young",
+                                 "angus young, malcolm young, bon scott": "keep"}
 
 
 def test_answers_replace_the_pending_lines(lib, tmp_path, answers):
@@ -99,10 +99,11 @@ def test_dry_run_shows_the_guarded_credits(collab, tmp_path, capsys):
 
 
 def test_guarded_credits_come_last_and_enter_keeps_them(collab, tmp_path, answers, capsys):
-    answers("", "", "")
+    answers("", "", "", "")
     run(collab, tmp_path, "--review")
     out = capsys.readouterr().out
-    assert "REVIEW   [4/4] Iggy Pop, Muse  (2 tracks)  album artist, kept unless split here" in out
+    assert ("REVIEW   [4/4] Iggy Pop, Muse  (2 tracks)  also an album artist: a split rewrites artist and "
+            "composer, never the album artist") in out
     assert decided(tmp_path)["iggy pop, muse"] == "keep"
 
 
@@ -119,3 +120,13 @@ def test_undone_answer_leaves_no_line(tmp_path):
     decisions.record(path, "Iggy Pop, Muse", "split")
     decisions.record(path, "Iggy Pop, Muse", None)
     assert not decisions.load(path, print)
+
+
+def test_enter_keeps_a_known_name_whole(lib, tmp_path, make_track, answers):
+    make_track(lib / "Iron & Wine/Our Endless/01 T.m4a", title="T", artist="Iron & Wine",
+               albumartist="Iron & Wine")
+    make_track(lib / "Calexico/In The Reins/01 T.m4a", title="T", artist="Calexico Feat. Iron & Wine",
+               albumartist="Calexico")
+    answers("n", "n", "n", "")
+    run(lib, tmp_path, "--review")
+    assert decided(tmp_path)["calexico feat. iron & wine"] == "Calexico; Iron & Wine"

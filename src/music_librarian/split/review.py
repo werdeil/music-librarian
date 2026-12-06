@@ -2,14 +2,13 @@
 then the protected ones that look like a collaboration (kept unless the answer splits them).
 
 Each answer is written to the decisions file at once, so a review can stop at any
-point and resume where it left off. An answer vouches for names, which can settle
-the credits further down: those are not asked about.
+point and resume where it left off.
 """
 from music_librarian.core.lock import STOP
 from music_librarian.core.log import count
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, key,
-                                         names_of, resolve, suggest)
+                                         names_of, resolve, split_answer, suggest)
 
 CHOICES = "s split · k keep · e edit · n later · u undo · q quit"
 
@@ -19,7 +18,8 @@ def show(log, position, total, item, known):
     parts = fragments(credit)
     seen = [p for p in parts if key(p) in known]
     log(f"REVIEW   [{position}/{total}] {credit}  ({count(tracks, 'track')})"
-        + ("  album artist, kept unless split here" if status == PROTECTED else ""))
+        + ("  also an album artist: a split rewrites artist and composer, never the album artist"
+           if status == PROTECTED else ""))
     log(f"         split: {' · '.join(parts)}"
         + (f"  (known: {', '.join(seen)})" if seen else ""))
     log(f"         e.g. {example}")
@@ -51,7 +51,8 @@ def review(queue, known, decided, path, ask, log):
             i += 1
             continue
         show(log, i + 1, len(queue), queue[i], current)
-        decision = answer(ask, KEEP if status == PROTECTED else suggest(credit, current))
+        hint = suggest(credit, current, status == PROTECTED)
+        decision = answer(ask, split_answer(credit, current) if hint == SPLIT else hint)
         if decision == "quit":
             break
         if decision == "later":

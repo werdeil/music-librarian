@@ -13,7 +13,6 @@ them. Like the terminal review, it takes no lock.
 """
 import json
 import os
-import re
 import threading
 import time
 from collections import Counter, defaultdict
@@ -32,8 +31,8 @@ from music_librarian.lyrics import awaited
 from music_librarian.media import credit_tags, metadata_cache
 from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
-from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SEPARATOR, SPLIT, decided_names,
-                                         fragments, key, names_of, resolve, suggest)
+from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, grouped,
+                                         grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
@@ -103,19 +102,6 @@ class Postponed:
             return None, None
         seen = self.seen(review, [key_of(i) for i in ordered])
         return ordered[start], total - len(left) + (seen + start) % len(ordered) + 1
-
-
-def pieces(credit):
-    """[(separator before it, fragment)] of a credit, the first separator empty: a fragment joined to
-    the one before it with its separator reads as in the credit."""
-    found, joint = [], ""
-    for i, bit in enumerate(re.split(f"({SEPARATOR.pattern})", credit.strip())):
-        if i % 2:
-            joint += bit
-        elif bit:
-            found.append((joint if found else "", bit))
-            joint = ""
-    return found
 
 
 def fields_of(tracks):
@@ -188,13 +174,14 @@ class Reviews:
                 return None, len(left)
             credit, tracks, example, status = queues.credits[nxt]
             status = resolve(credit, current, decided)[1]
-            parts = fragments(credit)
+            parts = grouped_names(credit, current)
             return dict(number=number, total=len(queues.credits), later=key(credit), credit=credit,
                         tracks=tracks, example=example, folder=str(Path(example).parent),
-                        protected=status == PROTECTED, parts=parts, pieces=pieces(credit),
+                        protected=status == PROTECTED, parts=parts, pieces=grouped(credit, current),
+                        joined=parts != fragments(credit),
                         fields=queues.fields.get(key(credit), []),
                         known=[p for p in parts if key(p) in current],
-                        suggested=KEEP if status == PROTECTED else suggest(credit, current)), len(left)
+                        suggested=suggest(credit, current, status == PROTECTED)), len(left)
 
     def decide(self, credit, decision):
         """Write the decision; return the one it replaced, for an undo."""
