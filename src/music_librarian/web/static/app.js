@@ -843,12 +843,49 @@
     document.querySelectorAll("[data-typed-names]").forEach(function (form) {
         var typed = form.elements.names;
         var preview = form.querySelector("[data-preview]");
+        var note = form.querySelector("[data-known-note]");
+        var asked = 0;
+        var waiting;
+
+        function mark(found, known) {
+            preview.querySelectorAll(".part").forEach(function (part, i) {
+                part.classList.toggle("known", known.indexOf(found[i]) !== -1);
+            });
+            note.hidden = !known.length;
+        }
+
+        function look(found) {
+            var turn = ++asked;
+            var query = new URLSearchParams();
+            found.forEach(function (name) {
+                query.append("name", name);
+            });
+            fetch(form.dataset.known + "?" + query.toString())
+                .then(function (response) {
+                    return response.ok ? response.json() : { known: [] };
+                })
+                .then(function (answer) {
+                    if (turn === asked) {
+                        mark(found, answer.known);
+                    }
+                })
+                .catch(function () {
+                    return undefined;
+                });
+        }
+
         function show() {
             var found = typed.value.split(";").map(function (name) {
                 return name.trim();
             }).filter(Boolean);
             preview.replaceChildren.apply(preview, found.map(chip));
             preview.hidden = !found.length;
+            note.hidden = true;
+            window.clearTimeout(waiting);
+            asked += 1;
+            if (found.length) {
+                waiting = window.setTimeout(look, 200, found);
+            }
         }
         typed.addEventListener("input", show);
         show();

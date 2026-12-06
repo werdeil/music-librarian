@@ -69,12 +69,12 @@
             <p class="muted">{{ t.names_count.format(n=1) }}</p>
             {{ submit(item, 'keep', t.keep_button) }}
         </form>
-        <form method="post" action="{{ url_for('answer_split') }}" class="review-choice" data-typed-names>
+        <form method="post" action="{{ url_for('answer_split') }}" class="review-choice" data-typed-names data-known="{{ url_for('known_names') }}">
             {{ hidden(item) }}
             <h3>{{ t.names_button }}</h3>
             <input name="names" value="{{ item.parts | join('; ') }}" placeholder="{{ t.names_placeholder }}" aria-label="{{ t.names_button }}" required>
             <p class="parts" data-preview hidden></p>
-            <p class="muted">{{ t.names_hint }}</p>
+            <p class="muted">{{ t.names_hint }}<span data-known-note hidden> · <span class="known">{{ t.known_names }}</span></span></p>
             {{ submit(item, 'names', t.names_button) }}
         </form>
     </div>
