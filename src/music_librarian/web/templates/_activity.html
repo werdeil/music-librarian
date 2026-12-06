@@ -1,14 +1,26 @@
 {% import "_macros.html" as m %}
-{% set busy = activity.running | length + activity.queued | length %}
+{% set scan = activity.lyrion_scan %}
+{% set busy = activity.running | length + activity.queued | length + (1 if scan else 0) %}
 {% set label = (t.activity_one.format(command=t.commands.get(activity.running[0].command, activity.running[0].command))
                 if activity.running | length == 1 else t.activity_many.format(n=activity.running | length)
-                if activity.running else t.activity_queued.format(n=activity.queued | length)) if busy else t.history %}
+                if activity.running else t.activity_queued.format(n=activity.queued | length)
+                if activity.queued else t.activity_lyrion) if busy else t.history %}
 <details class="activity{% if busy %} busy{% endif %}">
     <summary title="{{ label }}" aria-label="{{ label }}">
         {%- if busy %}<span class="spinner" aria-hidden="true"></span><span class="num">{{ busy }}</span>
         {%- else %}{{ m.icon('clock') }}{% endif -%}
     </summary>
     <div class="activity-panel">
+        {% if scan %}
+        <ul class="activity-items">
+            <li><a class="activity-what" href="{{ url_for('lyrion_page') }}">
+                    <span>{{ t.lyrion_scan_title }}</span>
+                    <span class="muted">{{ scan.step or t.lyrion_scan_starting }}
+                        {%- if scan.percent is not none %} · {{ t.lib_percent.format(n=scan.percent) }}{% endif %} · {{ scan.duration }}</span>
+                    <span class="muted">{{ t.lyrion_scan_ours if scan.ours else t.lyrion_scan_waited }}</span>
+                </a></li>
+        </ul>
+        {% endif %}
         {% if activity.running %}
         <ul class="activity-items">
         {% for run in activity.running %}

@@ -195,6 +195,24 @@ def test_environment_names_lyrion_without_its_login(tmp_path, lyrion_db):
     assert "secret" not in page
 
 
+def test_header_shows_the_lyrion_scan_followed_without_asking_lyrion(tmp_path, lyrion_db):
+    inbox = tmp_path / "Inbox"
+    inbox.mkdir()
+    scan = lyrion.Scan("http://127.0.0.1:9")                 # nothing answers there
+    db = lyrion.Lyrion(lyrion_db, "/music", tmp_path / "Music", tmp_path / "backups", scan=scan)
+    ctx = web.Context(root=tmp_path / "Music", inbox=inbox, state_dir=tmp_path / "state", lyrion=db)
+    client = web.create_app(ctx).test_client()
+    assert "Lyrion&#39;s scan" not in client.get("/activity", headers=EN).get_data(as_text=True)
+    scan.shown = dict(step="New files", done=42, total=100, since=datetime.now().timestamp() - 90, ours=True)
+    header = client.get("/activity", headers=EN).get_data(as_text=True)
+    assert '<details class="activity busy">' in header and '<span class="num">1</span>' in header
+    assert 'title="Lyrion&#39;s scan running"' in header and 'href="/lyrion"' in header
+    assert "New files · 42\u00a0% · 1 min 30 s" in header and "Asked for by music-librarian" in header
+    scan.shown = dict(step=None, done=None, total=None, since=datetime.now().timestamp(), ours=False)
+    header = client.get("/activity", headers=FR).get_data(as_text=True)
+    assert "Démarrage · 0 s" in header and "Une passe attend sa fin" in header
+
+
 def test_history_filters(client, ctx):
     ok = record(ctx, "organize")
     issues = record(ctx, "enrich", code=2)

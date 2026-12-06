@@ -2,6 +2,7 @@
 # pylint: disable=redefined-outer-name,unused-argument  # pytest fixtures
 import re
 import urllib.request
+from types import SimpleNamespace
 from datetime import date, datetime, timedelta
 from datetime import time as dtime
 
@@ -12,6 +13,7 @@ from music_librarian.organize import Report
 from music_librarian.core import runs
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, stop_pass
 from music_librarian.core.state import state_path
+from music_librarian.integrations import lyrion
 
 
 @pytest.fixture
@@ -87,6 +89,18 @@ def test_dashboard_served_while_watching(inbox_dir, calls, ticks, capsys):
     assert ticks(inbox_dir, [fetch], "--listen", "127.0.0.1:0") == 0
     assert '"status":"ok"' in pages["/health"].replace(" ", "")
     assert "<td>Import</td>" in pages["/runs"]
+
+
+def test_lyrion_scans_followed_for_the_dashboard(tmp_path, monkeypatch):
+    from music_librarian.web import server  # pylint: disable=import-outside-toplevel  # as watch does
+    monkeypatch.setattr(server, "serve", lambda ctx, listen, log: None)
+    scan = lyrion.Scan("http://lms.local:9000")
+    assert scan.follows is False
+    opts = SimpleNamespace(root=tmp_path, inbox=tmp_path, state_dir=tmp_path,
+                           lyrion=SimpleNamespace(scan=scan))
+    args = SimpleNamespace(interval=30, organize_at=None, enrich_at=None, web_hosts=[], listen=None)
+    watch.start_dashboard(args, None, opts, None, print)
+    assert scan.follows is True
 
 
 def test_listen_format(inbox_dir):

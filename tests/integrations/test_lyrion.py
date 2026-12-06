@@ -332,6 +332,76 @@ def test_wait_gives_up_on_a_scan_that_never_ends(server, lines):
     assert lines[-1].startswith("WARNING  Lyrion still scanning after")
 
 
+@pytest.mark.parametrize("status, expected", [
+    ({"rescan": 1, "progressname": "New files", "progressdone": "42", "progresstotal": 100},
+     dict(step="New files", done=42, total=100)),
+    ({"rescan": 1, "progressname": "Artwork"}, dict(step="Artwork", done=None, total=None)),
+    ({"rescan": 1, "progressdone": "x", "progresstotal": 0}, dict(step=None, done=None, total=None)),
+])
+def test_progress_reads_the_server_status(server, status, expected):
+    server.serverstatus = status
+    assert lyrion.Scan(server.url).progress() == expected
+    assert server.asked == [["serverstatus", 0, 0]]
+
+
+def test_progress_of_an_unreachable_lyrion_is_unknown(server):
+    server.status = 500
+    assert lyrion.Scan(server.url).progress() == dict(step=None, done=None, total=None)
+
+
+def test_scan_asked_for_is_followed_until_it_ends(server):
+    server.scans, server.serverstatus = [False, True, True], {"progressname": "New files"}
+    scan = lyrion.Scan(server.url, poll=0.2)
+    scan.follows = True
+    assert scan.start() is True
+    assert scan.shown["ours"] is True and scan.shown["step"] is None
+    server.asked.clear()
+    seen = []
+    while scan.follower.is_alive():
+        seen.append(scan.shown and scan.shown["step"])
+        scan.follower.join(0.05)
+    assert "New files" in seen and scan.shown is None
+    assert server.asked.count(["rescan", "?"]) == 3 and not server.scans
+
+
+def test_scan_not_followed_without_the_dashboard(server):
+    scan = lyrion.Scan(server.url, poll=0.01)
+    assert scan.start() is True
+    assert scan.follower is None and scan.shown is None and server.asked == [["rescan", "?"], ["rescan"]]
+
+
+@pytest.mark.parametrize("change", ["timeout", "unreachable"])
+def test_following_ends_after_the_timeout_or_once_lyrion_stops_answering(server, change):
+    server.scans = [False] + [True] * 1000
+    scan = lyrion.Scan(server.url, poll=0.01, timeout=0.05 if change == "timeout" else 60)
+    scan.follows = True
+    assert scan.start() is True
+    if change == "unreachable":
+        server.status = 500
+    scan.follower.join(5)
+    assert not scan.follower.is_alive() and scan.shown is None
+
+
+def test_scan_waited_for_is_shown_while_waiting(server, monkeypatch, lines):
+    server.scans, server.serverstatus = [True, True], {"progressname": "Artwork"}
+    scan = lyrion.Scan(server.url)
+    scan.follows = True
+    seen = []
+    monkeypatch.setattr(lyrion, "pause", lambda seconds: seen.append(dict(scan.shown)))
+    assert scan.wait(lines.log) is True
+    assert [(s["step"], s["ours"]) for s in seen] == [("Artwork", False)] * 2
+    assert seen[0]["since"] == seen[1]["since"] and scan.shown is None
+
+
+def test_scan_waited_for_is_cleared_when_waiting_stops(server, monkeypatch, lines):
+    server.scans = [True] * 1000
+    scan = lyrion.Scan(server.url)
+    scan.follows = True
+    monkeypatch.setattr(lyrion, "pause", lambda seconds: True)
+    assert scan.wait(lines.log) is False
+    assert scan.shown is None
+
+
 def test_wait_ends_on_a_stop_request(server, monkeypatch, lines):
     server.scans = [True] * 1000
     monkeypatch.setattr(lyrion, "pause", lambda seconds: True)

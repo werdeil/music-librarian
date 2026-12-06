@@ -60,6 +60,7 @@ Lyrion's AutoRescan plugin starts a scan whenever files change, in the middle of
 - **What is asked**: `rescan`, Lyrion's scan of new and changed files, after the carry-over: the history already has the new paths when Lyrion reads them, and [the plugin's refresh](#the-plugins-refresh-after-a-scan) finds the files it knows.
 - **Lyrion already scanning**: a command waits for the end of that scan as above, then asks (unless `--no-wait-scan`, then it leaves the files to Lyrion's next scan). `watch` does not wait: it asks again on its next round, until the scan ended.
 - **Lyrion out of reach**: a `WARNING`, and the files are left to Lyrion's next scan.
+- **Followed on the dashboard**: with `--listen`, `watch` follows a scan it asked for, and one a pass waits for, reading the step from `serverstatus` (`progressname`, `progressdone`, `progresstotal`) every `LYRION_SCAN_POLL` seconds, until it ends or for `LYRION_SCAN_TIMEOUT` at most; the dashboard's header shows what was last read.
 
 The dashboard's **Lyrion** page also starts a scan at any time, with or without `LYRION_RESCAN` (see [web.md](web.md#lyrion)).
 
