@@ -283,7 +283,7 @@ def register(app, ctx, index, later):
             abort(400)
         try:
             new_cover = sent_cover()
-        except (cover.NotAnImage, OSError):
+        except (artwork.NotAnImage, OSError):
             return album_view(rel, folder, 400, form=request.form, cover_refused=True)
         if not asked and new_cover is None:
             return redirect(url_for("album_page", folder=rel, unchanged="1"))
@@ -305,13 +305,13 @@ def register(app, ctx, index, later):
 
     def sent_cover():
         """The upload name of the cover the album form sends: its image, converted to JPEG and kept,
-        else the one a preview kept; None for none. Raises cover.NotAnImage."""
+        else the one a preview kept; None for none. Raises artwork.NotAnImage."""
         if ctx.requests is None:
             return None
         image = request.files.get("cover_image")
         data = image.read() if image else b""
         if data:
-            return keep_upload(ctx.state_dir, cover.as_jpeg(data)[0])
+            return keep_upload(ctx.state_dir, artwork.as_jpeg(data)[0])
         name = request.form.get("cover", "")
         return name if upload_path(ctx.state_dir, name) else None
 

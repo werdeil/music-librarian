@@ -7,8 +7,10 @@ Each tool only handles what is missing or off:
                 --no-genres to leave them);
   - replaygain: enrich/replaygain.py, only the files without gain (--no-replaygain
                 to leave them);
+  - cover-files: enrich/cover_files.py, each album's folder.jpg put in place from the
+                best image at hand, renamed, converted or written from the tags;
   - covers:     enrich/covers.py, only where folder.jpg differs from the embedded
-                cover (--no-covers to leave them);
+                cover (--no-covers to leave both cover steps);
   - lyrics:     enrich/lyrics.py, only the files without lyrics (this is what
                 catches lyrics published after the import; --no-lyrics to leave
                 them, the slowest tool as it looks each file up online);
@@ -29,7 +31,7 @@ The lock is held: no organize or import while tags are being rewritten.
 
 A dry run reads only the metadata cache and the library's folders, never the
 network nor ffmpeg, each tool once over the whole library: what is decided
-locally (genres from the list, covers, dates, repeats, split, dedupe) is shown change by change,
+locally (genres from the list, cover files, covers, dates, repeats, split, dedupe) is shown change by change,
 what needs a lookup or a measure (ReplayGain, lyrics) is counted,
 with the time the pass applied would take, tool by tool.
 
@@ -62,6 +64,7 @@ from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, Locked, h
 from music_librarian.core.log import Log, count
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import read_stamp, state_path, write_stamp
+from music_librarian.enrich import cover_files
 from music_librarian.enrich.common import ESTIMATE, ESTIMATE_LINE, album_folders, estimate, rough
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.split.library import CreditOptions
@@ -70,6 +73,8 @@ LAST_RUN = "enrich_last_run"
 BATCH = 20  # folders per tool call: a lyrics batch takes one to two minutes
 TOOLS = ("genres", "replaygain", "covers", "lyrics")
 DRY = dict.fromkeys(TOOLS, "--dry-run")
+# the steps in their order: TOOLS run as commands over batches of folders, the others in this process
+ORDER = ("genres", "replaygain", "cover-files", "covers", "lyrics", "dates", "repeats", "split", "dedupe")
 SUMMARY_TITLE = re.compile(r"^--- (.+) summary ---$")
 SUMMARY_LINE = re.compile(r"^\s*(.+?): (.*)$")
 
@@ -132,7 +137,8 @@ def main(argv=None):
                     help="first read every file of the library again into the metadata cache")
     ap.add_argument("--no-genres", action="store_true", help="without aligning the genres")
     ap.add_argument("--no-replaygain", action="store_true", help="without measuring the missing gains")
-    ap.add_argument("--no-covers", action="store_true", help="without embedding folder.jpg")
+    ap.add_argument("--no-covers", action="store_true",
+                    help="without putting each album's folder.jpg in place nor embedding it")
     ap.add_argument("--no-lyrics", action="store_true", help="without looking the lyrics up")
     ap.add_argument("--no-dates", action="store_true",
                     help="without cutting the dates down to their year nor removing the other dates")
@@ -284,35 +290,32 @@ def enrich_all(opts, log):
                else [[opts.root]] if dirs else [])
     log(f"[{'APPLY' if opts.apply else 'DRY-RUN'}] enriching {opts.root}: "
         f"{count(len(dirs), 'folder')}, {count(len(batches), 'batch', 'batches')}")
-    steps = [name for name, _cmd in enrichers() if name not in opts.left_out]
-    steps += [name for name, wanted in (("dates", opts.dates), ("repeats", opts.repeats),
-                                        ("split", opts.split), ("dedupe", opts.dedupe)) if wanted]
+    tools = {name: cmd for name, cmd in enrichers() if name not in opts.left_out}
+    in_process = {name: (tag_pass, pass_options) for name, wanted, tag_pass, pass_options in (
+        ("cover-files", "covers" in tools, cover_files.cover_files_pass, CreditOptions),
+        ("dates", opts.dates, dates.dates_pass, CreditOptions),
+        ("repeats", opts.repeats, repeats.repeats_pass, CreditOptions),
+        ("split", opts.split, split.split_pass, split.Options),
+        ("dedupe", opts.dedupe, dedupe.dedupe_pass, dedupe.Options)) if wanted}
+    steps = [name for name in ORDER if name in tools or name in in_process]
     failed, estimated = [], {}
-    for name, cmd in enrichers():
-        if name in opts.left_out:
+    for rank, name in enumerate(steps, 1):
+        log(f"ENRICH   ({name})  step {rank}/{len(steps)}")
+        if name in in_process:
+            tag_pass, pass_options = in_process[name]
+            code = tag_pass(pass_options(root=opts.root, apply=opts.apply, state_dir=opts.state_dir), log)
+            if code == EXIT_STOPPED:
+                return EXIT_STOPPED
+            if code:
+                failed.append(name)
             continue
-        if not opts.apply:
-            cmd = [*cmd, DRY[name]]
-        log(f"ENRICH   ({name})  step {steps.index(name) + 1}/{len(steps)}")
+        cmd = tools[name] if opts.apply else [*tools[name], DRY[name]]
         outcome = tool_batches(name, cmd, batches, env, log)
         if outcome is None:
             return EXIT_STOPPED
         failed += outcome[0]
         if outcome[1]:
             estimated[name] = outcome[1]
-    for name, wanted, tag_pass, pass_options in (
-            ("dates", opts.dates, dates.dates_pass, CreditOptions),
-            ("repeats", opts.repeats, repeats.repeats_pass, CreditOptions),
-            ("split", opts.split, split.split_pass, split.Options),
-            ("dedupe", opts.dedupe, dedupe.dedupe_pass, dedupe.Options)):
-        if not wanted:
-            continue
-        log(f"ENRICH   ({name})  step {steps.index(name) + 1}/{len(steps)}")
-        code = tag_pass(pass_options(root=opts.root, apply=opts.apply, state_dir=opts.state_dir), log)
-        if code == EXIT_STOPPED:
-            return EXIT_STOPPED
-        if code:
-            failed.append(name)
     with MetadataCache(opts.state_dir) as cache:
         removed = cache.prune(opts.root, files)
     log("\n--- Enrichment summary ---")

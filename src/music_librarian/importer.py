@@ -49,6 +49,7 @@ from music_librarian.core.state import state_path
 from music_librarian.integrations import lyrion
 from music_librarian.integrations.lyrion import Lyrion
 from music_librarian.media import fields
+from music_librarian.media.artwork import COVER
 from music_librarian.media.convert import ConversionError, convert, probe
 from music_librarian.organize.scan import read_tags
 from music_librarian.split.library import CreditOptions
@@ -64,7 +65,6 @@ OTHER_AUDIO = {".wav", ".aif", ".aiff", ".ogg", ".oga", ".opus", ".wma", ".ape",
 ANNEX_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf", ".lrc", ".cue"}
 # covers renamed to folder.jpg (the library's name, and the one enrich/covers.py
 # looks for), unless the folder already has one
-COVER = "folder.jpg"
 COVER_NAMES = {"cover.jpg", "cover.jpeg", "front.jpg", "front.jpeg"}
 OK, FAILED, STOPPED = "ok", "failed", "stopped"  # outcome of an item
 

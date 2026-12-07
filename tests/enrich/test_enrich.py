@@ -369,3 +369,18 @@ def test_dates_before_repeats(lib, tools, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "ENRICH   (dates)  step 1/2" in out
     assert out.index("--- Dates summary ---") < out.index("--- Repeats summary ---")
+
+
+def test_cover_files_before_covers(lib, tools, tmp_path, capsys):
+    assert enrich.main(["--root", str(lib), "--state-dir", str(tmp_path / "state"), "--no-dates",
+                        "--no-repeats", "--no-split", "--no-dedupe"]) == 0
+    out = capsys.readouterr().out
+    assert "ENRICH   (cover-files)  step 3/5" in out and "ENRICH   (covers)  step 4/5" in out
+    assert out.index("--- Cover files summary ---") < out.index("ENRICH   (covers)")
+    assert [c.split()[0] for c in tools.calls()] == ["genres", "replaygain", "covers", "lyrics"]
+
+
+def test_no_covers_leaves_both_cover_steps(lib, tools, tmp_path, capsys):
+    assert run(lib, tmp_path / "state", "--no-covers") == 0
+    out = capsys.readouterr().out
+    assert "(cover-files)" not in out and "(covers)" not in out and "step 3/3" in out
