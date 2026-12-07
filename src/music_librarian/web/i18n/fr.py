@@ -308,8 +308,8 @@ FR = {
     "start_button": "Lancer",
     "start_dry_run": "Voir l'aperçu",
     "long_since": "Parcourt toute la bibliothèque, pas seulement les dossiers changés.",
-    "long_rescan": ("Relit d'abord même les fichiers inchangés : une vingtaine de minutes pour 25 000 pistes "
-                    "sur disque dur."),
+    "long_rescan": ("Relit d'abord tous les fichiers, même inchangés : une vingtaine de minutes pour "
+                    "25 000 pistes sur disque dur."),
     "long_force": ("Relit aussi les fichiers inchangés : une vingtaine de minutes pour 25 000 pistes "
                    "sur disque dur."),
     "passes": {"import": "Importer le dossier de dépôt", "organize": "Ranger la bibliothèque",
@@ -322,7 +322,7 @@ FR = {
                "physical": "Marquer les albums de la collection Discogs"},
     "queued": "En file",
     "opt_since": "dossiers changés depuis le dernier passage",
-    "opt_rescan": "relire d'abord même les fichiers inchangés",
+    "opt_rescan": "relire d'abord tous les fichiers (même inchangés)",
     "opt_genres": "aligner les genres sur la liste validée",
     "opt_replaygain": "mesurer le ReplayGain manquant",
     "opt_covers": "intégrer folder.jpg dans les pistes",
