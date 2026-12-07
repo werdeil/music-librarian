@@ -117,7 +117,7 @@ def test_enrich_options_shown_ticked(tmp_path, requests):
     assert 'name="rescan" value="1">' in page and "no_" not in page
     assert "retry" not in page
     assert page.count('<dialog class="pass-dialog">') == 3 and "data-opens-dialog" in page
-    assert 'data-long="rescan" data-long-when="checked" hidden>Reads every file first' in page
+    assert 'data-long="rescan" data-long-when="checked" hidden>First reads even the unchanged files' in page
     assert 'data-long="lyrics"' not in page
     assert 'data-long="since" data-long-when="unchecked"' in page
 
@@ -218,7 +218,7 @@ def test_run_page_shows_the_boxes_ticked(library):
     [request] = requests.pending()
     runs.recorded(lambda: 0, Log(), state, "enrich", False, "web", request)
     page = client.get(f"/runs/{runs.recent(state)[0]['id']}", headers=EN).get_data(as_text=True)
-    assert ("<dt>Options</dt><dd>read the whole library again first, "
+    assert ("<dt>Options</dt><dd>first read even the unchanged files, "
             "align the genres with the validated list, look the lyrics up</dd>") in page
 
 

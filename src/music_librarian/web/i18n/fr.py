@@ -308,9 +308,10 @@ FR = {
     "start_button": "Lancer",
     "start_dry_run": "Voir l'aperçu",
     "long_since": "Parcourt toute la bibliothèque, pas seulement les dossiers changés.",
-    "long_rescan": ("Relit d'abord chaque fichier : une vingtaine de minutes pour 25 000 pistes "
+    "long_rescan": ("Relit d'abord même les fichiers inchangés : une vingtaine de minutes pour 25 000 pistes "
                     "sur disque dur."),
-    "long_force": "Relit chaque fichier : une vingtaine de minutes pour 25 000 pistes sur disque dur.",
+    "long_force": ("Relit aussi les fichiers inchangés : une vingtaine de minutes pour 25 000 pistes "
+                   "sur disque dur."),
     "passes": {"import": "Importer le dossier de dépôt", "organize": "Ranger la bibliothèque",
                "enrich": "Compléter genres, gain, pochettes et paroles",
                "scan": "Relire les métadonnées", "split": "Découper les crédits à plusieurs noms",
@@ -321,7 +322,7 @@ FR = {
                "physical": "Marquer les albums de la collection Discogs"},
     "queued": "En file",
     "opt_since": "dossiers changés depuis le dernier passage",
-    "opt_rescan": "relire d'abord toute la bibliothèque",
+    "opt_rescan": "relire d'abord même les fichiers inchangés",
     "opt_genres": "aligner les genres sur la liste validée",
     "opt_replaygain": "mesurer le ReplayGain manquant",
     "opt_covers": "intégrer folder.jpg dans les pistes",
@@ -330,7 +331,7 @@ FR = {
     "opt_repeats": "réécrire les champs qui répètent une valeur",
     "opt_split": "découper les crédits",
     "opt_dedupe": "appliquer les alias d'artistes",
-    "opt_force": "relire chaque fichier",
+    "opt_force": "relire aussi les fichiers inchangés",
     "apply_button": "Appliquer ce passage",
     "undo_button": "Annuler ce passage",
     "back_to_album": "Retour à l'album",
