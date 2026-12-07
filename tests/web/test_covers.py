@@ -96,6 +96,16 @@ def test_a_candidate_shown_beside_the_cover(d, settled, looked_up):
     assert big.status_code == 404
 
 
+def test_a_candidate_has_to_beat_the_largest_cover_at_hand(d, settled, looked_up, tmp_path):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    folder = d.ctx.root / "A/Small"
+    assert covers.best_side(d.ctx.state_dir, folder) == 200
+    (folder / "folder.jpg").write_bytes(jpeg(tmp_path, 900))
+    assert covers.best_side(d.ctx.state_dir, folder) == 900
+    d.client.post("/reviews/covers/look-up", data={"csrf": d.token, "folder": "A/Small"})
+    assert looked_up == [("A", "Small", 900)]
+
+
 def test_taking_it_replaces_folder_jpg_alone(d, settled, looked_up):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     page = d.client.post("/reviews/covers/look-up", headers=EN,

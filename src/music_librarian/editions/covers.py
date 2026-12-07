@@ -13,7 +13,6 @@ from pathlib import Path
 
 import requests
 
-from music_librarian import cover
 from music_librarian.deezer.client import Client, DeezerError
 from music_librarian.editions import itunes, musicbrainz
 from music_librarian.editions.common import TIMEOUT, ProviderUnavailable
@@ -192,8 +191,8 @@ def download(source, url):
 
 def shrunk(data):
     """(JPEG bytes, artwork.image_size() of them) of an image, its larger side brought down to
-    MAX_SIDE with ffmpeg. Raises cover.NotAnImage."""
-    jpeg, dims = cover.as_jpeg(data)
+    MAX_SIDE with ffmpeg. Raises artwork.NotAnImage."""
+    jpeg, dims = artwork.as_jpeg(data)
     _, width, height = dims
     if max(width, height) <= MAX_SIDE:
         return jpeg, dims
@@ -208,7 +207,7 @@ def shrunk(data):
         out = target.read_bytes() if done.returncode == 0 and target.exists() else b""
     dims = artwork.image_size(out)
     if not dims:
-        raise cover.NotAnImage(done.stderr.strip() or "not shrunk")
+        raise artwork.NotAnImage(done.stderr.strip() or "not shrunk")
     return out, dims
 
 
@@ -225,7 +224,7 @@ def _candidate(source, album, title_only):
                 continue
             try:
                 jpeg, (_, width, height) = shrunk(data)
-            except (cover.NotAnImage, OSError):
+            except (artwork.NotAnImage, OSError):
                 continue
             return Candidate(source, release.artist, release.title, exact, url, jpeg, width, height)
     return None

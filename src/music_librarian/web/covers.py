@@ -94,6 +94,14 @@ def shown_size(folder: Path):
     return size[1:] if size else None
 
 
+def best_side(state_dir: Path, folder: Path):
+    """The smaller side of the album's largest cover, folder.jpg or embedded, None for none known:
+    the cover the next enrich puts in place (enrich.cover_files), which a candidate has to beat."""
+    held = library.album_covers(state_dir, folder)
+    measures = [held.folder, *(measure for measure, _n in held.embedded if isinstance(measure, dict))]
+    return max((n for n in map(artwork.side, measures) if n), default=None)
+
+
 def album_asked(folder: Path):
     """The album as the providers take it, from its tracks' tags."""
     return album_of([tags.read_snapshot(p) for p in sorted(folder.iterdir())
@@ -133,7 +141,8 @@ def register(app, ctx, index, later):
         if ctx.requests is None:
             abort(403)
         rel, album = asked_album()
-        found = covers.look_up(album_asked(ctx.root / rel), album.cover_side)
+        best = best_side(ctx.state_dir, ctx.root / rel)
+        found = covers.look_up(album_asked(ctx.root / rel), max(album.cover_side, best or 0))
         upload = keep_upload(ctx.state_dir, found.candidate.data) if found.candidate else None
         item, left = review.item(folder=rel)
         item["start"] = request.form.get("from", 0, type=int)
