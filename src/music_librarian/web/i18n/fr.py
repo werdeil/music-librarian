@@ -325,7 +325,7 @@ FR = {
     "opt_rescan": "relire d'abord tous les fichiers (même inchangés)",
     "opt_genres": "aligner les genres sur la liste validée",
     "opt_replaygain": "mesurer le ReplayGain manquant",
-    "opt_covers": "aligner les pochettes : folder.jpg depuis la meilleure image, intégré aux pistes",
+    "opt_covers": "aligner les pochettes",
     "opt_lyrics": "chercher les paroles",
     "opt_dates": "ramener les dates à l'année de l'édition",
     "opt_repeats": "réécrire les champs qui répètent une valeur",

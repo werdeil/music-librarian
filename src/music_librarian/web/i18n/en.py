@@ -318,7 +318,7 @@ EN = {
     "opt_rescan": "first read even the unchanged files",
     "opt_genres": "align the genres with the validated list",
     "opt_replaygain": "measure the missing ReplayGain",
-    "opt_covers": "align the covers: folder.jpg from the best image, embedded into the tracks",
+    "opt_covers": "align the covers",
     "opt_lyrics": "look the lyrics up",
     "opt_dates": "cut the dates down to the edition's year",
     "opt_repeats": "rewrite the fields that repeat a value",
