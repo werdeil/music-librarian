@@ -164,3 +164,27 @@ def test_snapshot_of_an_older_version_read_again(tmp_path, make_track, reads):
         assert [snap.get("artwork") for _, snap in cache.cached(tmp_path)] == [None]
         assert cache.snapshot(p)["artwork"]["bytes"] == len(COVER)
     assert reads == ["01.flac", "01.flac"]
+
+
+def test_read_back(tmp_path, make_track, reads):
+    root, state = tmp_path / "Musique", tmp_path / "state"
+    written, kept, edited, out = (make_track(root / f"A/0{i}.m4a", title="T") for i in range(1, 5))
+    with MetadataCache(state) as cache:
+        for p in (written, kept, edited, out):
+            cache.snapshot(p)
+    tags.write_genre(str(written), "Rock")
+    moves = [(kept, root / "B/02.m4a"), (edited, root / "B/03.m4a"), (out, tmp_path / "Inbox/04.m4a")]
+    for src, dst in moves:
+        dst.parent.mkdir(exist_ok=True)
+        src.rename(dst)
+    tags.write_genre(str(root / "B/03.m4a"), "Jazz")
+    (root / "B/folder.jpg").write_bytes(b"jpg")
+    reads.clear()
+    metadata_cache.read_back(state, [written, root / "B/folder.jpg"],
+                             [*moves, (root / "A/folder.jpg", root / "B/folder.jpg")], root)
+    assert reads == ["03.m4a", "01.m4a"]
+    with MetadataCache(state) as cache:
+        held = {os.path.relpath(p, root): metadata_cache.genres(snap) for p, snap in cache.cached(tmp_path)}
+        assert held == {"A/01.m4a": ["Rock"], "B/02.m4a": [], "B/03.m4a": ["Jazz"]}
+        cache.snapshot(root / "B/02.m4a")
+    assert reads == ["03.m4a", "01.m4a"]

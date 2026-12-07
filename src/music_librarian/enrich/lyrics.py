@@ -208,9 +208,11 @@ def handle(path, rel, args, log, cache, answered):
     elif result.get("instrumental"):
         outcome = instrumental(path, rel, already, args, log)
     else:
-        return missed(path, rel, already, args, log, source)
-    if outcome in ("written", "instrumental") and not args.dry_run:
-        answered.append(meta)
+        outcome = missed(path, rel, already, args, log, source)
+    if outcome in ("written", "cleared", "instrumental") and not args.dry_run:
+        cache.snapshot(path)
+        if outcome != "cleared":
+            answered.append(meta)
     return outcome
 
 

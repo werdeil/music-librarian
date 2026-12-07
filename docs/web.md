@@ -11,7 +11,7 @@
 - **An edit carries what the page showed**: a field changed in between, by a pass or another tagger, is refused (`REFUSED`).
 - **Answers write files in the state folder, never tags**; a pass applies them.
 - **The network**: outside an applied pass, only one track's lyrics, an album's editions and the Deezer arl are looked up, each writing nothing. The Discogs collection is read from the copy the last `physical` pass kept.
-- **Pages never wait**: the album list, the review queues and the Lyrion orphans are built in the background (`web/library.py`), again when the metadata cache changes; until then a page shows its progress and reloads by itself (`/built`).
+- **Pages never wait**: the album list, the review queues and the Lyrion orphans are built in the background (`web/library.py`), again when the metadata cache changes, which every applied pass updates with what it changed; until then a page shows its progress and reloads by itself (`/built`).
 - **Names**: a pass shows by its short name (`commands` in `web/i18n/`), never by its command or flags; only a run's output stays as the command wrote it.
 - **Languages**: French or English after the browser, English by default; `fr.py` and `en.py` hold the same keys, which a test checks.
 

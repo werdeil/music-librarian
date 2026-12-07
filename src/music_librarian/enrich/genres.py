@@ -251,11 +251,12 @@ class Context:
             return True
         try:
             retag(path, genre)
-            return True
         except (tags.GenreTagError, OSError) as exc:
             self.counts["failed"] += 1
             self.log(f"ERROR    {path}: {exc}")
             return False
+        self.cache.snapshot(path)
+        return True
 
 
 def main(argv=None):

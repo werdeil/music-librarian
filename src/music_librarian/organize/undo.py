@@ -10,7 +10,7 @@ from music_librarian.core.journal import Journal, move_file
 from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.core.log import count
 from music_librarian.integrations import lyrion
-from music_librarian.media import fields
+from music_librarian.media import fields, metadata_cache
 
 
 def values(v):
@@ -57,13 +57,13 @@ def plan_tags(recs, root, log):
 
 def restore_tags(tags, done, journal, root, log):
     """Restore the tags where each file is once the moves in `done` (current, original) are
-    undone; (stopped, failed writes)."""
+    undone; (stopped, failed writes, the paths written)."""
     back = dict(done)
-    failed = 0
+    failed, written = 0, []
     for i, (path, field, cur, orig) in enumerate(tags):
         if STOP.is_set():
             log(f"STOP     requested: {count(len(tags) - i, 'tag restore')} not done")
-            return True, failed
+            return True, failed, written
         for _ in range(len(back)):   # bounded: a file moved there and back makes a cycle
             path = back.get(path, path)
         try:
@@ -73,7 +73,8 @@ def restore_tags(tags, done, journal, root, log):
             failed += 1
             continue
         journal.tag(path, field, cur, orig)
-    return False, failed
+        written.append(path)
+    return False, failed, written
 
 
 def undo(args, root, state_dir, log, db=None):
@@ -109,7 +110,7 @@ def undo(args, root, state_dir, log, db=None):
     journal = Journal(state_dir, dict(root=str(root), undo_of=str(jpath),
                                       started=time.time()))
     pruned = 0
-    done = []
+    done, written = [], []
     if args.apply:
         for i, (cur, orig) in enumerate(todo):
             if STOP.is_set():
@@ -119,10 +120,11 @@ def undo(args, root, state_dir, log, db=None):
             move_file(cur, orig, journal)
             done.append((cur, orig))
         if not stopped:
-            stopped, failed = restore_tags(tags, done, journal, root, log)
+            stopped, failed, written = restore_tags(tags, done, journal, root, log)
             refused += failed
         for d in sorted({cur.parent for cur, _ in todo}, key=lambda d: -len(d.parts)):
             pruned += prune_empty(d, {root})
+        metadata_cache.read_back(state_dir, written, done, root)
     journal.close()
 
     log("\n--- Undo summary ---")

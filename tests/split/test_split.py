@@ -5,6 +5,7 @@ import pytest
 from music_librarian import scan, split
 from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.media import credit_tags, tags
+from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.organize import main as organize_main
 from music_librarian.split import decisions
 
@@ -138,13 +139,20 @@ def test_feat_split_once_decided(lib, tmp_path, make_track):
     assert credit_tags.read(track)["artist"] == ["David Guetta; Sam Martin"]
 
 
+def held_composer(state, path):
+    with MetadataCache(state) as cache:
+        return credit_tags.from_snapshot(dict(cache.cached(path.parent))[str(path)])["composer"]
+
+
 def test_undo(lib, tmp_path, capsys):
     run(lib, tmp_path, "--apply")
     journal = next((tmp_path / "state" / "journal").glob("*.jsonl"))
     help_mp3 = lib / "The Beatles/Help!/01 Help!.mp3"
+    assert held_composer(tmp_path / "state", help_mp3) == ["John Lennon; Paul McCartney"]
     assert organize_main(["--root", str(lib), "--state-dir", str(tmp_path / "state"),
                           "--undo", str(journal), "--apply"]) == 0
     assert composer(help_mp3) == ["John Lennon/Paul McCartney"]
+    assert held_composer(tmp_path / "state", help_mp3) == ["John Lennon/Paul McCartney"]
     assert credit_tags.read(lib / "Compil/01 Duet.m4a")["artist"] == ["John Lennon, Paul McCartney"]
     assert "tags to restore: 2" in capsys.readouterr().out
 
@@ -174,7 +182,7 @@ def test_unchanged_files_come_from_the_cache(lib, tmp_path, monkeypatch):
     real = tags.read_snapshot
     monkeypatch.setattr(tags, "read_snapshot", lambda p: read.append(p) or real(p))
     assert run(lib, tmp_path, "--apply") == 0
-    assert read == [help_mp3]
+    assert read == [help_mp3, lib / "Compil/01 Duet.m4a", help_mp3]
     assert composer(help_mp3) == ["John Lennon; Paul McCartney"]
 
 
