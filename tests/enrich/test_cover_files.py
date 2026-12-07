@@ -182,7 +182,7 @@ def test_a_png_named_folder_jpg_set_aside(lib, image, tmp_path):
     (d / "folder.jpg").write_bytes(png)
     state = tmp_path / "state"
     code, out = run(root, state, apply=True)
-    assert code == 0 and "png-convert: 1" in out
+    assert code == 0 and "COVER    (png-convert)  folder.jpg is a PNG, converted to JPEG  400x400" in out
     assert size(d / "folder.jpg") == ("jpeg", 400, 400)
     assert [p.read_bytes() for p in (state / "covers").glob("*-previous.jpg")] == [png]
     undo(root, state, out)

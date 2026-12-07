@@ -163,6 +163,8 @@ def described(action, album, source):
         return f"{album.current.path.name} {album.current} → {source} from the tags"
     if action == RENAME:
         return f"{source.path.name} → {COVER}  {source}"
+    if action == PNG_CONVERT and source.path == album.misnamed:
+        return f"{source.path.name} is a PNG, converted to JPEG  {source}"
     if action == PNG_CONVERT:
         return f"{source.path.name} converted → {COVER}  {source}"
     line = f"{COVER} from the tags  {source}"
