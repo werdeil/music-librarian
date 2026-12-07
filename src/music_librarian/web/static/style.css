@@ -1180,7 +1180,8 @@ table.schedule td.row-chevron {
 }
 
 button,
-a.button {
+a.button,
+label.button {
     font: inherit;
     color: var(--text-bright);
     background: var(--control-bg);
@@ -1190,14 +1191,21 @@ a.button {
     cursor: pointer;
 }
 
-a.button {
+a.button,
+label.button {
     display: inline-block;
     text-decoration: none;
 }
 
 button:hover,
-a.button:hover {
+a.button:hover,
+label.button:hover {
     border-color: var(--accent-color);
+}
+
+label.button:focus-within {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 button.primary {
@@ -1277,6 +1285,42 @@ textarea.edit-text {
 
 textarea.edit-text:read-only {
     color: var(--text-muted);
+}
+
+.edit-transfer {
+    margin: 0 0 1rem;
+}
+
+.edit-sent p {
+    margin: 0;
+}
+
+.edit-changes summary {
+    margin-top: 0.6rem;
+    cursor: pointer;
+}
+
+.edit-changes p {
+    margin: 0.8rem 0 0.2rem;
+    font-size: var(--fs-sm);
+}
+
+.edit-changes pre {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    font-size: var(--fs-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--input-bg);
+    border-radius: 5px;
+}
+
+.edit-changes .out {
+    color: var(--text-error);
+}
+
+.edit-changes .in {
+    color: var(--ok);
 }
 
 .edit-problems ul {

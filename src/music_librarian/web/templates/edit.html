@@ -6,6 +6,40 @@
 <p class="back"><a class="button" href="{{ url_for(rules) }}">{{ icon('back') }}{{ title }}</a></p>
 <section>
     <h2>{{ icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics', 'physical': 'physical'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
+    {% if not losing %}
+    <div class="actions edit-transfer">
+        <a class="button" href="{{ url_for('download_file', kind=kind) }}" download>{{ icon('import') }}{{ t.edit_download }}</a>
+        <form method="post" action="{{ url_for('upload_file', kind=kind) }}" enctype="multipart/form-data" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="read" value="{{ read }}">
+            <label class="button"><input type="file" name="file" accept=".txt,text/plain" class="visually-hidden" data-autosubmit>{{ icon('upload') }}{{ t.edit_upload }}</label>
+            <noscript><button type="submit">{{ t.upload_send }}</button></noscript>
+        </form>
+        <span class="muted">{{ t.edit_upload_hint }}</span>
+    </div>
+    {% endif %}
+    {% if not_text %}
+    <p class="warning" role="alert">{{ t.edit_not_text.format(name=not_text) }}</p>
+    {% endif %}
+    {% if sent %}
+    <div class="panel edit-sent">
+        <p>{% if changes %}{{ t.edit_sent.format(name=sent) }}
+            {{- ' ' ~ (t.edit_lines_out_one if out == 1 else t.edit_lines_out.format(n=out)) if out }}
+            {{- ',' if out and put_in }}
+            {{- ' ' ~ (t.edit_lines_in_one if put_in == 1 else t.edit_lines_in.format(n=put_in)) if put_in }}.
+            {%- else %}{{ t.edit_sent_same.format(name=sent) }}{% endif %}</p>
+        {% if changes %}
+        <details class="edit-changes">
+            <summary>{{ t.edit_see_changes }}</summary>
+            {% for line, rows in changes %}
+            <p class="muted">{{ t.edit_at_line.format(n=line) }}</p>
+            <pre>{% for sign, text in rows %}<span class="{{ 'out' if sign == '-' else 'in' }}">{{ sign }} {{ text }}</span>
+{% endfor %}</pre>
+            {% endfor %}
+        </details>
+        {% endif %}
+    </div>
+    {% endif %}
     {% if problems %}
     <div class="edit-problems warning" role="alert">
         <p><strong>{{ t.edit_not_saved }}</strong></p>
