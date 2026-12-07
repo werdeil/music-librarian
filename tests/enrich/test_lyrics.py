@@ -7,6 +7,7 @@ from music_librarian.core.state import state_path
 from music_librarian.enrich import common, lyrics
 from music_librarian.lyrics import awaited
 from music_librarian.media import metadata_cache, tags
+from music_librarian.media.metadata_cache import MetadataCache
 
 SYNCED = "[00:01.00] la la\n[00:02.00] lo lo"
 
@@ -44,6 +45,8 @@ def test_synced_written_as_plain(album, web):
     assert len(calls) == 3                              # the file without a title is not looked up
     assert all(c["verify"] for c in calls)
     assert all(tags.has_lyrics(str(t)) for t in tracks)
+    with MetadataCache(state_path()) as cache:
+        assert [snap["lyrics"] for _, snap in sorted(cache.cached(d))] == [True, True, True, False]
 
 
 def test_dry_run_lists_without_looking_up(album, web, capsys):

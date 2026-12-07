@@ -4,9 +4,12 @@ import json
 import os
 import time
 
+from unittest.mock import ANY
+
 import pytest
 
 from music_librarian.media import atoms, faststart, tags
+from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.organize import organize
 
 
@@ -246,14 +249,28 @@ def test_unchanged_files_come_from_the_metadata_cache(lib, run, make_track, monk
     assert run("--apply") == 0
     assert not read
     assert not moved.exists() and (lib / "A/B/02 U.m4a").exists()
+    with MetadataCache(run.state) as cache:
+        assert sorted(cache.paths(lib)) == [str(lib / "A/B/01 T.m4a"), str(lib / "A/B/02 U.m4a")]
+        cache.snapshot(lib / "A/B/02 U.m4a")
+    assert not read
 
 
-def test_files_outside_the_library_are_not_cached(tmp_path, lib, run, make_track, monkeypatch):
+def test_undo_follows_the_files_in_the_metadata_cache(lib, run, make_track):
+    make_track(lib / "vrac/1.m4a", title="Un", artist="A", album="B", track=1)
+    assert run("--apply") == 0
+    with MetadataCache(run.state) as cache:
+        assert list(cache.paths(lib)) == [str(lib / "A/B/01 Un.m4a")]
+    [j] = journals(run)
+    assert run("--undo", str(j), "--apply") == 0
+    with MetadataCache(run.state) as cache:
+        assert list(cache.paths(lib)) == [str(lib / "vrac/1.m4a")]
+
+
+def test_files_outside_the_library_are_cached_only_once_filed(tmp_path, lib, run, make_track):
     inbox = make_track(tmp_path / "Inbox/x.m4a", title="T", artist="A", album="B", track=1)
-    cached = []
-    monkeypatch.setattr(tags, "read_snapshot", cached.append)
     assert run(str(inbox.parent), "--apply") == 0
-    assert not cached and (lib / "A/B/01 T.m4a").exists()
+    with MetadataCache(run.state) as cache:
+        assert list(cache.cached(tmp_path)) == [(str(lib / "A/B/01 T.m4a"), ANY)]
 
 
 def test_case_variant_folder_joins_its_exact_twin(lib, run, make_track):

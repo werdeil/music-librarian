@@ -3,7 +3,7 @@ the first two), as split and dedupe read and rewrite them, with the album and th
 flag split weighs them by; repeats rewrites any field of fields."""
 from music_librarian.core.lock import STOP
 from music_librarian.core.log import count
-from music_librarian.media import fields
+from music_librarian.media import fields, metadata_cache
 
 CREDITS = ("albumartist", "artist", "composer", "albumartist_mbid", "artist_mbid")
 ALBUM = ("album", "compilation")
@@ -36,12 +36,15 @@ def from_snapshot(snap):
 
 
 def rewrite_tags(writes, journal, log, stats):
-    """Write each (path, field, old, new) and journal it, `new` one value; with `old` None, `new` is
-    the field's values and the old ones are read from the file. True if a stop request cut it short."""
+    """Write each (path, field, old, new), journal it and read the file back into the metadata cache
+    of the journal's state folder, `new` one value; with `old` None, `new` is the field's values and
+    the old ones are read from the file. True if a stop request cut it short."""
+    written, stopped = [], False
     for i, (p, field, old, new) in enumerate(writes):
         if STOP.is_set():
             log(f"STOP     requested: {count(len(writes) - i, 'tag')} not rewritten, left for the next pass")
-            return True
+            stopped = True
+            break
         try:
             if old is None:
                 old = fields.read_field(p, field)
@@ -55,5 +58,7 @@ def rewrite_tags(writes, journal, log, stats):
             stats["errors"] += 1
             continue
         journal.tag(p, field, old, new)
+        written.append(p)
         stats["rewritten"] += 1
-    return False
+    metadata_cache.read_back(journal.state_dir, written)
+    return stopped

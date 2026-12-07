@@ -64,6 +64,7 @@ from music_librarian.media import fields
 from music_librarian.media.atoms import MP4_EXT, leading_mdat
 from music_librarian.media.faststart import RewriteError, faststart
 from music_librarian.organize.naming import is_in_place, nfc, same_component, target_rel
+from music_librarian.media import metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.organize.scan import collect, read_tags, tags_from_snapshot
 from music_librarian.organize.undo import undo
@@ -298,6 +299,8 @@ def organize_pass(opts: Options, log, journal=None):
         journal = Journal(opts.state_dir, dict(root=str(opts.root), started=started, argv=sys.argv[1:]))
     lyrion.await_scan(opts.lyrion, opts.apply and bool(plan.rewrites or plan.moves or plan.extra), log)
     done, stopped = apply_plan(opts, scan, started, plan, journal, log) if opts.apply else ([], False)
+    if opts.apply:
+        metadata_cache.read_back(opts.state_dir, plan.rewrites, done, opts.root)
     if own_journal:
         journal.close()
     lyrion_ok = summary(opts, plan, done, journal if own_journal else None, log)

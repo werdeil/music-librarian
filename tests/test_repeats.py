@@ -8,6 +8,7 @@ from mutagen.mp4 import MP4
 from music_librarian import organize, repeats, scan
 from music_librarian.core.log import Log
 from music_librarian.media import fields
+from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.organize import main as organize_main
 from music_librarian.organize.undo import undo
 from music_librarian.split.library import CreditOptions
@@ -88,6 +89,8 @@ def test_apply_then_undo(lib, tmp_path):
     assert (soup["title"], soup["artist"]) == (["Copain de soupe"], ["Salut C'est Cool"])
     assert fields.read(lib / NUITS)["composer"] == ["Louis Bertignac; Téléphone"]
     assert fields.read(lib / PIZZA)["title"] == ["Toujours pizza", "Toujours pizza (Flavien Berger Remix)"]
+    with MetadataCache(tmp_path / "state") as cache:
+        assert dict(cache.cached(lib))[str(lib / NUITS)]["tags"]["composer"] == ["Louis Bertignac; Téléphone"]
     [journal] = (tmp_path / "state/journal").iterdir()
     args = type("Args", (), {"undo": str(journal), "apply": True})()
     assert undo(args, lib, tmp_path / "state", lambda _line: None) == 0

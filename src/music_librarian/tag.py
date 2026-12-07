@@ -262,10 +262,6 @@ def tag_pass(opts: Options, log):
     if written:
         cached(written, dict(report.done) if report and opts.apply else {}, opts.state_dir)
     if report and opts.apply:
-        with MetadataCache(opts.state_dir) as cache:
-            for _, dst in report.done:
-                if dst.suffix.lower() in AUDIO_EXT:
-                    cache.snapshot(dst)
         # organize keeps the folders it is given, which the edited tracks may have emptied
         for folder in sorted({src.parent for src, _ in report.done}, key=lambda d: -len(d.parts)):
             stats["folders removed"] += prune_empty(folder, {opts.root})

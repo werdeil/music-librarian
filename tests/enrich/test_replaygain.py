@@ -10,7 +10,9 @@ from mutagen.mp4 import MP4FreeForm
 
 from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.enrich import common, replaygain
+from music_librarian.core.state import state_path
 from music_librarian.media import tags
+from music_librarian.media.metadata_cache import MetadataCache
 
 CODECS = {".m4a": "alac", ".mp3": "libmp3lame", ".flac": "flac"}
 
@@ -54,6 +56,8 @@ def test_tagged_with_mtime_kept(album, capsys):
     assert fields(mp3)[1].endswith(" dB")
     assert os.stat(m4a).st_mtime == 1_000_000_001
     assert "tagged: 3" in capsys.readouterr().out
+    with MetadataCache(state_path()) as cache:
+        assert [snap["replaygain"] for _, snap in cache.cached(d)] == [True] * 3
 
 
 def test_tagged_files_skipped(album, capsys, monkeypatch):

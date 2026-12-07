@@ -9,7 +9,9 @@ from mutagen.mp4 import MP4, MP4Cover
 
 from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.enrich import common, covers
+from music_librarian.core.state import state_path
 from music_librarian.media import tags
+from music_librarian.media.metadata_cache import MetadataCache
 
 
 def jpeg(width, height):
@@ -40,6 +42,8 @@ def test_written_then_up_to_date(album, capsys):
     (d / "Folder.JPG").write_bytes(cover)              # case-insensitive
     assert covers.main([str(d)]) == 0
     assert all(tags.read_cover(str(t)) == cover for t in tracks)
+    with MetadataCache(state_path()) as cache:
+        assert [snap["cover"] for _, snap in cache.cached(d)] == [tags.cover_hash(cover)] * 3
     capsys.readouterr()
     assert covers.main([str(d)]) == 0
     assert "up to date: 1" in capsys.readouterr().out

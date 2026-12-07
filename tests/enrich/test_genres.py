@@ -7,7 +7,9 @@ import pytest
 
 from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.enrich import genres
-from music_librarian.media import tags
+from music_librarian.core.state import state_path
+from music_librarian.media import metadata_cache, tags
+from music_librarian.media.metadata_cache import MetadataCache
 
 LIST = """\
 # validated genres
@@ -139,6 +141,13 @@ def test_second_pass_reads_from_cache(genre_list, album, monkeypatch, capsys):
     monkeypatch.setattr(tags, "read_snapshot", lambda path: pytest.fail(f"{path} read again"))
     assert run(d, dry=True) == 0
     assert capsys.readouterr().out.count('"rock" → "Rock" (3 tracks)') == 2
+
+
+def test_retagged_tracks_read_back_into_the_cache(genre_list, album):
+    d, _ = album("rock")
+    assert run(d) == 0
+    with MetadataCache(state_path()) as cache:
+        assert [metadata_cache.genres(snap) for _, snap in cache.cached(d)] == [["Rock"]] * 3
 
 
 def test_list_edited_and_taken_back(tmp_path):

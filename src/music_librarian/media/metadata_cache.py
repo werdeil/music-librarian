@@ -8,6 +8,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+from music_librarian.core.files import AUDIO_EXT
 from music_librarian.media import tags
 
 FILE = "metadata.db"
@@ -60,6 +61,27 @@ class MetadataCache:
             self.commit()
         return snap
 
+    def moved(self, src, dst):
+        """The snapshot of `src` given to `dst`, where it was moved, if the file's mtime and size
+        are still the ones read, else `dst` read."""
+        row = self.db.execute("SELECT mtime_ns, size, version, snapshot FROM files WHERE path = ?",
+                              (os.fsencode(os.path.abspath(src)),)).fetchone()
+        self.forget(src)
+        key = os.fsencode(os.path.abspath(dst))
+        try:
+            st = os.stat(key)
+        except OSError:
+            return
+        # a move changes the ctime: the mtime and size alone tell the file is the one read
+        if row and row[:3] == (st.st_mtime_ns, st.st_size, VERSION) and not self.force:
+            self.db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?)",
+                            (key, st.st_mtime_ns, st.st_ctime_ns, st.st_size, VERSION, row[3]))
+        else:
+            self.snapshot(dst)
+
+    def forget(self, path):
+        self.db.execute("DELETE FROM files WHERE path = ?", (os.fsencode(os.path.abspath(path)),))
+
     def cached(self, root):
         """(path, snapshot) of every file under `root` in the cache, as last read; None if unreadable."""
         prefix = os.fsencode(os.path.join(os.path.abspath(root), ""))
@@ -105,6 +127,22 @@ class MetadataCache:
             self.commit()
         finally:
             self.db.close()
+
+
+def read_back(state_dir, paths=(), moves=(), root=None):
+    """The cache brought up to date with what a pass did to the music files: `paths` it wrote read
+    again, each of `moves` (src, dst) followed to where it went; those outside `root` left out."""
+    music = lambda path: os.path.splitext(path)[1].lower() in AUDIO_EXT
+    inside = lambda path: root is None or Path(path).is_relative_to(root)
+    with MetadataCache(state_dir) as cache:
+        for src, dst in moves:
+            if music(dst) and inside(dst):
+                cache.moved(src, dst)
+            elif music(dst):
+                cache.forget(src)
+        for path in paths:
+            if music(path) and inside(path):
+                cache.snapshot(path)
 
 
 def genres(snap):

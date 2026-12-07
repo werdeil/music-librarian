@@ -159,6 +159,8 @@ def main(argv=None):
                 continue
 
             counts["failed" if process(folder, outdated, data, dims, log) else "re-tagged"] += 1
+            for path in outdated:
+                cache.snapshot(path)
 
     if added:
         counts["audio growth (MB)"] = round(added / 1024 / 1024)

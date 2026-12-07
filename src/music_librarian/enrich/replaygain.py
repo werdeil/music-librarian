@@ -117,7 +117,7 @@ def main(argv=None):
             counts[ESTIMATE] = estimate(sum(durations.values()) / SPEED / min(jobs, len(todo)))
         return finish("ReplayGain", counts, False, log)
 
-    counts = {"tagged": 0, "failed": 0}
+    counts, tagged = {"tagged": 0, "failed": 0}, []
     with ThreadPoolExecutor(jobs) as pool:
         for path, outcome in zip(todo, pool.map(attempt, todo)):
             if outcome is None:
@@ -128,7 +128,11 @@ def main(argv=None):
                 log(f"ERROR    {shown(path)}: {error}")
             else:
                 counts["tagged"] += 1
+                tagged.append(path)
                 log(f"GAIN     {shown(path)}  {result[0]:.2f} dB, peak {result[1]:.6f}")
+    with MetadataCache(state_path()) as cache:
+        for path in tagged:
+            cache.snapshot(path)
     if STOP.is_set():
         log(f"STOP     requested: {count(len(todo) - sum(counts.values()), 'file')} left for the next pass")
     return finish("ReplayGain", counts, STOP.is_set(), log)

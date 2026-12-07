@@ -5,6 +5,7 @@ import pytest
 from music_librarian import dedupe
 from music_librarian.dedupe import aliases
 from music_librarian.media import credit_tags
+from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.organize import main as organize_main
 
 
@@ -76,6 +77,9 @@ def test_alias_inside_a_list_of_names(lib, tmp_path, make_track):
     aliases.update(tmp_path / "state" / aliases.FILE, add=[("Beyonce", "=>", "Beyoncé")])
     assert run(lib, tmp_path, "--apply", str(track.parent)) == 0
     assert credit_tags.read(track)["composer"] == ["Beyoncé; Jay-Z"]
+    with MetadataCache(tmp_path / "state") as cache:
+        held = credit_tags.from_snapshot(dict(cache.cached(lib))[str(track)])
+    assert held["composer"] == ["Beyoncé; Jay-Z"]
 
 
 def test_bad_alias_line_reported(lib, tmp_path, capsys):
