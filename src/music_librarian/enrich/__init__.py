@@ -8,10 +8,9 @@ Each tool only handles what is missing or off:
   - replaygain: enrich/replaygain.py, only the files without gain (--no-replaygain
                 to leave them);
   - cover-files: enrich/cover_files.py, each album's folder.jpg put in place from the
-                best image at hand, renamed, converted or written from the tags
-                (--no-cover-files to leave them);
+                best image at hand, renamed, converted or written from the tags;
   - covers:     enrich/covers.py, only where folder.jpg differs from the embedded
-                cover (--no-covers to leave them);
+                cover (--no-covers to leave both cover steps);
   - lyrics:     enrich/lyrics.py, only the files without lyrics (this is what
                 catches lyrics published after the import; --no-lyrics to leave
                 them, the slowest tool as it looks each file up online);
@@ -109,13 +108,12 @@ def album_dirs(root: Path):
 
 
 @dataclass
-class Options:  # pylint: disable=too-many-instance-attributes  # one switch per step
+class Options:
     root: Path
     apply: bool = False
     state_dir: Path = field(default_factory=state_path)
     batch: int = BATCH
     rescan: bool = False
-    cover_files: bool = True
     dates: bool = True
     repeats: bool = True
     split: bool = True
@@ -139,9 +137,8 @@ def main(argv=None):
                     help="first read every file of the library again into the metadata cache")
     ap.add_argument("--no-genres", action="store_true", help="without aligning the genres")
     ap.add_argument("--no-replaygain", action="store_true", help="without measuring the missing gains")
-    ap.add_argument("--no-cover-files", action="store_true",
-                    help="without putting each album's folder.jpg in place from its best image")
-    ap.add_argument("--no-covers", action="store_true", help="without embedding folder.jpg")
+    ap.add_argument("--no-covers", action="store_true",
+                    help="without putting each album's folder.jpg in place nor embedding it")
     ap.add_argument("--no-lyrics", action="store_true", help="without looking the lyrics up")
     ap.add_argument("--no-dates", action="store_true",
                     help="without cutting the dates down to their year nor removing the other dates")
@@ -153,7 +150,7 @@ def main(argv=None):
     arguments.add_syslog(ap)
     args = ap.parse_args(argv)
     opts = Options(root=args.root, apply=args.apply, state_dir=state_path(args.state_dir),
-                   batch=args.batch, rescan=args.rescan, cover_files=not args.no_cover_files,
+                   batch=args.batch, rescan=args.rescan,
                    dates=not args.no_dates, repeats=not args.no_repeats, split=not args.no_split,
                    dedupe=not args.no_dedupe,
                    left_out=frozenset(name for name in TOOLS if getattr(args, f"no_{name}")))
@@ -295,7 +292,7 @@ def enrich_all(opts, log):
         f"{count(len(dirs), 'folder')}, {count(len(batches), 'batch', 'batches')}")
     tools = {name: cmd for name, cmd in enrichers() if name not in opts.left_out}
     in_process = {name: (tag_pass, pass_options) for name, wanted, tag_pass, pass_options in (
-        ("cover-files", opts.cover_files, cover_files.cover_files_pass, CreditOptions),
+        ("cover-files", "covers" in tools, cover_files.cover_files_pass, CreditOptions),
         ("dates", opts.dates, dates.dates_pass, CreditOptions),
         ("repeats", opts.repeats, repeats.repeats_pass, CreditOptions),
         ("split", opts.split, split.split_pass, split.Options),

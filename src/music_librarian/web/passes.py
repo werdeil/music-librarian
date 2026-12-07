@@ -28,7 +28,7 @@ UPLOAD_DAYS = 7
 OPTIONS = {
     "import": (),
     "organize": ("since",),
-    "enrich": ("rescan", "no_genres", "no_replaygain", "no_cover_files", "no_covers", "no_lyrics", "no_dates",
+    "enrich": ("rescan", "no_genres", "no_replaygain", "no_covers", "no_lyrics", "no_dates",
                "no_repeats", "no_split", "no_dedupe"),
     "scan": ("force",),
     "split": (),
@@ -169,7 +169,6 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
 
     def run_enrich(r, log):
         opts = replace(enrich_opts, apply=r.apply, rescan=bool(r.options.get("rescan")),
-                       cover_files=not r.options.get("no_cover_files"),
                        dates=not r.options.get("no_dates"), repeats=not r.options.get("no_repeats"),
                        split=not r.options.get("no_split"), dedupe=not r.options.get("no_dedupe"),
                        left_out=frozenset(name for name in enrich.TOOLS if r.options.get(f"no_{name}")))
