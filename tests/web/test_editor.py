@@ -2,6 +2,7 @@
 # pylint: disable=redefined-outer-name  # pytest fixtures
 from functools import partial
 import html
+import io
 import re
 import threading
 
@@ -155,3 +156,51 @@ def test_no_editor_without_a_genre_list(d):
     assert 'href="/reviews/edit/genres"' not in page(d, "/reviews/genres/list")
     assert d.client.get("/reviews/edit/genres").status_code == 404
     assert d.client.get("/reviews/edit/nothing").status_code == 404
+
+
+def upload(d, kind, data, name="sent.txt", read=None):
+    read = read_digest(page(d, f"/reviews/edit/{kind}")) if read is None else read
+    return d.client.post(f"/reviews/edit/{kind}/upload", headers=EN, content_type="multipart/form-data",
+                         data={"csrf": d.token, "read": read, "file": (io.BytesIO(data), name)})
+
+
+def test_downloaded_as_the_editor_shows_it(d):
+    (d.state / decisions.FILE).write_text("Brian May/Roger Taylor => keep\n", encoding="utf-8")
+    response = d.client.get("/reviews/edit/decisions/download")
+    assert response.data == b"Brian May/Roger Taylor => keep\n"
+    assert response.mimetype == "text/plain"
+    assert response.headers["Content-Disposition"] == "attachment; filename=split-decisions.txt"
+    assert d.client.get("/reviews/edit/nothing/download").status_code == 404
+
+
+def test_a_file_sent_shown_with_its_changes_then_saved(d):
+    path = d.state / "artist-aliases.txt"
+    path.write_text("Queen => Queen\nAir != AIR\n", encoding="utf-8")
+    read = read_digest(page(d, "/reviews/edit/aliases"))
+    response = upload(d, "aliases", "﻿Queen => QUEEN\r\nAir != AIR\r\nAbba => ABBA\r\n".encode(), read=read)
+    text = html.unescape(response.get_data(as_text=True))
+    assert response.status_code == 200 and "“sent.txt” is in the text below, not saved yet:" in text
+    assert "1 line taken out, 2 lines added." in text
+    assert "- Queen => Queen" in text and "+ Abba => ABBA" in text and read_digest(text) == read
+    assert path.read_text(encoding="utf-8") == "Queen => Queen\nAir != AIR\n"
+    assert save(d, "aliases", "Queen => QUEEN\nAir != AIR\nAbba => ABBA\n", read=read).status_code == 302
+
+
+def test_a_file_sent_with_problems_shows_them(d):
+    response = upload(d, "aliases", b"A => B\nnothing here\n")
+    text = html.unescape(response.get_data(as_text=True))
+    assert response.status_code == 400 and "Line 2: expected" in text and "nothing here" in text
+    assert not (d.state / "artist-aliases.txt").exists()
+
+
+def test_a_file_sent_that_is_not_text_loads_nothing(d):
+    response = upload(d, "aliases", "Beyoncé => BEYONCÉ\n".encode("latin-1"), name="old.txt")
+    text = html.unescape(response.get_data(as_text=True))
+    assert response.status_code == 400 and "“old.txt” is not UTF-8 text: nothing was loaded." in text
+    assert "BEYONC" not in text and not (d.state / "artist-aliases.txt").exists()
+
+
+def test_nothing_sent_goes_back_to_the_editor(d):
+    response = d.client.post("/reviews/edit/aliases/upload", content_type="multipart/form-data",
+                             data={"csrf": d.token, "read": ""})
+    assert response.status_code == 302 and response.location == "/reviews/edit/aliases"

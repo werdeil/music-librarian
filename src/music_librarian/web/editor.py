@@ -1,20 +1,24 @@
 """The review answer files edited as text on the dashboard: the split decisions, the artist aliases,
 the genre list and the awaited lyrics. A file is checked whole, then written as typed, only while it
 still holds what the form was read from (its digest); the version it replaced is kept in edits/ in
-the state folder for one step back. A save has the review queue the file bears on built again.
+the state folder for one step back. A save has the review queue the file bears on built again. The
+text can be downloaded, and a file sent in its place, which the form shows with its changes before
+it is saved.
 
 A pass or an album's page may write a file between the check of its digest and its replacement
 (split adds the credits it cannot settle, the lyrics found are no longer awaited): an accepted risk,
 one write long.
 """
+import difflib
 import hashlib
+import io
 import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from flask import abort, redirect, render_template, request, url_for
+from flask import abort, redirect, render_template, request, send_file, url_for
 
 from music_librarian.dedupe import aliases as aliases_file
 from music_librarian.enrich import genres
@@ -66,6 +70,15 @@ def write(path: Path, data: bytes):
     temp = path.with_name(path.name + ".tmp")
     temp.write_bytes(data)
     os.replace(temp, path)
+
+
+def changes(before, after):
+    """[(line number in `after`, [("-" or "+", line)])] of the runs of lines `after` takes out of
+    `before` or puts in, both texts."""
+    old, new = before.splitlines(), after.splitlines()
+    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    return [(j1 + 1, [("-", line) for line in old[i1:i2]] + [("+", line) for line in new[j1:j2]])
+            for op, i1, i2, j1, j2 in matcher.get_opcodes() if op != "equal"]
 
 
 def files_of(state_dir: Path, reviews, genre_review, doubts):
@@ -137,13 +150,45 @@ def register(app, ctx, files, tracks_per_genre):
         return render_template("edit.html", kind=kind, path=files[kind].path, text=text, read=read_from,
                                rules=files[kind].rules, **shown), status
 
-    @app.get("/reviews/edit/<kind>")
-    def edit_file(kind):
+    def current(kind):
+        """The text the file shows, its header when it is not written yet; None for no genre list."""
         f = edited(kind)
         text = f.shown() if f.shown else read(f.path)
         if text is None and kind == "genres":
-            return refused("no_genre_list", 404, path=f.path)
-        return page(kind, f.header if text is None else text, digest(f.path))
+            return None
+        return f.header if text is None else text
+
+    @app.get("/reviews/edit/<kind>")
+    def edit_file(kind):
+        text = current(kind)
+        if text is None:
+            return refused("no_genre_list", 404, path=files[kind].path)
+        return page(kind, text, digest(files[kind].path))
+
+    @app.get("/reviews/edit/<kind>/download")
+    def download_file(kind):
+        text = current(kind)
+        if text is None:
+            return refused("no_genre_list", 404, path=files[kind].path)
+        return send_file(io.BytesIO(text.encode("utf-8")), "text/plain; charset=utf-8", as_attachment=True,
+                         download_name=files[kind].path.with_suffix(".txt").name)
+
+    @app.post("/reviews/edit/<kind>/upload")
+    def upload_file(kind):
+        """The file sent shown in the form in place of the text, with its changes, not saved yet."""
+        before, sent = current(kind), request.files.get("file")
+        if before is None:
+            return refused("no_genre_list", 404, path=files[kind].path)
+        if not sent or not sent.filename:
+            return redirect(url_for("edit_file", kind=kind))
+        try:
+            text = typed(sent.read().decode("utf-8-sig"))
+        except UnicodeDecodeError:
+            return page(kind, before, digest(files[kind].path), 400, not_text=sent.filename)
+        problems, found = files[kind].check(text), changes(before, text)
+        signs = [sign for _, rows in found for sign, _ in rows]
+        return page(kind, text, request.form.get("read", ""), 400 if problems else 200, problems=problems,
+                    sent=sent.filename, changes=found, out=signs.count("-"), put_in=signs.count("+"))
 
     @app.post("/reviews/edit/<kind>")
     def save_file(kind):
