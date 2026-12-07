@@ -161,12 +161,12 @@ def test_title_alone_last(web, image):
     answers["mzstatic.com/b/100000x100000-999.jpg"] = Answer(200, data=image(800, 800))
     found = covers.look_up(ALBUM, 250)
     assert found.title_only and not found.candidate.exact and found.candidate.artist == "Various Artists"
-    assert [p["term"] for url, p in asked if "itunes" in url] == ["Dolly Parton Coat of Many Colors",
+    assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Dolly Parton Coat of Many Colors",
                                                                    "Coat of Many Colors"]
     asked.clear()
     found = covers.look_up({"artist": "Dolly Parton", "title": "Hits"}, 250)
     assert found.candidate is None and not found.title_only
-    assert [p["term"] for url, p in asked if "itunes" in url] == ["Dolly Parton Hits"]
+    assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Dolly Parton Hits"]
 
 
 def test_a_source_that_does_not_answer(web, image):
@@ -177,7 +177,7 @@ def test_a_source_that_does_not_answer(web, image):
     found = covers.look_up(ALBUM, 250)
     assert found.unreachable == ["deezer"] and found.candidate.source == "musicbrainz"
     assert found.candidate.url == "https://coverartarchive.org/release-group/rg1/front"
-    assert any("api.deezer.com" in url for url, _ in asked)
+    assert covers.DEEZER_SEARCH in [url for url, _ in asked]
 
 
 def test_the_mbid_names_its_release_group(web, image):
