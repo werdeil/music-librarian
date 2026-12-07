@@ -120,6 +120,7 @@
             {%- if covers.embedded | length > 1 %} · {{ (t.track_one if n == 1 else t.track_many).format(n=n) }}{% endif %}
         {%- endfor %}</p>
         {% endif %}
+        {% if ctx.requests %}<p class="muted"><a href="{{ url_for('review_covers', folder=folder) }}">{{ t.cover_page_link }}</a></p>{% endif %}
     </div>
 </section>
 

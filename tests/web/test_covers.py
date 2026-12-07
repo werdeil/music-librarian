@@ -37,13 +37,16 @@ def d(tmp_path, make_track, serve):
 
 @pytest.fixture
 def looked_up(monkeypatch, tmp_path):
-    """The albums looked up, each found the 1200 px cover of its artist and title."""
+    """The albums looked up, each found the 1200 px cover of its artist and title, then none once
+    that one is skipped; with what was skipped, when anything was."""
     asked, image = [], jpeg(tmp_path, 1200)
 
-    def look_up(album, side):
-        asked.append((album["artist"], album["title"], side))
+    def look_up(album, side, skip=frozenset()):
+        asked.append((album["artist"], album["title"], side, *([sorted(skip)] if skip else [])))
+        if skip:
+            return online.Found()
         return online.Found(online.Candidate("deezer", album["artist"], album["title"], True,
-                                             "https://cdn/x.jpg", image, 1200, 1200))
+                                             "https://cdn/x.jpg", image, 1200, 1200, "https://cdn/xl"))
     monkeypatch.setattr(online, "look_up", look_up)
     return asked
 
@@ -92,8 +95,40 @@ def test_a_candidate_shown_beside_the_cover(d, settled, looked_up):
     name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
     assert artwork.image_size(d.client.get(f"/library/upload/{name}").data)[1:] == (1200, 1200)
     assert not (d.ctx.state_dir / covers.FILE).exists()
-    big = d.client.post("/reviews/covers/look-up", data={"csrf": d.token, "folder": "C/Big"})
-    assert big.status_code == 404
+    gone = d.client.post("/reviews/covers/look-up", data={"csrf": d.token, "folder": "Z/None"})
+    assert gone.status_code == 404
+
+
+def test_another_one_skips_the_candidates_shown(d, settled, looked_up):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data={"csrf": d.token, "folder": "A/Small"}).get_data(as_text=True)
+    another = r'name="skip" value="https://cdn/xl">\s*<button type="submit">Another one</button>'
+    assert re.search(another, page)
+    skipped = ["https://cdn/a", "https://cdn/xl"]
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data={"csrf": d.token, "folder": "A/Small", "skip": skipped})
+    assert looked_up[-1] == ("A", "Small", 200, ["https://cdn/a", "https://cdn/xl"])
+    assert "No other cover found." in page.get_data(as_text=True)
+
+
+def test_opened_from_the_album_page(d, settled, looked_up):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    album = d.client.get("/library/album?folder=C/Big", headers=EN).get_data(as_text=True)
+    assert '<a href="/reviews/covers?folder=C/Big">Sharper cover</a>' in album
+    page = d.client.get("/reviews/covers?folder=C/Big", headers=EN).get_data(as_text=True)
+    assert "C – Big" in page and "This album" in page and "Back to the album" in page
+    assert not re.search(r"Question \d", page) and "/reviews/covers/later" not in page
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data={"csrf": d.token, "folder": "C/Big", "opened": "1"}).get_data(as_text=True)
+    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 3
+    name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
+    taken = d.client.post("/reviews/covers/take",
+                          data={"csrf": d.token, "folder": "C/Big", "image": name, "opened": "1"})
+    assert taken.location.startswith("/library/album?folder=C/Big&request=")
+    kept = d.client.post("/reviews/covers/keep", data={"csrf": d.token, "folder": "C/Big", "opened": "1"})
+    assert kept.location == "/library/album?folder=C/Big"
+    assert d.client.get("/reviews/covers?folder=Z/None").status_code == 404
 
 
 def test_a_candidate_has_to_beat_the_largest_cover_at_hand(d, settled, looked_up, tmp_path):

@@ -88,6 +88,7 @@ class Candidate:  # pylint: disable=too-many-instance-attributes  # one per thin
     data: bytes = field(repr=False, default=b"")
     width: int = 0
     height: int = 0
+    key: str = ""   # the release's first cover URL, which a later lookup can be told to skip
 
     @property
     def side(self):
@@ -211,11 +212,12 @@ def shrunk(data):
     return out, dims
 
 
-def _candidate(source, album, title_only):
-    """The Candidate of the likest releases of `source` whose cover could be fetched, None for none;
-    raises ProviderUnavailable."""
+def _candidate(source, album, title_only, skip):
+    """The Candidate of the likest releases of `source` whose cover could be fetched, those whose key
+    is in `skip` left out, None for none; raises ProviderUnavailable."""
     scored = [(score, release) for release in SEARCHES[source](album, title_only)
-              if (score := matching(album, release, title_only))]
+              if release.urls and release.urls[0] not in skip
+              and (score := matching(album, release, title_only))]
     scored.sort(key=lambda pair: (not pair[0][1], -pair[0][0]))
     for (_, exact), release in scored[:TRIED]:
         for url in release.urls:
@@ -226,14 +228,15 @@ def _candidate(source, album, title_only):
                 jpeg, (_, width, height) = shrunk(data)
             except (artwork.NotAnImage, OSError):
                 continue
-            return Candidate(source, release.artist, release.title, exact, url, jpeg, width, height)
+            return Candidate(source, release.artist, release.title, exact, url, jpeg, width, height,
+                             release.urls[0])
     return None
 
 
-def _round(album, title_only):
+def _round(album, title_only, skip):
     def ask(source):
         try:
-            return _candidate(source, album, title_only)
+            return _candidate(source, album, title_only, skip)
         except ProviderUnavailable as exc:
             log.warning("covers: %s unreachable (%s)", source, exc)
             return source
@@ -242,17 +245,17 @@ def _round(album, title_only):
     return [a for a in answers if isinstance(a, Candidate)], [a for a in answers if isinstance(a, str)]
 
 
-def look_up(album, side):
+def look_up(album, side, skip=frozenset()):
     """What the sources find of a cover of `album` ({"artist", "title", "mbid"}, as editions.album_of()
     gives it) sharper than its own, whose smaller side is `side` px: the largest image of its artist and
     title of every source, else, by its title alone when that title is distinctive, kept when its
-    smaller side, once shrunk, is above `side`."""
+    smaller side, once shrunk, is above `side`; the releases of the candidate keys in `skip` left out."""
     if not album.get("artist") or not album.get("title"):
         return Found()
-    found, unreachable = _round(album, False)
+    found, unreachable = _round(album, False, skip)
     title_only = not found and distinctive(album["title"])
     if title_only:
-        found, missed = _round(album, True)
+        found, missed = _round(album, True, skip)
         unreachable += [s for s in missed if s not in unreachable]
     best = max(found, key=lambda c: (c.side, c.exact), default=None)
     if best is not None and best.side > side:

@@ -1,17 +1,20 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
 {% block title %}{{ t.cover_review }} · music-librarian{% endblock %}
-{% macro answer(action, item, label, primary=false, image=none, autofocus=false) %}
+{% macro answer(action, item, label, primary=false, image=none, autofocus=false, skip=()) %}
 <form method="post" action="{{ url_for(action) }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="folder" value="{{ item.album.folder }}">
     <input type="hidden" name="from" value="{{ item.start }}">
+    {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
     {% if image %}<input type="hidden" name="image" value="{{ image }}">{% endif %}
+    {% for key in skip %}<input type="hidden" name="skip" value="{{ key }}">{% endfor %}
     <button type="submit"{% if primary %} class="primary"{% endif %}{% if autofocus %} autofocus{% endif %}>{{ label }}</button>
 </form>
 {%- endmacro %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a></p>
+<p class="back">{% if item and item.opened %}<a class="button" href="{{ url_for('album_page', folder=item.album.folder) }}">{{ icon('back') }}{{ t.back_to_album }}</a>
+{% else %}<a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a>{% endif %}</p>
 <section>
     <h2>{{ icon('covers') }}{{ t.cover_review }}</h2>
     {% if done %}
@@ -35,9 +38,9 @@
     {% include "_building.html" %}
     {% elif item %}
     {% set album = item.album %}
-    <p class="muted">{{ t.question_of.format(i=item.number, n=item.total) }}</p>
+    {% if item.number %}<p class="muted">{{ t.question_of.format(i=item.number, n=item.total) }}</p>{% endif %}
     <div class="review-now">
-        <p class="step">{{ t.cover_under.format(px=small_cover) }}</p>
+        <p class="step">{{ t.cover_under.format(px=small_cover) if album.cover_side is not none and album.cover_side < small_cover else t.cover_this_album }}</p>
         <ul class="spellings">
             <li><span class="part whole">{{ t.field_compilation if album.compilation else album.artist }} – {{ album.title or album.folder }}</span>
                 <a class="muted" href="{{ url_for('album_page', folder=album.folder) }}"><code>{{ album.folder }}</code></a></li>
@@ -51,7 +54,7 @@
                 <img src="{{ cover_url(album.folder) }}" alt="" width="300" height="300">
                 <figcaption>
                     {% if item.shown %}<span class="cover-size">{{ item.shown[0] }} × {{ item.shown[1] }}</span>{% endif %}
-                    {% if not item.shown or album.cover_side < item.shown | min %}<span class="muted">{{ t.cover_smallest.format(n=album.cover_side) }}</span>{% endif %}
+                    {% if album.cover_side and (not item.shown or album.cover_side < item.shown | min) %}<span class="muted">{{ t.cover_smallest.format(n=album.cover_side) }}</span>{% endif %}
                 </figcaption>
             </figure>
             {{ answer('keep_cover', item, t.cover_keep) }}
@@ -68,13 +71,16 @@
                     <span class="muted">{{ c.artist }} – {{ c.title }} · <a href="{{ c.url }}" target="_blank" rel="noopener">{{ names[c.source] }}</a>{% if found.title_only %} · {{ t.cover_title_only }}{% endif %}</span>
                 </figcaption>
             </figure>
-            {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}
+            <div class="actions">
+                {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}
+                {{ answer('look_up_cover', item, t.cover_another, skip=skipped + [c.key]) }}
+            </div>
         </div>
         {% else %}
         <div class="review-choice{% if found is not defined %} suggested{% endif %}">
             <h3>{{ t.cover_candidate }}</h3>
             {% if found is defined %}
-            <p class="muted">{{ t.cover_not_sharper.format(n=found.largest) if found.largest else t.cover_none_found }}{% if unreachable %} {{ t.cover_unreachable.format(names=unreachable) }}{% endif %}</p>
+            <p class="muted">{{ t.cover_no_other if skipped else t.cover_not_sharper.format(n=found.largest) if found.largest else t.cover_none_found }}{% if unreachable %} {{ t.cover_unreachable.format(names=unreachable) }}{% endif %}</p>
             {% else %}
             <p class="muted">{{ t.cover_lookup_note }}</p>
             {% endif %}
@@ -82,11 +88,13 @@
         </div>
         {% endif %}
     </div>
+    {% if item.number and not item.opened %}
     <form method="post" action="{{ url_for('review_later', review='covers') }}" class="review-later">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="later" value="{{ album.folder }}">
         <button type="submit">{{ t.later }}</button>
     </form>
+    {% endif %}
     {% else %}
     <p>{{ t.review_done }}</p>
     {% endif %}

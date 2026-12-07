@@ -145,6 +145,17 @@ def test_every_source_asked_the_largest_kept(web, image):
     assert "https://cdn-images.dzcdn.net/big.jpg" not in urls
 
 
+def test_a_release_skipped_gives_the_next_largest(web, image):
+    search_answers(web[1], image)
+    first = covers.look_up(ALBUM, 250).candidate
+    assert first.key == "https://is1.mzstatic.com/a/100000x100000-999.jpg"
+    second = covers.look_up(ALBUM, 250, frozenset({first.key})).candidate
+    assert (second.source, second.width) == ("deezer", 1000)
+    assert second.key == "https://cdn-images.dzcdn.net/xl.jpg"
+    third = covers.look_up(ALBUM, 250, frozenset({first.key, second.key})).candidate
+    assert (third.source, third.width) == ("musicbrainz", 500)
+
+
 def test_kept_only_when_sharper(web, image):
     search_answers(web[1], image)
     found = covers.look_up(ALBUM, 1200)

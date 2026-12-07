@@ -15,6 +15,7 @@ from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.editions import album_of, covers
 from music_librarian.media import artwork, tags
 from music_librarian.web import library
+from music_librarian.web.common import submit
 from music_librarian.web.passes import keep_upload, upload_path
 
 FILE = "cover-review.json"
@@ -67,23 +68,23 @@ class CoverReview:
         return None if albums is None else len(awaiting(albums, self.answers.get()))
 
     def item(self, start=0, folder=None):
-        """The album `start` places after the first still awaiting an answer, or the album `folder`
-        whatever its answer, as a dict for the page, or None; and the count of those left, None
-        until the album list is built."""
+        """The album `start` places after the first still awaiting an answer, or the album `folder` of
+        the library whatever its cover and its answer, its number None outside the review, as a dict
+        for the page, or None; and the count of those left, None until the album list is built."""
         albums = self.index.get()
         if albums is None:
             return None, None
         queue, answers = small(albums), self.answers.get()
         left = [i for i, a in enumerate(queue) if a.cover_side not in answers.get(a.folder, ())]
         if folder is not None:
-            i = next((i for i, a in enumerate(queue) if a.folder == folder), None)
-            number = i + 1 if i is not None else None
+            album = next((a for a in albums if a.folder == folder), None)
+            number = next((i + 1 for i, a in enumerate(queue) if a.folder == folder), None)
         else:
             i, number = self.later.pick("covers", left, lambda i: queue[i].folder, start, len(queue))
-        if i is None:
+            album = queue[i] if i is not None else None
+        if album is None:
             return None, len(left)
-        album = queue[i]
-        return dict(album=album, number=number, total=len(queue), start=start,
+        return dict(album=album, number=number, total=len(queue), start=start, opened=folder is not None,
                     shown=shown_size(self.ctx.root / album.folder)), len(left)
 
 
@@ -122,17 +123,22 @@ def register(app, ctx, index, later):
                                **shown)
 
     def asked_album():
-        """(the folder posted, its Album of the review), 404 for any album outside it."""
+        """(the folder posted, its Album of the album list), 404 for any other folder."""
         rel = request.form.get("folder", "")
         albums = index.get() or []
-        album = next((a for a in small(albums) if a.folder == rel), None)
+        album = next((a for a in albums if a.folder == rel), None)
         if album is None or library.album_folder(ctx.root, rel) is None:
             abort(404)
         return rel, album
 
     @app.get("/reviews/covers")
     def review_covers():
-        return page(*review.item(request.args.get("from", 0, type=int)))
+        """The next album of the review, or with `folder`, that album, opened from its page."""
+        folder = request.args.get("folder")
+        item, left = review.item(request.args.get("from", 0, type=int), folder)
+        if folder is not None and left is not None and item is None:
+            abort(404)
+        return page(item, left)
 
     @app.post("/reviews/covers/look-up")
     def look_up_cover():
@@ -141,12 +147,13 @@ def register(app, ctx, index, later):
         if ctx.requests is None:
             abort(403)
         rel, album = asked_album()
-        best = best_side(ctx.state_dir, ctx.root / rel)
-        found = covers.look_up(album_asked(ctx.root / rel), max(album.cover_side, best or 0))
+        skipped = request.form.getlist("skip")
+        best = max(album.cover_side or 0, best_side(ctx.state_dir, ctx.root / rel) or 0)
+        found = covers.look_up(album_asked(ctx.root / rel), best, frozenset(skipped))
         upload = keep_upload(ctx.state_dir, found.candidate.data) if found.candidate else None
         item, left = review.item(folder=rel)
-        item["start"] = request.form.get("from", 0, type=int)
-        return page(item, left, found=found, upload=upload,
+        item.update(start=request.form.get("from", 0, type=int), opened=bool(request.form.get("opened")))
+        return page(item, left, found=found, upload=upload, skipped=skipped,
                     unreachable=", ".join(covers.NAMES[s] for s in found.unreachable))
 
     @app.post("/reviews/covers/take")
@@ -161,7 +168,10 @@ def register(app, ctx, index, later):
             abort(400)
         size = artwork.image_size(image.read_bytes())
         review.answers.put(rel, [album.cover_side, *([min(size[1:])] if size else [])])
-        asked = ctx.requests.submit("cover", {"folder": rel, "image": name, "no_embed": True}, True)
+        options = {"folder": rel, "image": name, "no_embed": True}
+        if request.form.get("opened"):
+            return submit(ctx, "cover", options, True, rel)
+        asked = ctx.requests.submit("cover", options, True)
         done = json.dumps(dict(folder=rel, kind="taken", request=asked.id))
         return redirect(url_for("review_covers", done=done))
 
@@ -169,6 +179,8 @@ def register(app, ctx, index, later):
     def keep_cover():
         rel, album = asked_album()
         review.answers.put(rel, [*review.answers.get().get(rel, ()), album.cover_side])
+        if request.form.get("opened"):
+            return redirect(url_for("album_page", folder=rel))
         return redirect(url_for("review_covers", done=json.dumps(dict(folder=rel, kind="kept"))))
 
     @app.post("/reviews/covers/undo")
