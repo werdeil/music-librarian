@@ -671,7 +671,7 @@ EN = {
     "cover_under": "Cover under {px}\u00a0px",
     "cover_choose": "Keep or replace?",
     "cover_current": "Current cover",
-    "cover_candidate": "Found online",
+    "cover_candidate": "New cover",
     "cover_smallest": "an embedded cover is {n}\u00a0px",
     "cover_keep": "Keep this one",
     "cover_take": "Replace with this one",

@@ -71,10 +71,10 @@
         </div>
         {% if uploaded is defined %}
         <div class="review-choice suggested">
-            <h3>{{ t.cover_from_file }}</h3>
+            <h3>{{ t.cover_candidate }}</h3>
             <figure class="cover-figure">
                 <img src="{{ url_for('uploaded_cover', name=upload) }}" alt="" width="300" height="300">
-                <figcaption><span class="cover-size">{{ uploaded[0] }} × {{ uploaded[1] }}</span></figcaption>
+                <figcaption><span class="cover-size">{{ uploaded[0] }} × {{ uploaded[1] }}</span> <span class="muted">{{ t.cover_from_file }}</span></figcaption>
             </figure>
             <div class="actions">
                 {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}

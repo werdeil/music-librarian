@@ -681,7 +681,7 @@ FR = {
     "cover_under": "Pochette sous {px}\u00a0px",
     "cover_choose": "Garder ou remplacer ?",
     "cover_current": "Pochette actuelle",
-    "cover_candidate": "Trouvée en ligne",
+    "cover_candidate": "Nouvelle pochette",
     "cover_smallest": "une pochette intégrée fait {n}\u00a0px",
     "cover_keep": "Garder celle-ci",
     "cover_take": "Remplacer par celle-ci",
