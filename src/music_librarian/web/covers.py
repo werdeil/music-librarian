@@ -173,6 +173,22 @@ def register(app, ctx, index, later):
         return page(item, left, found=found, upload=upload, skipped=skipped,
                     unreachable=", ".join(covers.NAMES[s] for s in found.unreachable))
 
+    @app.post("/reviews/covers/upload")
+    def upload_cover():
+        """The review's page of the album posted, with the image file sent shown beside its cover,
+        converted to JPEG if need be, never shrunk, and kept with the uploads. Writes nothing else."""
+        if ctx.requests is None:
+            abort(403)
+        rel, _album = asked_album()
+        sent = request.files.get("image")
+        item, left = review.item(folder=rel)
+        item.update(start=request.form.get("from", 0, type=int), opened=bool(request.form.get("opened")))
+        try:
+            jpeg, dims = artwork.as_jpeg(sent.read() if sent else b"")
+        except (artwork.NotAnImage, OSError):
+            return page(item, left, refused=True), 400
+        return page(item, left, upload=keep_upload(ctx.state_dir, jpeg), uploaded=dims[1:])
+
     @app.post("/reviews/covers/take")
     def take_cover():
         """Queue the cover pass that puts the candidate as folder.jpg, applied, the album then answered."""

@@ -1,5 +1,6 @@
 """The review of the albums whose cover is small, a sharper one looked up online by hand only."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+import io
 import json
 import re
 import subprocess
@@ -115,13 +116,13 @@ def test_another_one_skips_the_candidates_shown(d, settled, looked_up):
 def test_opened_from_the_album_page(d, settled, looked_up):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     album = d.client.get("/library/album?folder=C/Big", headers=EN).get_data(as_text=True)
-    assert '<a href="/reviews/covers?folder=C/Big">Sharper cover</a>' in album
+    assert '<a class="cover-pick" href="/reviews/covers?folder=C/Big"' in album
     page = d.client.get("/reviews/covers?folder=C/Big", headers=EN).get_data(as_text=True)
     assert "C – Big" in page and "This album" in page and "Back to the album" in page
     assert not re.search(r"Question \d", page) and "/reviews/covers/later" not in page
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "C/Big", "opened": "1"}).get_data(as_text=True)
-    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 3
+    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 4
     name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
     taken = d.client.post("/reviews/covers/take",
                           data={"csrf": d.token, "folder": "C/Big", "image": name, "opened": "1"})
@@ -162,6 +163,45 @@ def test_taking_it_replaces_folder_jpg_alone(d, settled, looked_up):
     assert artwork.image_size((d.ctx.root / "A/Small/folder.jpg").read_bytes())[1:] == (1200, 1200)
     assert artwork.image_size(tags.read_cover(d.ctx.root / "A/Small/01 T1.flac"))[1:] == (200, 200)
     assert len(looked_up) == 1
+
+
+def send(d, data, name="cover.jpg", folder="A/Small", **form):
+    return d.client.post("/reviews/covers/upload", headers=EN, content_type="multipart/form-data",
+                         data={"csrf": d.token, "folder": folder, "image": (io.BytesIO(data), name), **form})
+
+
+@pytest.mark.usefixtures("offline")
+def test_a_file_sent_shown_then_taken_as_it_is(d, settled, tmp_path, image):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    page = send(d, image("cover.webp", 2400, 1200), "cover.webp", opened="1").get_data(as_text=True)
+    assert "Your file" in page and "2400 × 1200" in page and "Another one" not in page
+    name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
+    assert artwork.image_size(d.client.get(f"/library/upload/{name}").data) == ("jpeg", 2400, 1200)
+    taken = d.client.post("/reviews/covers/take",
+                          data={"csrf": d.token, "folder": "A/Small", "image": name, "opened": "1"})
+    assert taken.location.startswith("/library/album?folder=A/Small&request=")
+    (asked,) = d.requests.pending()
+    assert asked.options == {"folder": "A/Small", "image": name, "no_embed": True}
+    small = send(d, jpeg(tmp_path, 100), folder="C/Big").get_data(as_text=True)
+    assert "100 × 100" in small and 'action="/reviews/covers/take"' in small
+
+
+@pytest.mark.usefixtures("offline")
+@pytest.mark.parametrize("data", [b"not an image at all", b""])
+def test_a_file_that_is_no_image_refused(d, settled, data):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    refused = send(d, data)
+    assert refused.status_code == 400
+    assert "This file is not a readable image." in refused.get_data(as_text=True)
+    assert not (d.ctx.state_dir / "uploads").exists()
+
+
+@pytest.mark.usefixtures("offline")
+def test_a_file_too_large(d, settled):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    d.client.application.config["MAX_CONTENT_LENGTH"] = 1000
+    response = send(d, b"\xff" * 2000)
+    assert response.status_code == 413 and "Image too large" in response.get_data(as_text=True)
 
 
 @pytest.mark.usefixtures("offline")

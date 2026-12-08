@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
-{% block title %}{{ t.cover_review }} · music-librarian{% endblock %}
+{% set heading = t.cover_title if item and item.opened else t.cover_review %}
+{% block title %}{{ heading }} · music-librarian{% endblock %}
 {% macro answer(action, item, label, primary=false, image=none, autofocus=false, skip=()) %}
 <form method="post" action="{{ url_for(action) }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -12,11 +13,20 @@
     <button type="submit"{% if primary %} class="primary"{% endif %}{% if autofocus %} autofocus{% endif %}>{{ label }}</button>
 </form>
 {%- endmacro %}
+{% macro upload_form(item) %}
+<form method="post" action="{{ url_for('upload_cover') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="folder" value="{{ item.album.folder }}">
+    <input type="hidden" name="from" value="{{ item.start }}">
+    {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
+    <label class="button"><input type="file" name="image" accept="image/*" class="visually-hidden" data-autosubmit>{{ icon('upload') }}{{ t.cover_upload }}</label>
+</form>
+{%- endmacro %}
 {% block content %}
 <p class="back">{% if item and item.opened %}<a class="button" href="{{ url_for('album_page', folder=item.album.folder) }}">{{ icon('back') }}{{ t.back_to_album }}</a>
 {% else %}<a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a>{% endif %}</p>
 <section>
-    <h2>{{ icon('covers') }}{{ t.cover_review }}</h2>
+    <h2>{{ icon('covers') }}{{ heading }}</h2>
     {% if done %}
     {% if done.kind == 'kept' %}
     <form method="post" action="{{ url_for('undo_cover') }}" class="recorded panel panel-done">
@@ -59,7 +69,19 @@
             </figure>
             {{ answer('keep_cover', item, t.cover_keep) }}
         </div>
-        {% if found is defined and found.candidate %}
+        {% if uploaded is defined %}
+        <div class="review-choice suggested">
+            <h3>{{ t.cover_from_file }}</h3>
+            <figure class="cover-figure">
+                <img src="{{ url_for('uploaded_cover', name=upload) }}" alt="" width="300" height="300">
+                <figcaption><span class="cover-size">{{ uploaded[0] }} × {{ uploaded[1] }}</span></figcaption>
+            </figure>
+            <div class="actions">
+                {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}
+                {{ upload_form(item) }}
+            </div>
+        </div>
+        {% elif found is defined and found.candidate %}
         {% set c = found.candidate %}
         <div class="review-choice suggested">
             <h3>{{ t.cover_candidate }}</h3>
@@ -74,17 +96,25 @@
             <div class="actions">
                 {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}
                 {{ answer('look_up_cover', item, t.cover_another, skip=skipped + [c.key]) }}
+                {{ upload_form(item) }}
             </div>
         </div>
         {% else %}
         <div class="review-choice{% if found is not defined %} suggested{% endif %}">
             <h3>{{ t.cover_candidate }}</h3>
-            {% if found is defined %}
+            {% if refused is defined %}
+            <p class="warning">{{ t.cover_not_an_image }}</p>
+            {% elif found is defined %}
             <p class="muted">{{ t.cover_no_other if skipped else t.cover_not_sharper.format(n=found.largest) if found.largest else t.cover_none_found }}{% if unreachable %} {{ t.cover_unreachable.format(names=unreachable) }}{% endif %}</p>
             {% else %}
             <p class="muted">{{ t.cover_lookup_note }}</p>
             {% endif %}
-            {% if ctx.requests %}{{ answer('look_up_cover', item, t.cover_lookup if found is not defined else t.cover_lookup_again, primary=found is not defined) }}{% endif %}
+            {% if ctx.requests %}
+            <div class="actions">
+                {{ answer('look_up_cover', item, t.cover_lookup if found is not defined else t.cover_lookup_again, primary=found is not defined) }}
+                {{ upload_form(item) }}
+            </div>
+            {% endif %}
         </div>
         {% endif %}
     </div>
