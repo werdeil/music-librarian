@@ -119,6 +119,16 @@ EN = {
                             "the artist merge no longer proposes them."),
     "rules_decisions_intro": ("What the credit split does with each credit the library cannot settle on "
                               "its own."),
+    "rename_title": "Rename an artist",
+    "rename_from": "Name in the tags",
+    "rename_to": "New name",
+    "rename_button": "Rename",
+    "rename_tags": "tags carrying it: {n}",
+    "rename_no_tag": "no tag carries it yet",
+    "rename_artist": "Rename the artist",
+    "rename_intro": ("The name is rewritten in the album artist, artist and composer tags of the whole "
+                     "library, and in what is imported later. Nothing changes in the tags until the pass is "
+                     "applied."),
     "rules_empty": "No line yet.",
     "rules_names": "Names that stand for it",
     "rules_unified": "Unified",

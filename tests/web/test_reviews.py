@@ -356,3 +356,40 @@ def test_cards_with_the_most_left_first_and_those_switched_off_last(d):
                             "One artist spelled several ways"]
     d.client.post("/reviews/lyrics/switch", data={"csrf": d.token, "on": "0"})
     assert titles()[0] == "Credits holding several names" and titles()[-1] == "Tracks without lyrics"
+
+
+def rename(d, old, new):
+    return d.client.post("/reviews/dedupe/rename", data={"csrf": d.token, "old": old, "new": new},
+                         headers=EN)
+
+
+def test_rename_an_artist_everywhere(d):
+    aliases.update(d.state / aliases.FILE, add=[("Queen", "!=", "Queen Band")])
+    album = page(d, "/library/album?folder=Queen/Jazz")
+    assert 'href="/reviews/dedupe/aliases?rename=Queen#rename" title="Rename the artist"' in album
+    assert 'value="Queen" data-filled>' in page(d, "/reviews/dedupe/aliases?rename=Queen")
+    response = rename(d, " Queen ", "Queen Band")
+    assert aliases.load(d.state / aliases.FILE, print) == ({"queen": "Queen Band"}, set())
+    text = page(d, response.location)
+    assert "tags carrying it: 10" in text and 'value="dedupe"' in text
+    entries = html.unescape(re.search(r'name="entries" value="([^"]*)"', text)[1])
+    response = d.client.post("/reviews/dedupe/undo",
+                             data={"csrf": d.token, "entries": entries, "back": "aliases"})
+    assert response.location == "/reviews/dedupe/aliases"
+    assert not aliases.load(d.state / aliases.FILE, print)[0]
+
+
+def test_rename_refused_when_it_closes_a_loop(d):
+    aliases.update(d.state / aliases.FILE, add=[("Beyoncé", "=>", "Beyonce")])
+    response = rename(d, "Beyonce", "beyoncé")
+    assert response.status_code == 409
+    assert "“Beyonce → beyoncé → Beyonce” leads back" in response.get_data(as_text=True)
+    assert aliases.load(d.state / aliases.FILE, print)[0] == {"beyoncé": "Beyonce"}
+    assert rename(d, "Kiss", "KISS").status_code == 302
+    assert rename(d, "A", " A").status_code == 400
+
+
+def test_names_suggested_for_a_rename(d):
+    assert d.client.get("/reviews/dedupe/names?q=bey").json == {"names": [["Beyoncé", 4],
+                                                                           ["Beyonce", 2]]}
+    assert d.client.get("/reviews/dedupe/names?q=").json == {"names": []}

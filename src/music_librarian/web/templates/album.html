@@ -104,7 +104,8 @@
     {% endif %}
     <div>
         <h2>{{ common.album or folder }}</h2>
-        <p class="muted">{{ common.albumartist or '' }}</p>
+        <p class="muted">{{ common.albumartist or '' }}
+            {%- if common.albumartist %} <a class="rename-icon" href="{{ url_for('aliases_page', rename=common.albumartist) }}#rename" title="{{ t.rename_artist }}" aria-label="{{ t.rename_artist }}">{{ m.icon('write') }}</a>{% endif %}</p>
         <p class="muted">{{ (t.track_one if tracks | length == 1 else t.track_many).format(n=tracks | length) }}
             {%- if total is not none %} · {{ total }}{% endif %}</p>
         {% macro measured(m) -%}

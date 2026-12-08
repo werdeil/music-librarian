@@ -52,6 +52,37 @@
         {% endif %}
 
     {% elif kind == 'aliases' %}
+        {% if rename.done %}
+        <div class="recorded panel panel-done">
+            <span class="muted">{{ t.recorded }}</span>
+            <span class="parts"><span class="part">{{ rename.old }}</span><span class="arrow">→</span><span class="part">{{ rename.new }}</span></span>
+            {% if rename.tags is not none %}<span class="muted">{{ t.rename_tags.format(n=rename.tags) if rename.tags else t.rename_no_tag }}</span>{% endif %}
+            <form method="post" action="{{ url_for('undo_dedupe') }}" class="inline">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input type="hidden" name="entries" value="{{ rename.done.entries | tojson | forceescape }}">
+                <input type="hidden" name="back" value="aliases">
+                <button type="submit">{{ t.undo_answer }}</button>
+            </form>
+            {{ a.apply_form(t, ctx, csrf, 'dedupe') }}
+        </div>
+        {% endif %}
+        <form method="post" action="{{ url_for('rename_artist') }}" class="rename" id="rename"
+              data-names="{{ url_for('names_like') }}" data-count="{{ t.tag_count }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <h3>{{ t.rename_title }}</h3>
+            <p class="muted">{{ t.rename_intro }}</p>
+            {% if rename.loop %}<p class="warning">{{ t.edit_loop.format(names=rename.loop) }}</p>{% endif %}
+            <div class="rename-fields">
+                <label>{{ t.rename_from }}
+                    <input name="old" list="artist-names" autocomplete="off" required
+                           value="{{ '' if rename.done else rename.old }}"{% if rename.old and not rename.done %} data-filled{% endif %}></label>
+                <span class="arrow" aria-hidden="true">→</span>
+                <label>{{ t.rename_to }}
+                    <input name="new" autocomplete="off" required value="{{ '' if rename.done else rename.new or '' }}"></label>
+                <button type="submit" class="primary">{{ t.rename_button }}</button>
+            </div>
+            <datalist id="artist-names"></datalist>
+        </form>
         {% if not unified and not different %}
         <p class="muted">{{ t.rules_empty }}</p>
         {% endif %}

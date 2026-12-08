@@ -1898,6 +1898,45 @@ form.inline {
     max-width: 100%;
 }
 
+.rename {
+    margin: 0 0 1.5rem;
+}
+
+.rename-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.6rem;
+}
+
+.rename-fields label {
+    display: grid;
+    gap: 0.3rem;
+    flex: 1 1 14rem;
+    font-size: var(--fs-sm);
+}
+
+.rename-fields .arrow {
+    padding-bottom: 0.35rem;
+    color: var(--text-faint);
+}
+
+.rename-icon {
+    color: var(--text-faint);
+    vertical-align: -0.15em;
+}
+
+.rename-icon:hover,
+.rename-icon:focus-visible {
+    color: var(--accent-color);
+}
+
+@media (max-width: 640px) {
+    .rename-fields .arrow {
+        display: none;
+    }
+}
+
 .recorded .parts {
     font-size: var(--fs-sm);
 }
