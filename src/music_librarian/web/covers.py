@@ -86,22 +86,23 @@ class CoverReview:
 
     def item(self, start=0, folder=None):
         """The album `start` places after the first still awaiting an answer, or the album `folder` of
-        the library whatever its cover and its answer, its number None outside the review, as a dict
-        for the page, or None; and the count of those left, None until the album list is built."""
+        the library whatever its cover and its answer, its number among those awaiting one, None outside
+        them, as a dict for the page, or None; and the count of those left, None until the album list is
+        built."""
         albums = self.index.get()
         if albums is None:
             return None, None
-        queue, answers = small(albums), self.answers.get()
-        left = [i for i, a in enumerate(queue) if a.cover_side not in answers.get(a.folder, ())]
+        left = awaiting(albums, self.answers.get())
         if folder is not None:
             album = next((a for a in albums if a.folder == folder), None)
-            number = next((i + 1 for i, a in enumerate(queue) if a.folder == folder), None)
+            number = next((i + 1 for i, a in enumerate(left) if a.folder == folder), None)
         else:
-            i, number = self.later.pick("covers", left, lambda i: queue[i].folder, start, len(queue))
-            album = queue[i] if i is not None else None
+            key = lambda i: left[i].folder
+            i, number = self.later.pick("covers", range(len(left)), key, start, len(left))
+            album = left[i] if i is not None else None
         if album is None:
             return None, len(left)
-        return dict(album=album, number=number, total=len(queue), start=start, opened=folder is not None,
+        return dict(album=album, number=number, total=len(left), start=start, opened=folder is not None,
                     shown=shown_size(self.ctx.root / album.folder)), len(left)
 
 

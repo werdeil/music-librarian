@@ -156,7 +156,7 @@ def test_taking_it_replaces_folder_jpg_alone(d, settled, looked_up):
     assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {"A/Small": {"sizes": [200, 1200],
                                                                                    "kept": False}}
     page = d.client.get(answer.location, headers=EN).get_data(as_text=True)
-    assert "replacement queued" in page and "B – Mid" in page and "Question 2 of 2" in page
+    assert "replacement queued" in page and "B – Mid" in page and "Question 1 of 1" in page
     assert card(d.client.get("/reviews", headers=EN).get_data(as_text=True)) == (1, 500)
     d.requests.tick(Log())
     assert asked.code == 0
