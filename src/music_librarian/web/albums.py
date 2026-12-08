@@ -281,10 +281,8 @@ def register(app, ctx, index, later):
             asked = library.edits(rel, request.form, seen)
         except (ValueError, KeyError, TypeError):
             abort(400)
-        try:
-            new_cover = sent_cover()
-        except (artwork.NotAnImage, OSError):
-            return album_view(rel, folder, 400, form=request.form, cover_refused=True)
+        apply = request.form.get("apply") == "1"
+        new_cover, embedded = (kept_cover(), None) if apply else folder_cover(folder)
         if not asked and new_cover is None:
             return redirect(url_for("album_page", folder=rel, unchanged="1"))
         for _, name, value, _ in asked:
@@ -294,35 +292,33 @@ def register(app, ctx, index, later):
                     raise fields.FieldError(why)
             except fields.FieldError as e:
                 return album_view(rel, folder, 400, form=request.form, bad_value=str(e), new_cover=new_cover)
-        if request.form.get("apply") == "1":
+        if apply:
             options = {"edits": asked, "cover": [rel, new_cover] if new_cover else None}
             return submit(ctx, "tag", options, True, rel)
         edits = [tag.Edit(ctx.root / path, name, value, seen) for path, name, value, seen in asked]
         shown = tag.preview(tag.Options(root=ctx.root, edits=edits, state_dir=ctx.state_dir))
         changes = library.preview_changes(shown, ctx.root, shown_value)
-        changes["cover"] = cover_change(folder, new_cover) if new_cover else None
+        changes["cover"] = embedded
         return album_view(rel, folder, form=request.form, preview=changes, new_cover=new_cover)
 
-    def sent_cover():
-        """The upload name of the cover the album form sends: its image, converted to JPEG and kept,
-        else the one a preview kept; None for none. Raises artwork.NotAnImage."""
-        if ctx.requests is None:
-            return None
-        image = request.files.get("cover_image")
-        data = image.read() if image else b""
-        if data:
-            return keep_upload(ctx.state_dir, artwork.as_jpeg(data)[0])
+    def kept_cover():
+        """The upload name of the cover a preview kept, None for none."""
         name = request.form.get("cover", "")
-        return name if upload_path(ctx.state_dir, name) else None
+        return name if ctx.requests is not None and upload_path(ctx.state_dir, name) else None
 
-    def cover_change(folder, name):
-        """(the album's cover, the one sent) as their sizes show them."""
-        def size(data):
-            dims = artwork.image_size(data)
-            return cover.dimensions(dims).replace("x", " × ") if dims else texts()["value_none"]
-        previous = cover.present(folder)
-        return (size(previous.read_bytes()) if previous else texts()["value_none"],
-                size(upload_path(ctx.state_dir, name).read_bytes()))
+    def folder_cover(folder):
+        """(the upload name of the album's folder.jpg, kept for the tag pass to embed, (its size, the
+        number of tracks whose embedded cover differs)), or (None, None) when there is no readable
+        folder.jpg or every track embeds it."""
+        jpg = cover.present(folder) if ctx.requests is not None else None
+        data = jpg.read_bytes() if jpg else b""
+        dims = artwork.image_size(data)
+        if not dims:
+            return None, None
+        differ = sum(tags.read_cover(path) != data for path in cover.tracks_of(folder))
+        if not differ:
+            return None, None
+        return keep_upload(ctx.state_dir, data), (cover.dimensions(dims).replace("x", " × "), differ)
 
     @app.get("/library/upload/<name>")
     def uploaded_cover(name):

@@ -14,7 +14,7 @@ _last = [0.0]
 _RELEASE_SUFFIX = re.compile(r"\s+-\s+(single|ep)$", re.IGNORECASE)
 
 
-def _country():
+def country():
     return os.environ.get("ITUNES_COUNTRY", "").strip().lower() or "us"
 
 
@@ -28,7 +28,7 @@ def edition(result, exact=False):
     """The edition an iTunes album result stands for, as editions.look_up() lists them."""
     return an_edition(result.get("collectionViewUrl") or "", exact, title=result.get("collectionName"),
                       artist=result.get("artistName"), date=(result.get("releaseDate") or "")[:10],
-                      country=_country().upper(), label=result.get("copyright"),
+                      country=country().upper(), label=result.get("copyright"),
                       tracks=result.get("trackCount"), format="Digital",
                       genres=[result["primaryGenreName"]] if result.get("primaryGenreName") else [])
 
@@ -38,13 +38,20 @@ def _albums(answer):
     return [r for r in results if r.get("collectionType") in ("Album", "Compilation")]
 
 
+def search(term):
+    """The album results of the store of $ITUNES_COUNTRY the search for `term` gives, any album near
+    its words. Raises ProviderUnavailable."""
+    return _albums(get_json(SEARCH, {"term": term, "entity": "album", "country": country(), "limit": 25},
+                            _last, INTERVAL))
+
+
 def fetch(album):
     """The editions of `album` ({"artist", "title", "barcode", "various"}) in the store of $ITUNES_COUNTRY:
     the one its barcode names, else those of its very artist and title, of Various Artists in the
     store's language for "various", the search giving any album near its words. Raises
     ProviderUnavailable."""
     if album.get("barcode"):
-        found = _albums(get_json(LOOKUP, {"upc": album["barcode"], "country": _country(), "entity": "album"},
+        found = _albums(get_json(LOOKUP, {"upc": album["barcode"], "country": country(), "entity": "album"},
                                  _last, INTERVAL))
         if found:
             return [edition(r, exact=True) for r in found]
@@ -52,8 +59,6 @@ def fetch(album):
         return []
     various = album.get("various")
     term = album["title"] if various else f"{album['artist']} {album['title']}"
-    found = get_json(SEARCH, {"term": term, "entity": "album", "country": _country(), "limit": 25},
-                     _last, INTERVAL)
-    return [edition(r) for r in _albums(found)
+    return [edition(r) for r in search(term)
             if same_album(r, r.get("artistName") if various else album["artist"], album["title"])
             and (not various or is_various(r.get("artistName")))]

@@ -1,7 +1,6 @@
 """The library's pages in the dashboard (web/albums.py): the albums, an album's page, its edits and cover."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
 import html
-import io
 import json
 import os
 import re
@@ -12,7 +11,7 @@ import pytest
 
 from music_librarian import scan
 from music_librarian.core.log import Log
-from music_librarian.media import artwork, fields, tags
+from music_librarian.media import fields, tags
 from music_librarian.web import app as web
 from music_librarian.web import library, passes
 
@@ -355,30 +354,24 @@ def big_jpeg(width, height):
     return b"\xff\xd8\xff\xc0" + struct.pack(">HBHHB", 17, 8, height, width, 3) + b"\x01\x11\x00" * 3
 
 
-def upload(d, data, name="new.jpg", **changes):
-    """The album form posted with the image `data` picked for its cover."""
-    form = album_form(d, "Beyonce/4", **changes)
-    form["cover_image"] = (io.BytesIO(data), name)
-    return d.client.post("/library/album", headers=EN, content_type="multipart/form-data", data=form)
+def preview(d, **changes):
+    return d.client.post("/library/album", headers=EN, data=album_form(d, "Beyonce/4", **changes))
 
 
-def test_cover_picked_previewed_then_applied_with_the_form(dashboard, lib, settled):
-    new = big_jpeg(1000, 1000)
+def test_the_cover_opens_its_own_page(dashboard):
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert 'name="cover_image" form="album-form"' in page and 'enctype="multipart/form-data"' in page
-    shown = re.search(r'<img src="(/library/cover[^"]+)"', page)[1]
-    assert shown.startswith("/library/cover?folder=Beyonce/4&amp;v=")
+    assert '<a class="cover-pick" href="/reviews/covers?folder=Beyonce/4" title="Change the cover">' in page
+    assert 'type="file"' not in page and "multipart/form-data" not in page
 
-    page = upload(dashboard, new).get_data(as_text=True)
+
+def test_folder_jpg_embedded_from_the_preview(dashboard, lib, settled):
+    new = big_jpeg(1000, 1000)
+    (lib / "Beyonce/4/folder.jpg").write_bytes(new)
+    page = preview(dashboard).get_data(as_text=True)
     kept = re.search(r'<input type="hidden" name="cover" value="([0-9a-f]+\.jpg)">', page)[1]
-    assert f'<img src="/library/upload/{kept}"' in page
-    assert "<strong>Cover</strong> <del>(none)</del> → <ins>1000 × 1000</ins>" in page
-    assert 'value="1" class="primary"><svg class="icon"' in page
+    assert "<strong>Cover</strong> folder.jpg (1000 × 1000) embedded into 2 tracks" in page
     assert '#apply"></use></svg>Apply</button>' in page
     assert dashboard.requests.pending() == []
-    assert dashboard.client.get(f"/library/upload/{kept}").data == new
-    assert (lib / "Beyonce/4/folder.jpg").read_bytes() == JPEG
-
     applied = album_form(dashboard, "Beyonce/4", cover=kept, apply="1")
     assert dashboard.client.post("/library/album", data=applied).status_code == 302
     [asked] = dashboard.requests.pending()
@@ -386,53 +379,30 @@ def test_cover_picked_previewed_then_applied_with_the_form(dashboard, lib, settl
     dashboard.requests.tick(Log())
     assert (lib / "Beyonce/4/folder.jpg").read_bytes() == new
     assert tags.read_cover(lib / "Beyonce/4/01 Run the World.m4a") == new
-    assert dashboard.client.get("/library/cover?folder=Beyonce/4").data == new
-    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert re.search(r'<img src="(/library/cover[^"]+)"', page)[1] != shown
-    albums = settled(lambda: dashboard.client.get("/library", headers=EN)).get_data(as_text=True)
-    assert html.unescape(re.search(r'<img src="(/library/cover\?folder=Beyonce/4[^"]*)"', albums)[1]) == \
-        html.unescape(re.search(r'<img src="(/library/cover[^"]+)"', page)[1])
+    assert "unchanged=1" in preview(dashboard).location
+    settled(lambda: dashboard.client.get("/library", headers=EN))
 
 
 def test_leaving_asks_while_a_preview_is_shown(dashboard):
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert 'id="album-form" enctype="multipart/form-data">' in page and "data-discards" not in page
-    page = upload(dashboard, big_jpeg(500, 500)).get_data(as_text=True)
-    assert 'enctype="multipart/form-data" data-unsaved>' in page and '" data-discards>' in page
+    assert 'id="album-form">' in page and "data-discards" not in page
+    page = preview(dashboard, **{"album.year": "2011"}).get_data(as_text=True)
+    assert 'id="album-form" data-unsaved>' in page and '" data-discards>' in page
 
 
-def test_cover_and_fields_in_one_pass(dashboard):
-    page = upload(dashboard, big_jpeg(500, 500), **{"album.year": "2011"}).get_data(as_text=True)
+def test_cover_and_fields_in_one_pass(dashboard, lib):
+    (lib / "Beyonce/4/folder.jpg").write_bytes(big_jpeg(500, 500))
+    page = preview(dashboard, **{"album.year": "2011"}).get_data(as_text=True)
     kept = re.search(r'name="cover" value="([^"]+)"', page)[1]
-    assert "<ins>500 × 500</ins>" in page and "<ins>2011</ins>" in page
+    assert "folder.jpg (500 × 500) embedded into 2 tracks" in page and "<ins>2011</ins>" in page
     dashboard.client.post("/library/album", data=album_form(dashboard, "Beyonce/4", cover=kept, apply="1",
                                                             **{"album.year": "2011"}))
     [asked] = dashboard.requests.pending()
     assert len(asked.options["edits"]) == 2 and asked.options["cover"] == ["Beyonce/4", kept]
 
 
-@pytest.mark.parametrize("data", [b"\x89PNG\r\n\x1a\n" + b"\x00" * 16, b"not an image at all"])
-def test_cover_refused(dashboard, data):
-    response = upload(dashboard, data)
-    assert response.status_code == 400
-    assert "This file is not a readable image" in response.get_data(as_text=True)
-    assert dashboard.requests.pending() == [] and not (dashboard.state / passes.UPLOADS).exists()
-
-
-def test_no_image_picked_changes_nothing(dashboard):
-    assert "unchanged=1" in upload(dashboard, b"").location
-
-
-def test_cover_converted_to_jpeg(dashboard, image):
-    page = upload(dashboard, image("cover.webp", 64, 48), name="cover.webp").get_data(as_text=True)
-    kept = re.search(r'name="cover" value="([^"]+)"', page)[1]
-    assert artwork.image_size(passes.upload_path(dashboard.state, kept).read_bytes()) == ("jpeg", 64, 48)
-
-
-def test_cover_too_large(dashboard):
-    dashboard.client.application.config["MAX_CONTENT_LENGTH"] = 1000
-    response = upload(dashboard, big_jpeg(10, 10) + b"\x00" * 2000)
-    assert response.status_code == 413 and "Image too large" in response.get_data(as_text=True)
+def test_an_unreadable_folder_jpg_proposes_nothing(dashboard):
+    assert "unchanged=1" in preview(dashboard).location
 
 
 def test_cover_kept_name_checked(dashboard):

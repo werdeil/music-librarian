@@ -10,13 +10,13 @@ VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377"   # the MBID of Various
 _last = [0.0]
 
 
-def _get(path, params):
+def get(path, params):
     """The JSON MusicBrainz answers `path` with, None for a release it does not know. Raises
     ProviderUnavailable."""
     return get_json(f"{API}/{path}", {**params, "fmt": "json"}, _last, INTERVAL)
 
 
-def _phrase(text):
+def phrase(text):
     """`text` as a quoted phrase of a Lucene query."""
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -44,16 +44,16 @@ def fetch(album):
     names, else those of its barcode, else those of its artist (Various Artists for "various") and
     title, exact for the first two. Raises ProviderUnavailable."""
     if album.get("mbid"):
-        release = _get(f"release/{album['mbid']}", {"inc": "labels artist-credits media genres"})
+        release = get(f"release/{album['mbid']}", {"inc": "labels artist-credits media genres"})
         if release and release.get("id"):
             return [edition(release, exact=True)]
     if album.get("barcode"):
-        found = _get("release", {"query": f"barcode:{_phrase(album['barcode'])}", "limit": SEARCHED})
+        found = get("release", {"query": f"barcode:{phrase(album['barcode'])}", "limit": SEARCHED})
         if found and found.get("releases"):
             return [edition(r, exact=True) for r in found["releases"]]
     if not album.get("title") or not album.get("artist"):
         return []
-    artist = f"arid:{VARIOUS_ARTISTS}" if album.get("various") else f"artist:{_phrase(album['artist'])}"
-    query = f"release:{_phrase(album['title'])} AND {artist}"
-    found = _get("release", {"query": query, "limit": SEARCHED}) or {}
+    artist = f"arid:{VARIOUS_ARTISTS}" if album.get("various") else f"artist:{phrase(album['artist'])}"
+    query = f"release:{phrase(album['title'])} AND {artist}"
+    found = get("release", {"query": query, "limit": SEARCHED}) or {}
     return [edition(r) for r in found.get("releases") or []]
