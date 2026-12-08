@@ -539,7 +539,7 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert 'aria-label="Albums by decade: 1970s 1, 1980s 0, 1990s 2"' in albums
     assert '<div class="mini-axis"><span>1970</span><span>1990</span></div>' in albums
     assert cta(albums, "cover") == (1, "/library?only=cover") and "<b>1</b> without cover" in albums
-    assert cta(albums, "smallcover") == (1, "/library?only=smallcover")
+    assert cta(albums, "smallcover") == (1, "/reviews/covers")
     assert "<b>1</b> with a cover under 500\u00a0px" in albums
     assert '<span class="score" title="2 of 4 checks with nothing left"' in albums and ">2/4</span>" in albums
     tracks = card(page, "tracks")

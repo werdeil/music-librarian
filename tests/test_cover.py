@@ -76,6 +76,15 @@ def test_undone_when_the_cover_takes_its_previous_name(lib, run):
     assert (lib / "Beyonce/4/folder.jpg").read_bytes() == OLD
 
 
+def test_folder_jpg_alone_left_for_enrich_to_embed(lib, run, capsys):
+    assert run("--no-embed") == 0
+    assert "WOULD" not in capsys.readouterr().out
+    assert run("--no-embed", "--apply") == 0
+    assert (lib / "Beyonce/4/folder.jpg").read_bytes() == NEW and covers_of(lib) == [None, None]
+    out = capsys.readouterr().out
+    assert "COVER    folder.jpg  1200x1200, replacing 300x300  Beyonce/4" in out and "embedded" not in out
+
+
 def test_same_image_only_embedded(lib, run, capsys):
     (lib / "Beyonce/4/Folder.jpg").write_bytes(NEW)
     assert run("--apply") == 0

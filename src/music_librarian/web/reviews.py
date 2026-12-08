@@ -33,7 +33,7 @@ from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
-from music_librarian.web import editor, physical
+from music_librarian.web import covers, editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_feat, with_mixed, without_lyrics)
@@ -41,7 +41,7 @@ from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_
 
 LATER = "review-later.json"
 SWITCHED_OFF = "reviews-off.json"
-REVIEWS = ("split", "dedupe", "genres", "physical")
+REVIEWS = ("split", "dedupe", "genres", "physical", "covers")
 KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "feat")
 
 
@@ -377,6 +377,7 @@ def register(app, ctx, index, later):
     reviews = Reviews(ctx.root, ctx.state_dir, later)
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
+    cover_review = covers.register(app, ctx, index, later)
     switched_off = SwitchedOff(ctx.state_dir)
     edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review, doubts),
                            genre_review.tracks_per_genre)
@@ -386,7 +387,8 @@ def register(app, ctx, index, later):
                   lyrics=lambda albums: None if albums is None else sum(a.without_lyrics for a in albums),
                   mixed=lambda albums: None if albums is None else sum(bool(a.mixed) for a in albums),
                   dates=lambda albums: None if albums is None else sum(bool(a.dates) for a in albums),
-                  feat=lambda albums: None if albums is None else sum(a.feat for a in albums))
+                  feat=lambda albums: None if albums is None else sum(a.feat for a in albums),
+                  covers=cover_review.left)
 
     def everything():
         if "waiting" not in g:
@@ -426,7 +428,8 @@ def register(app, ctx, index, later):
                                           aliases=len(aliases_file.entries(reviews.aliases)),
                                           genres=len(genres.entries(genre_review.path)),
                                           awaited=len(awaited.entries(ctx.state_dir)),
-                                          physical=sum(map(len, marks.load(ctx.state_dir).values()))))
+                                          physical=sum(map(len, marks.load(ctx.state_dir).values())),
+                                          covers=len(cover_review.answers.kept())))
 
     @app.post("/reviews/<kind>/switch")
     def switch_review(kind):

@@ -1,4 +1,5 @@
 """What the edition providers share: how they fail, how they are asked, what they answer."""
+import threading
 import time
 
 import requests
@@ -14,6 +15,10 @@ VARIOUS_ARTISTS = "Various Artists"
 VARIOUS = frozenset(fold_name(name) for name in (
     "Various Artists", "Various", "VA", "Multi-interprètes", "Verschiedene Interpreten", "Varios Artistas",
     "Varios Intérpretes", "Artisti Vari", "Vários Artistas", "Diverse Artiesten"))
+
+
+_TURNS = threading.Lock()
+_LOCKS = {}
 
 
 def is_various(name):
@@ -32,11 +37,18 @@ def _wait_asked(response):
     return min(max(wait, 0.0), BUSY_WAIT[1])
 
 
+def _turn(last):
+    """The lock of the provider `last` stands for: its interval holds across the dashboard's threads."""
+    with _TURNS:
+        return _LOCKS.setdefault(id(last), threading.Lock())
+
+
 def _get(url, params, last, interval, headers):
-    delay = last[0] + interval - time.monotonic()
-    if delay > 0:
-        time.sleep(delay)
-    last[0] = time.monotonic()
+    with _turn(last):
+        delay = last[0] + interval - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        last[0] = time.monotonic()
     try:
         return requests.get(url, params=params, headers={"User-Agent": USER_AGENT, **(headers or {})},
                             timeout=TIMEOUT)

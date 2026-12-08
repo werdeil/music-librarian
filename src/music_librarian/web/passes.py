@@ -12,7 +12,8 @@ import threading
 import time
 from dataclasses import dataclass, field, replace
 
-from music_librarian import deezer, dedupe, enrich, importer, organize, physical, playcounts, scan, split, tag
+from music_librarian import (cover, deezer, dedupe, enrich, importer, organize, physical, playcounts, scan,
+                             split, tag)
 from music_librarian.core.lock import STOP, resume
 from music_librarian.core.runs import recorded
 
@@ -24,7 +25,8 @@ UPLOAD_NAME = re.compile(r"^[0-9a-f]{32}\.jpg$")
 UPLOAD_DAYS = 7
 
 # the options each command takes from the dashboard, kept in the run history: booleans, but undo's
-# journal, tag's edits ([[path, field, value, seen]]) and cover ([folder, upload]), deezer's kind and ids
+# journal, tag's edits ([[path, field, value, seen]]) and cover ([folder, upload]), cover's folder and
+# image (an upload), deezer's kind and ids
 OPTIONS = {
     "import": (),
     "organize": ("since",),
@@ -35,6 +37,7 @@ OPTIONS = {
     "dedupe": (),
     "undo": ("journal",),
     "tag": ("edits", "cover"),
+    "cover": ("folder", "image", "no_embed"),
     "genres": (),
     "playcounts": ("no_backfill", "dpsv"),
     "deezer": ("kind", "ids"),
@@ -43,7 +46,7 @@ OPTIONS = {
 # the boxes of the forms that make a pass long, and whether ticked or unticked
 LONG_WHEN = {"since": False, "rescan": True, "force": True}
 FORMS = {command: names for command, names in OPTIONS.items()
-         if command not in ("undo", "tag", "deezer")}
+         if command not in ("undo", "tag", "cover", "deezer")}
 
 
 def box(name):
@@ -209,6 +212,17 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
             return tag.run(opts, log)
         return kept("tag", write, log, r)
 
+    def run_cover(r, log):
+        def put():
+            image = upload_path(state_dir, r.options.get("image", ""))
+            if image is None:
+                log(f"ERROR    the image is gone (kept {UPLOAD_DAYS} days): look the cover up again")
+                return 2
+            opts = cover.Options(root=root, folder=r.options["folder"], image=image, apply=r.apply,
+                                 state_dir=state_dir, embed=not r.options.get("no_embed"))
+            return cover.run(opts, log)
+        return kept("cover", put, log, r)
+
     def run_genres(r, log):
         opts = replace(enrich_opts, apply=r.apply)
         return kept("genres", lambda: enrich.tool_pass("genres", [root], opts, log), log, r)
@@ -235,5 +249,5 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
 
     return {"import": run_import, "organize": run_organize, "enrich": run_enrich, "scan": run_scan,
             "split": credits_pass("split", split), "dedupe": credits_pass("dedupe", dedupe),
-            "undo": run_undo, "tag": run_tag, "genres": run_genres,
+            "undo": run_undo, "tag": run_tag, "cover": run_cover, "genres": run_genres,
             "playcounts": run_playcounts, "deezer": run_deezer, "physical": run_physical}

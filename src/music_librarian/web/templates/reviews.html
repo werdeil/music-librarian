@@ -66,6 +66,9 @@
 {{ card('feat', t.tile_feat, t.unit_feat.format(albums=feat_albums),
         url_for('album_page', folder=first_feat, list='feat', at=0) if first_feat else none, t.start_fixing,
         links=[(url_for('feat_albums'), t.mixed_list_link)] if first_feat else []) }}
+{% elif kind == 'covers' %}
+{{ card('covers', t.cover_review, t.unit_covers.format(px=small_cover), url_for('review_covers'),
+        links=[(url_for('covers_kept_page'), t.rules_covers_link.format(n=rules.covers))]) }}
 {% elif kind == 'dates' %}
 {{ card('dates', t.tile_dates, t.unit_dates,
         url_for('album_page', folder=first_dated, list='dates', at=0) if first_dated else none, t.start_fixing,

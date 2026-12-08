@@ -66,10 +66,12 @@ services:
       - LYRION_SCAN_TIMEOUT=${LYRION_SCAN_TIMEOUT:-900}
       - LYRICS_PROVIDERS=${LYRICS_PROVIDERS:-lrclib,netease}
       - MUSIXMATCH_TOKEN=${MUSIXMATCH_TOKEN:-}
-      # the store the iTunes editions are looked up in
+      # the store the iTunes editions and covers are looked up in
       - ITUNES_COUNTRY=${ITUNES_COUNTRY:-us}
       - EDITION_PROVIDERS=${EDITION_PROVIDERS:-musicbrainz,discogs,itunes}
       - DISCOGS_TOKEN=${DISCOGS_TOKEN:-}
+      # the size in px, on the smaller side, under which the dashboard counts a cover as small
+      - SMALL_COVER_BELOW=${SMALL_COVER_BELOW:-500}
       # the Deezer download, off until both keys are set and an arl is given, here or on the
       # dashboard (docs/deezer.md)
       - DEEZER_PRE_KEY=${DEEZER_PRE_KEY:-}

@@ -43,7 +43,8 @@ src/music_librarian/
 │   ├── genres.py    genres aligned with the validated list
 │   └── lyrics.py    lyrics written into the tags
 ├── editions/        an album's editions looked up from the dashboard: provider chain, ranking
-│   └── musicbrainz.py, discogs.py, itunes.py   one module per provider
+│   ├── musicbrainz.py, discogs.py, itunes.py   one module per provider
+│   └── covers.py    a sharper cover looked up for the cover review: matching, the largest kept
 ├── lyrics/          lyrics lookup: provider chain, matching
 │   ├── awaited.py   the tracks whose lyrics are awaited (lyrics-awaited.txt)
 │   ├── lrclib.py, musixmatch.py, netease.py   one module per provider
