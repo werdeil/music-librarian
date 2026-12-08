@@ -394,7 +394,8 @@ def register(app, ctx, index, later):
                                           aliases=len(aliases_file.entries(reviews.aliases)),
                                           genres=len(genres.entries(genre_review.path)),
                                           awaited=len(awaited.entries(ctx.state_dir)),
-                                          physical=sum(map(len, marks.load(ctx.state_dir).values()))))
+                                          physical=sum(map(len, marks.load(ctx.state_dir).values())),
+                                          covers=len(cover_review.answers.kept())))
 
     @app.post("/reviews/<kind>/switch")
     def switch_review(kind):

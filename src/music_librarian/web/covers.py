@@ -21,27 +21,44 @@ from music_librarian.web.passes import keep_upload, upload_path
 FILE = "cover-review.json"
 
 
+def entry(value):
+    """An answer as stored, {"sizes", "kept"}, None for anything else; a bare list of sizes, the
+    earlier form, stands for a kept cover when it holds one size."""
+    if isinstance(value, list):
+        return {"sizes": value, "kept": len(value) == 1}
+    return value if isinstance(value, dict) and isinstance(value.get("sizes"), list) else None
+
+
 class Answers:
-    """{album folder: the sizes of its cover taken as answered}: the size it had when kept as it is,
-    and when a candidate was taken, the candidate's."""
+    """{album folder: {"sizes": the sizes of its cover taken as answered, "kept": whether it was kept
+    as it is}}: the size it had when answered, and when a candidate was taken, the candidate's."""
 
     def __init__(self, state_dir: Path):
         self.path = state_dir / FILE
         self.lock = threading.Lock()
 
-    def get(self):
+    def _read(self):
         try:
             found = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
-        return found if isinstance(found, dict) else {}
+        held = ((folder, entry(value)) for folder, value in found.items()) if isinstance(found, dict) else ()
+        return {folder: value for folder, value in held if value}
 
-    def put(self, folder, sizes):
-        """Note `sizes` as answered for `folder`, or with none, forget its answer."""
+    def get(self):
+        """{album folder: the sizes taken as answered}."""
+        return {folder: value["sizes"] for folder, value in self._read().items()}
+
+    def kept(self):
+        """{album folder: the sizes taken as answered} of the albums whose cover was kept."""
+        return {folder: value["sizes"] for folder, value in self._read().items() if value.get("kept")}
+
+    def put(self, folder, sizes, kept=False):
+        """Note `sizes` as answered for `folder`, kept or replaced, or with none, forget its answer."""
         with self.lock:
-            data = self.get()
+            data = self._read()
             if sizes:
-                data[folder] = sorted(set(sizes))
+                data[folder] = {"sizes": sorted(set(sizes)), "kept": kept}
             else:
                 data.pop(folder, None)
             temp = self.path.with_name(self.path.name + ".tmp")
@@ -120,7 +137,7 @@ def register(app, ctx, index, later):
         except ValueError:
             done = None
         return render_template("review_covers.html", item=item, left=left, done=done, names=covers.NAMES,
-                               **shown)
+                               kept=len(review.answers.kept()), **shown)
 
     def asked_album():
         """(the folder posted, its Album of the album list), 404 for any other folder."""
@@ -178,7 +195,7 @@ def register(app, ctx, index, later):
     @app.post("/reviews/covers/keep")
     def keep_cover():
         rel, album = asked_album()
-        review.answers.put(rel, [*review.answers.get().get(rel, ()), album.cover_side])
+        review.answers.put(rel, [*review.answers.get().get(rel, ()), album.cover_side], kept=True)
         if request.form.get("opened"):
             return redirect(url_for("album_page", folder=rel))
         return redirect(url_for("review_covers", done=json.dumps(dict(folder=rel, kind="kept"))))
@@ -189,6 +206,16 @@ def register(app, ctx, index, later):
         if rel not in review.answers.get():
             abort(404)
         review.answers.put(rel, [])
+        if request.form.get("back") == "kept":
+            back = {"review": 1} if request.form.get("review") else {}
+            return redirect(url_for("covers_kept_page", **back))
         return redirect(url_for("review_covers"))
+
+    @app.get("/reviews/covers/kept")
+    def covers_kept_page():
+        """The albums whose cover was kept as it is, each put back into the review from here."""
+        albums = {a.folder: a for a in index.get() or []}
+        rows = [(folder, albums.get(folder), sizes) for folder, sizes in review.answers.kept().items()]
+        return render_template("covers_kept.html", rows=sorted(rows, key=lambda row: row[0].casefold()))
 
     return review

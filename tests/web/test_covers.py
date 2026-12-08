@@ -152,7 +152,8 @@ def test_taking_it_replaces_folder_jpg_alone(d, settled, looked_up):
     (asked,) = d.requests.pending()
     assert (asked.command, asked.apply) == ("cover", True)
     assert asked.options == {"folder": "A/Small", "image": name, "no_embed": True}
-    assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {"A/Small": [200, 1200]}
+    assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {"A/Small": {"sizes": [200, 1200],
+                                                                                   "kept": False}}
     page = d.client.get(answer.location, headers=EN).get_data(as_text=True)
     assert "replacement queued" in page and "B – Mid" in page and "Question 2 of 2" in page
     assert card(d.client.get("/reviews", headers=EN).get_data(as_text=True)) == (1, 500)
@@ -167,13 +168,39 @@ def test_taking_it_replaces_folder_jpg_alone(d, settled, looked_up):
 def test_kept_then_undone(d, settled):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     answer = d.client.post("/reviews/covers/keep", data={"csrf": d.token, "folder": "A/Small"})
-    assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {"A/Small": [200]}
+    kept = {"A/Small": {"sizes": [200], "kept": True}}
+    assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == kept
     page = d.client.get(answer.location, headers=EN).get_data(as_text=True)
     assert "→</span><span class=\"part\">kept</span>" in page and "Undo this answer" in page
     assert "B – Mid" in page
     d.client.post("/reviews/covers/undo", data={"csrf": d.token, "folder": "A/Small"})
     assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {}
     assert "A – Small" in d.client.get("/reviews/covers", headers=EN).get_data(as_text=True)
+
+
+@pytest.mark.usefixtures("offline")
+def test_the_kept_covers_listed_and_put_back(d, settled):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    d.client.post("/reviews/covers/keep", data={"csrf": d.token, "folder": "B/Mid"})
+    covers.Answers(d.ctx.state_dir).put("A/Small", [200, 1200])
+    reviews = d.client.get("/reviews", headers=EN).get_data(as_text=True)
+    assert '<a class="button" href="/reviews/covers/kept">Kept (1)</a>' in reviews
+    review = d.client.get("/reviews/covers", headers=EN).get_data(as_text=True)
+    assert 'href="/reviews/covers/kept?review=1">Kept (1)</a>' in review
+    page = d.client.get("/reviews/covers/kept?review=1", headers=EN).get_data(as_text=True)
+    assert '<a href="/library/album?folder=B/Mid">B – Mid</a>' in page and "400\u00a0px" in page
+    assert "A/Small" not in page and 'href="/reviews/covers">' in page
+    back = d.client.post("/reviews/covers/undo", data={"csrf": d.token, "folder": "B/Mid", "back": "kept",
+                                                       "review": "1"})
+    assert back.location == "/reviews/covers/kept?review=1"
+    assert "No line yet." in d.client.get(back.location, headers=EN).get_data(as_text=True)
+    assert card(d.client.get("/reviews", headers=EN).get_data(as_text=True)) == (1, 500)
+
+
+def test_answers_of_the_earlier_form_still_read(tmp_path):
+    (tmp_path / covers.FILE).write_text('{"A": [200], "B": [200, 1200], "C": "nonsense"}')
+    answers = covers.Answers(tmp_path)
+    assert answers.get() == {"A": [200], "B": [200, 1200]} and answers.kept() == {"A": [200]}
 
 
 @pytest.mark.usefixtures("offline")

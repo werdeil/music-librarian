@@ -98,5 +98,8 @@
     {% else %}
     <p>{{ t.review_done }}</p>
     {% endif %}
+    {% if left is not none and not (item and item.opened) %}
+    <div class="actions review-tools"><a class="button" href="{{ url_for('covers_kept_page', review=1) }}">{{ t.rules_covers_link.format(n=kept) }}</a></div>
+    {% endif %}
 </section>
 {% endblock %}
