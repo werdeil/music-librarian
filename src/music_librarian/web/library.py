@@ -159,7 +159,6 @@ class LibraryStats:  # pylint: disable=too-many-instance-attributes  # one per f
     compilations: int
     decades: tuple        # ((first year of the decade, albums), ...), contiguous, empty decades 0
     without_cover: int    # albums with a track without an embedded cover
-    small_cover: int      # albums whose cover_side is under artwork.SMALL
     tracks: int
     seconds: float        # over the tracks of known duration
     average: float | None
@@ -221,7 +220,6 @@ def stats_of(catalog):
         albums=len(catalog.albums), physical=sum(a.physical for a in catalog.albums),
         compilations=sum(a.compilation for a in catalog.albums), decades=decades_of(catalog.albums),
         without_cover=sum(a.folder in uncovered for a in catalog.albums),
-        small_cover=sum(a.cover_side is not None and a.cover_side < artwork.SMALL for a in catalog.albums),
         tracks=tracks, seconds=float(sum(timed)), average=sum(timed) / len(timed) if timed else None,
         durations=tuple(durations),
         without_replaygain=sum("replaygain" not in t.flags for t in catalog.tracks),

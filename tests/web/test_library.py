@@ -344,7 +344,7 @@ def album(folder, year="", **kw):
 def test_stats_of_an_empty_catalog():
     stats = library.stats_of(library.Catalog([], []))
     assert stats == library.LibraryStats(
-        albums=0, physical=0, compilations=0, decades=(), without_cover=0, small_cover=0, tracks=0,
+        albums=0, physical=0, compilations=0, decades=(), without_cover=0, tracks=0,
         seconds=0.0, average=None, durations=(0,) * 7, without_replaygain=0, genres=0, top_genres=(),
         top_share=0, without_genre=0, artists=0, album_artists=0, track_artists=0, composers=0,
         top_artists=())
@@ -421,7 +421,6 @@ def test_cover_sides_of_albums_and_tracks(covers, tmp_path, monkeypatch):
     assert sides == {"A/Small": 300, "B/Wide": 1200, "C/None": None}
     assert [a.folder for a in library.find(catalog, "", query.Search(), "cover", "albums").albums] == \
         ["A/Small", "B/Wide", "C/None"]
-    assert index.stats().small_cover == 1
     small = library.find(catalog, "", query.PRESET_SEARCHES["smallcover"], "artist", "albums")
     assert [a.folder for a in small.albums] == ["A/Small"]
     monkeypatch.setattr(library.artwork, "measure_file", lambda _path: pytest.fail("read again"))
