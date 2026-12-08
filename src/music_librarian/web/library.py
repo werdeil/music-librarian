@@ -69,7 +69,7 @@ SORTS = {
     "recent": lambda a: (-a.changed, a.folder),
     "cover": lambda a: (a.cover_side is None, a.cover_side or 0, fold(a.artist), fold(a.title), a.folder),
 }
-VIEWS = ("albums", "tracks")
+VIEWS = ("albums", "tracks", "artists")
 
 
 @dataclass
@@ -150,6 +150,40 @@ def find(catalog, words, search, sort, view):
               for name in query.PRESETS}
     counts["all"] = len(searched) if view == "tracks" else len({t.folder for t in searched})
     return Found(albums, tracks, matched, counts)
+
+
+@dataclass
+class Artist:
+    name: str          # as the tags spell it
+    roles: Counter     # {credit field: tracks crediting the name in it}
+    albums: set        # the folders of those tracks
+
+
+def artists_of(tracks):
+    """{name: Artist} of the names the credit fields of `tracks` hold, cut on ";" as Lyrion does."""
+    found = {}
+    for t in tracks:
+        for f in CREDIT_FIELDS:
+            for name in {n for v in t.values.get(f, []) for n in names_of(v)}:
+                artist = found.get(name) or found.setdefault(name, Artist(name, Counter(), set()))
+                artist.roles[f] += 1
+                artist.albums.add(t.folder)
+    return found
+
+
+def find_artists(catalog, words, search):
+    """The Artists of the tracks the search keeps whose name holds every word, by name."""
+    words = fold(words).split()
+    found = artists_of(t for t in catalog.tracks if search.keeps(t))
+    return sorted((a for a in found.values() if all(w in fold(a.name) for w in words)),
+                  key=lambda a: (fold(a.name), a.name))
+
+
+def artist_of(catalog, name):
+    """The Artist of the name as spelled, None if no track credits it."""
+    credited = (t for t in catalog.tracks
+                if any(name in names_of(v) for f in CREDIT_FIELDS for v in t.values.get(f, [])))
+    return artists_of(credited).get(name)
 
 
 @dataclass(frozen=True)

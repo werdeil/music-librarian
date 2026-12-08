@@ -78,18 +78,38 @@
             <span class="toggle" role="group" aria-label="{{ t.view_label }}">
             {% for name, href in views.items() %}<a href="{{ href }}"{% if view == name %} aria-current="true"{% endif %}>{{ t['view_' ~ name] }}</a>{% endfor %}
             </span>
+            {% if view != 'artists' %}
             <a href="{{ url_for('library_page', **keep) }}"{% if not search.conditions %} aria-current="true"{% endif %}>{{ t.only_all }} <span class="muted">({{ counts.all }})</span></a>
             {% for name, held in presets.items() if counts[name] or search.preset == name %}
             <a href="{{ url_for('library_page', **held) }}"{% if search.preset == name %} aria-current="true"{% endif %}>{{ t['only_' ~ name].format(px=small_cover) }} <span class="muted">({{ counts[name] }})</span></a>
             {% endfor %}
+            {% endif %}
         </p>
         {% if not listed %}
-        <p class="muted">{{ t.no_track if view == 'tracks' else t.no_album }}</p>
+        <p class="muted">{{ t.no_track if view == 'tracks' else t.no_artist if view == 'artists' else t.no_album }}</p>
         {% else %}
-        {% if custom %}
-        <p class="muted">{{ (t.tracks_count if view == 'tracks' else t.albums_found).format(n=total) }}</p>
+        {% if custom or view == 'artists' %}
+        <p class="muted">{{ (t.tracks_count if view == 'tracks' else t.artists_found if view == 'artists' else t.albums_found).format(n=total) }}</p>
         {% endif %}
-        {% if view == 'tracks' %}
+        {% if view == 'artists' %}
+        <div class="table-wrap">
+        <table class="found-artists">
+            <thead><tr>
+                <th>{{ t.field_artist }}</th><th class="number">{{ t.view_albums }}</th>
+                {% for f in ('albumartist', 'artist', 'composer') %}<th class="number">{{ t['field_' ~ f] }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+            {% for artist in listed %}
+                <tr>
+                    <td><a href="{{ url_for('artist_page', name=artist.name) }}">{{ artist.name }}</a></td>
+                    <td class="number">{{ artist.albums | length }}</td>
+                    {% for f in ('albumartist', 'artist', 'composer') %}<td class="number{{ ' muted' if not artist.roles[f] }}">{{ artist.roles[f] or '–' }}</td>{% endfor %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% elif view == 'tracks' %}
         <div class="table-wrap">
         <table class="found-tracks">
             <thead><tr>
@@ -114,30 +134,9 @@
         {% else %}
         <ul class="albums">
         {% for album in listed %}
-            <li>
-                <a href="{{ url_for('album_page', folder=album.folder, list='search', at=at[album.folder], search=address) if filtered else url_for('album_page', folder=album.folder) }}">
-                    {% if matched and matched[album.folder] < album.tracks %}
-                    {% set count = t.tracks_matched.format(m=matched[album.folder], n=album.tracks) %}
-                    {% set corner = matched[album.folder] ~ '/' ~ album.tracks %}
-                    {% else %}
-                    {% set count = (t.track_one if album.tracks == 1 else t.track_many).format(n=album.tracks) %}
-                    {% set corner = album.tracks %}
-                    {% endif %}
-                    {% if album.discs > 1 %}
-                    {% set count = t.discs_count.format(n=album.discs) ~ ', ' ~ count %}
-                    {% set corner = t.discs_corner.format(n=album.discs, tracks=corner) %}
-                    {% endif %}
-                    <span class="cover">
-                        <img src="{{ cover_url(album.folder) }}" alt="" loading="lazy" width="160" height="160">
-                        <span class="track-count" title="{{ count }}" aria-label="{{ count }}">{{ corner }}</span>
-                        {% if album.physical %}{{ m.physical_badge(t) }}{% endif %}
-                    </span>
-                    <span class="album-title">{{ album.title or album.folder }}</span>
-                    {% if album.compilation %}<span class="muted compilation">{{ t.field_compilation }}</span>
-                    {% else %}<span class="muted">{{ album.artist }}</span>{% endif %}
-                    {% if sort == 'cover' %}<span class="muted cover-side">{{ t.cover_side.format(n=album.cover_side) if album.cover_side else t.cover_side_unknown }}</span>{% endif %}
-                </a>
-            </li>
+            {% set href = url_for('album_page', folder=album.folder, list='search', at=at[album.folder], search=address) if filtered else url_for('album_page', folder=album.folder) %}
+            {% set kept = matched[album.folder] if matched else none %}
+            {% include "_album_card.html" %}
         {% endfor %}
         </ul>
         {% endif %}

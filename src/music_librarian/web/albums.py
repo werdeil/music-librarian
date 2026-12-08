@@ -66,7 +66,11 @@ def register(app, ctx, index, later):
         if found is None:
             return render_template("library.html", building=True, **shown)
         at = {a.folder: i for i, a in enumerate(found.albums)}
-        if shown["view"] == "tracks":
+        if shown["view"] == "artists":
+            artists = library.find_artists(index.catalog(), shown["query"], shown["search"])
+            listed, page, pages = paged(artists, library.TRACK_PAGE)
+            total = len(artists)
+        elif shown["view"] == "tracks":
             listed, page, pages = paged(found.tracks, library.TRACK_PAGE)
             total = len(found.tracks)
         else:

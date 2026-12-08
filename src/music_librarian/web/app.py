@@ -130,7 +130,8 @@ def create_app(ctx: Context, build_now=False):
     orphans_waiting, orphans = playcounts.register(app, ctx)
     built_in_background = (index.albums, *queues, *orphans)
     credit_queue, genre_queue = queues
-    shows = {"library_page": (index.albums,), "missed_lyrics": (index.albums,),
+    shows = {"library_page": (index.albums,), "artist_page": (index.albums,),
+             "missed_lyrics": (index.albums,),
              "reviews_page": (*queues, index.albums),
              "review_split": (credit_queue,), "review_dedupe": (credit_queue,),
              "review_genres": (genre_queue,), "genre_list_page": (genre_queue,),

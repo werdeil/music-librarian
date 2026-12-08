@@ -818,44 +818,6 @@
         }
     });
 
-    document.querySelectorAll("form[data-names]").forEach(function (form) {
-        var typed = form.elements.old;
-        var list = document.getElementById(typed.getAttribute("list"));
-        var asked = 0;
-        var waiting;
-
-        function fill(names) {
-            list.replaceChildren.apply(list, names.map(function (found) {
-                var option = document.createElement("option");
-                option.value = found[0];
-                option.label = form.dataset.count.replace("{n}", found[1]);
-                return option;
-            }));
-        }
-
-        typed.addEventListener("input", function () {
-            clearTimeout(waiting);
-            waiting = setTimeout(function () {
-                var turn = ++asked;
-                fetch(form.dataset.names + "?" + new URLSearchParams({ q: typed.value }).toString())
-                    .then(function (response) {
-                        return response.ok ? response.json() : { names: [] };
-                    })
-                    .then(function (answer) {
-                        if (turn === asked) {
-                            fill(answer.names);
-                        }
-                    })
-                    .catch(function () {
-                        return undefined;
-                    });
-            }, 200);
-        });
-        if (typed.hasAttribute("data-filled")) {
-            form.elements["new"].focus();
-        }
-    });
-
     document.querySelectorAll("[data-typed-names]").forEach(function (form) {
         var typed = form.elements.names;
         var preview = form.querySelector("[data-preview]");

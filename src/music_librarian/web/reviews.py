@@ -33,7 +33,7 @@ from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
-from music_librarian.web import covers, editor, physical
+from music_librarian.web import artists, covers, editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_feat, with_mixed, without_lyrics)
@@ -230,39 +230,23 @@ class Reviews:
         with self.lock:
             aliases_file.update(self.aliases, add=add, drop=drop)
 
-    def names_like(self, typed, limit=20):
-        """[(name, tags crediting it)] of the library's names holding `typed`, the most credited
-        first; none until the queue is first built."""
-        queues = self.queues.get()
-        if queues is None or not key(typed):
-            return []
-        found = [(name, n) for name, (n, _) in queues.names.items() if key(typed) in key(name)]
-        return sorted(found, key=lambda item: (key(item[0]) != key(typed), -item[1]))[:limit]
-
-    def tags_of(self, name):
-        """The tags crediting `name`, case and spaces aside; None until the queue is first built."""
-        queues = self.queues.get()
-        if queues is None:
-            return None
-        return sum(n for other, (n, _) in queues.names.items() if key(other) == key(name))
+    def loop_of(self, old, new):
+        """The names of the loop OLD => NEW would close in the aliases file, None if none."""
+        aliases, _ = aliases_file.load(self.aliases, quiet)
+        aliases.pop(key(old), None)
+        chain = [old, new]
+        while key(old) != key(new) and key(chain[-1]) in aliases and len(chain) <= aliases_file.MAX_CHAIN:
+            following = aliases[key(chain[-1])]
+            if key(following) == key(chain[-1]):
+                break
+            chain.append(following)
+            if key(following) == key(old):
+                return chain
+        return None
 
     def rename(self, old, new):
-        """Write OLD => NEW, dropping a line keeping the two apart; the names of the loop it would
-        close instead, or None once written."""
-        with self.lock:
-            aliases, _ = aliases_file.load(self.aliases, quiet)
-            aliases.pop(key(old), None)
-            chain = [old, new]
-            while key(old) != key(new) and key(chain[-1]) in aliases and len(chain) <= aliases_file.MAX_CHAIN:
-                following = aliases[key(chain[-1])]
-                if key(following) == key(chain[-1]):
-                    break
-                chain.append(following)
-                if key(following) == key(old):
-                    return chain
-            aliases_file.update(self.aliases, add=[(old, "=>", new)],
-                                drop=[aliases_file.identity((old, "!=", new))])
-            return None
+        """Write OLD => NEW, dropping a line keeping the two apart."""
+        self.write_aliases(add=[(old, "=>", new)], drop=[aliases_file.identity((old, "!=", new))])
 
 
 class GenreReview:
@@ -378,6 +362,7 @@ def register(app, ctx, index, later):
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
     cover_review = covers.register(app, ctx, index, later)
+    artists.register(app, ctx, index, reviews)
     switched_off = SwitchedOff(ctx.state_dir)
     edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review, doubts),
                            genre_review.tracks_per_genre)
@@ -453,20 +438,12 @@ def register(app, ctx, index, later):
                                genres=genres.entries(genre_review.path) if mapping is not None else None,
                                tracks=genre_review.tracks_per_genre(mapping) if mapping is not None else None)
 
-    def aliases_view(**rename):
-        entries = aliases_file.entries(reviews.aliases)
-        return render_template("rules.html", kind="aliases", path=reviews.aliases, edit=edit("aliases"),
-                               rename=rename,
-                               unified=[(a, b) for a, kind, b in entries if kind == "=>"],
-                               different=[(a, b) for a, kind, b in entries if kind == "!="])
-
     @app.get("/reviews/dedupe/aliases")
     def aliases_page():
-        renamed = done_of(request.args)
-        if renamed:
-            old, _, new = renamed["entries"][0]
-            return aliases_view(done=renamed, old=old, new=new, tags=reviews.tags_of(old))
-        return aliases_view(old=request.args.get("rename", ""))
+        entries = aliases_file.entries(reviews.aliases)
+        return render_template("rules.html", kind="aliases", path=reviews.aliases, edit=edit("aliases"),
+                               unified=[(a, b) for a, kind, b in entries if kind == "=>"],
+                               different=[(a, b) for a, kind, b in entries if kind == "!="])
 
     @app.get("/reviews/lyrics/awaited")
     def awaited_page():
@@ -588,23 +565,7 @@ def register(app, ctx, index, later):
         except (ValueError, TypeError):
             abort(400)
         reviews.write_aliases(drop=[aliases_file.identity(e) for e in entries])
-        if request.form.get("back") == "aliases":
-            return redirect(url_for("aliases_page"))
         return redirect(url_for("review_dedupe"))
-
-    @app.get("/reviews/dedupe/names")
-    def names_like():
-        return jsonify(names=reviews.names_like(request.args.get("q", "")))
-
-    @app.post("/reviews/dedupe/rename")
-    def rename_artist():
-        old, new = (" ".join(request.form.get(f, "").split()) for f in ("old", "new"))
-        if not old or not new or old == new:
-            abort(400)
-        loop = reviews.rename(old, new)
-        if loop:
-            return aliases_view(old=old, new=new, loop=" → ".join(loop), typed=True), 409
-        return redirect(url_for("aliases_page", done=json.dumps(dict(entries=[(old, "=>", new)]))))
 
     return waiting, (reviews.queues, genre_review.queue)
 
