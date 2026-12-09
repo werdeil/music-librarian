@@ -33,7 +33,7 @@ from music_librarian.physical import collection, marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
-from music_librarian.web import covers, editor, physical
+from music_librarian.web import artists, covers, editor, physical
 from music_librarian.web.common import timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_feat, with_mixed, without_lyrics)
@@ -230,6 +230,24 @@ class Reviews:
         with self.lock:
             aliases_file.update(self.aliases, add=add, drop=drop)
 
+    def loop_of(self, old, new):
+        """The names of the loop OLD => NEW would close in the aliases file, None if none."""
+        aliases, _ = aliases_file.load(self.aliases, quiet)
+        aliases.pop(key(old), None)
+        chain = [old, new]
+        while key(old) != key(new) and key(chain[-1]) in aliases and len(chain) <= aliases_file.MAX_CHAIN:
+            following = aliases[key(chain[-1])]
+            if key(following) == key(chain[-1]):
+                break
+            chain.append(following)
+            if key(following) == key(old):
+                return chain
+        return None
+
+    def rename(self, old, new):
+        """Write OLD => NEW, dropping a line keeping the two apart."""
+        self.write_aliases(add=[(old, "=>", new)], drop=[aliases_file.identity((old, "!=", new))])
+
 
 class GenreReview:
     """The genres of the library the validated list does not know, the most tracks first."""
@@ -344,6 +362,7 @@ def register(app, ctx, index, later):
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
     cover_review = covers.register(app, ctx, index, later)
+    artists.register(app, ctx, index, reviews)
     switched_off = SwitchedOff(ctx.state_dir)
     edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review, doubts),
                            genre_review.tracks_per_genre)

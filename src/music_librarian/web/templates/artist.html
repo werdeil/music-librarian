@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ name }} · music-librarian{% endblock %}
+{% block content %}
+<p class="back"><a class="button" href="{{ url_for('library_page', view='artists') }}">{{ m.icon('back') }}{{ t.view_artists }}</a></p>
+{% if preview %}
+<section class="panel panel-preview" aria-live="polite">
+    <h2>{{ m.icon('preview') }}{{ t.album_preview }}</h2>
+    {% if preview.fields %}
+    <ul class="changes">
+    {% for field, before, after, files in preview.fields %}
+        <li><strong>{{ t['field_' ~ field] }}</strong>
+            <del>{{ before }}</del> → <ins>{{ after }}</ins>
+            <span class="muted">· {{ files[0] if files | length == 1 else t.track_many.format(n=files | length) }}</span></li>
+    {% endfor %}
+    {% for old, new in preview.folders %}
+        <li><strong>{{ t.album_folder }}</strong> <del>{{ old }}</del> → <ins>{{ new }}</ins></li>
+    {% endfor %}
+    {% if preview.renamed %}
+        <li>{{ (t.album_renamed_one if preview.renamed == 1 else t.album_renamed_many).format(n=preview.renamed) }}</li>
+    {% endif %}
+    </ul>
+    {% else %}
+    <p class="muted">{{ t.album_preview_none }}</p>
+    {% endif %}
+    {% if preview.problems %}
+    <h3>{{ t.album_left_alone }}</h3>
+    <pre class="log">{% for line in preview.problems %}<span class="line warning">{{ line }}</span>
+{% endfor %}</pre>
+    {% endif %}
+    <div class="actions">
+        {% if preview.fields %}
+        <button type="submit" form="artist-form" name="apply" value="1" class="primary">{{ m.icon('apply') }}{{ t.album_apply }}</button>
+        {% endif %}
+        <a class="button" href="{{ url_for('artist_page', name=name) }}" data-discards>{{ m.icon('cancel') }}{{ t.album_discard }}</a>
+    </div>
+</section>
+{% endif %}
+{% if building %}
+{% include "_building.html" %}
+{% else %}
+<section class="artist-head">
+    <h2>{{ name }}</h2>
+    {% if artist %}
+    <p class="muted">{{ t.albums_found.format(n=albums | length) }}</p>
+    <ul class="artist-roles">
+    {% for f in ('albumartist', 'artist', 'composer') if artist.roles[f] %}
+        <li><span class="muted">{{ t['field_' ~ f] }} ·</span> {{ (t.track_one if artist.roles[f] == 1 else t.track_many).format(n=artist.roles[f]) }}</li>
+    {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">{{ t.artist_none }}</p>
+    {% endif %}
+</section>
+
+<form method="post" action="{{ url_for('rename_artist') }}" id="artist-form"{% if preview %} data-unsaved{% endif %}>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="name" value="{{ name }}">
+    <section>
+        <h2>{{ m.icon('tag') }}{{ t.artist_name }}</h2>
+        {% if loop %}<p class="warning">{{ t.edit_loop.format(names=loop) }}</p>{% endif %}
+        <div class="album-fields">
+            <div class="album-field">
+            <label>{{ t.artist_name_label }}
+                <input name="new" value="{{ new }}" autocomplete="off" required></label>
+            </div>
+        </div>
+    </section>
+
+    {% if albums %}
+    <section>
+        <h2>{{ m.icon('tracks') }}{{ t.view_albums }}</h2>
+        <ul class="albums">
+        {% for album in albums %}
+            {% set href = url_for('album_page', folder=album.folder) %}
+            {% set kept = none %}
+            {% include "_album_card.html" %}
+        {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+    {% if ctx.requests %}
+    <div class="actions sticky">
+        <button type="submit" class="primary">{{ m.icon('preview') }}{{ t.preview_button }}</button>
+    </div>
+    {% endif %}
+</form>
+
+{% endif %}
+{% endblock %}

@@ -1486,11 +1486,13 @@ td.cell-link a:focus-visible {
 }
 
 .album-title,
-.album-head h2 {
+.album-head h2,
+.artist-head h2 {
     color: var(--text-bright);
 }
 
-.album-head h2 {
+.album-head h2,
+.artist-head h2 {
     font-size: var(--fs-xl);
     text-transform: none;
     letter-spacing: 0;
@@ -1896,6 +1898,15 @@ form.inline {
 .review-choice select,
 .review-choice input[name="name"] {
     max-width: 100%;
+}
+
+.artist-roles {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    padding: 0;
+    margin: 0.5rem 0 0;
 }
 
 .recorded .parts {
