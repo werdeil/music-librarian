@@ -39,7 +39,7 @@
         {% for asked in activity.queued %}
             <li><div class="activity-what">
                     <span>{{ t.commands.get(asked.command, asked.command) }}</span>
-                    <span class="muted">{{ t.apply if asked.apply else t.dry_run }}</span>
+                    <span class="muted">{{ m.mode(t, asked) }}</span>
                 </div>
                 {{ m.cancel_form(t, csrf, asked) }}</li>
         {% endfor %}
@@ -51,7 +51,7 @@
         <ul class="activity-items">
             <li><a class="activity-what" href="{{ url_for('run_page', run_id=run.id) }}">
                     <span>{{ t.commands.get(run.command, run.command) }} {{ m.status(t, run) }}</span>
-                    <span class="muted">{{ t.apply if run.apply else t.dry_run }} · {{ run.when }}{% if run.duration %} · {{ run.duration }}{% endif %}</span>
+                    <span class="muted">{{ m.mode(t, run) }} · {{ run.when }}{% if run.duration %} · {{ run.duration }}{% endif %}</span>
                     <span class="muted">{{ m.origin(t, run) }}</span>
                 </a></li>
         </ul>

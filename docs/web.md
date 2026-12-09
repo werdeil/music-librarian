@@ -30,7 +30,7 @@ A review switched off leaves its card's count. Then **Operations**: add music, r
 
 ## Passes and history
 
-**Run a pass** offers the import, the reorganization, the tag update (a box per step), the library read and, with `DISCOGS_TOKEN`, the Discogs sync; the credit split, the artist merge and the genres run from the Reviews page, `playcounts` from the Lyrion page. A run's page follows the output live, then offers to apply a dry run or undo an applied pass. A pass is stopped from its page or the header's pill: it ends the file it is on, as on `docker stop`. The history keeps the 200 latest runs; a run is marked checked from its page, an import only once the items it left in `_failed/` are retried or set aside.
+**Run a pass** offers the import, the reorganization, the tag update (a box per step), the library read and, with `DISCOGS_TOKEN`, the Discogs sync; the credit split, the artist merge and the genres run from the Reviews page, `playcounts` from the Lyrion page. A run's page follows the output live, then offers to apply a dry run or undo an applied pass; a library read changes nothing in the library, so it is shown read only, with nothing to apply (`history.READ_ONLY`). A pass is stopped from its page or the header's pill: it ends the file it is on, as on `docker stop`. The history keeps the 200 latest runs; a run is marked checked from its page, an import only once the items it left in `_failed/` are retried or set aside.
 
 | Status | Meaning |
 |---|---|

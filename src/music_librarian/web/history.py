@@ -21,6 +21,7 @@ PROBLEMS = {runs.INTERRUPTED, runs.ISSUES, runs.STOPPED, runs.FAILED}
 HISTORY_PAGE = 50
 ALBUM_PASSES = {"tag", "cover", "lyrics"}
 REVIEW_PASSES = {"split", "dedupe", "genres"}
+READ_ONLY = {"scan"}  # change nothing in the library, so have no dry run to apply
 
 
 def to_check(run):
@@ -176,7 +177,8 @@ def register(app, ctx):
     @app.post("/runs/<int:run_id>/apply")
     def apply_run(run_id):
         run = runs.get(ctx.state_dir, run_id)
-        if run is None or run["options"] is None or run["apply"] or runs.status(run) == runs.RUNNING:
+        if run is None or run["options"] is None or run["apply"] or run["command"] in READ_ONLY \
+                or runs.status(run) == runs.RUNNING:
             abort(404)
         return submit(ctx, run["command"], run["options"], True, album_followed(ctx))
 
@@ -264,7 +266,9 @@ def register(app, ctx):
             "run.html", run=shown(run), lines=list(zip(lines, kinds(lines))), offset=offset,
             boxes=boxes_ticked(run["command"], run["options"])
             if run["options"] is not None and FORMS.get(run["command"]) else None,
-            can_apply=bool(ctx.requests and run["options"] is not None and not run["apply"]),
+            can_apply=bool(ctx.requests and run["options"] is not None and not run["apply"]
+                           and run["command"] not in READ_ONLY),
+            read_only=run["command"] in READ_ONLY,
             can_stop=stoppable(ctx, run), journal=journal, back=back,
             held=held_in_failed(run_id) if runs.status(run) in PROBLEMS and not run["checked"] else [],
             filters=filters, history_url=url_for("history", **filters))

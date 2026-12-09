@@ -13,9 +13,10 @@
     <div class="actions run-actions">{{ m.stop_form(t, csrf, run) }}</div>
     {% endif %}
     {% if done %}
-    {% set state = 'problem' if run.code != 0 else 'done' if run.apply else 'preview' %}
+    {% set state = 'problem' if run.code != 0 else 'done' if run.apply or read_only else 'preview' %}
     <div class="panel panel-{{ state }}">
         <h2>{{ m.icon({'preview': 'preview', 'done': 'checked', 'problem': 'warning'}[state]) }}{{ t.follow_undone if run.command == 'undo' and run.code == 0 else t.follow_applied if run.apply and run.code == 0
+               else t.follow_done if read_only and run.code == 0
                else t.follow_preview if run.code == 0 else t.follow_problems }}</h2>
         {% if run.summary %}
         <dl class="summary">
@@ -58,7 +59,7 @@
     </div>
     {% endif %}
     <dl class="facts">
-        <dt>{{ t.mode }}</dt><dd>{{ t.apply if run.apply else t.dry_run }}</dd>
+        <dt>{{ t.mode }}</dt><dd>{{ m.mode(t, run) }}</dd>
         <dt>{{ t.origin }}</dt><dd>{{ m.origin(t, run) }}</dd>
         {% if boxes is not none %}
         <dt>{{ t.options }}</dt><dd>{% for b in boxes %}{{ t['opt_' ~ b] }}{{ ', ' if not loop.last }}{% else %}{{ t.no_options }}{% endfor %}</dd>

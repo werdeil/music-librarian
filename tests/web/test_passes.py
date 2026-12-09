@@ -280,3 +280,14 @@ def test_scan_lists_the_tag_names_when_ticked(tmp_path, requests, monkeypatch):
     runners["scan"](Request(1, "scan", {"tags": True}), Log())
     runners["scan"](Request(2, "scan", {"force": True}), Log())
     assert ran == [(False, True), (True, False)]
+
+
+def test_a_library_read_has_nothing_to_apply(library):
+    _, state, requests, client, token = library
+    client.post("/passes", data={"command": "scan", "csrf": token})
+    requests.tick(Log())
+    [read] = runs.recent(state)
+    page = client.get(f"/runs/{read['id']}", headers=EN).get_data(as_text=True)
+    assert "Done</h2>" in page and "<dd>read only</dd>" in page and "Apply this pass" not in page
+    assert client.post(f"/runs/{read['id']}/apply", data={"csrf": token}).status_code == 404
+    assert "<td>read only</td>" in client.get("/runs", headers=EN).get_data(as_text=True)
