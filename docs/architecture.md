@@ -41,7 +41,8 @@ src/music_librarian/
 │   ├── cover_files.py  each album's folder.jpg put in place from its best image
 │   ├── covers.py    folder.jpg embedded into the tracks
 │   ├── genres.py    genres aligned with the validated list
-│   └── lyrics.py    lyrics written into the tags
+│   ├── lyrics.py    lyrics written into the tags
+│   └── replaygain.py  the track gain measured with ffmpeg and written where there is none
 ├── editions/        an album's editions looked up from the dashboard: provider chain, ranking
 │   ├── musicbrainz.py, discogs.py, itunes.py   one module per provider
 │   └── covers.py    a sharper cover looked up for the cover review: matching, the largest kept
@@ -77,12 +78,18 @@ src/music_librarian/
 │   └── dpsv.py      the plugin's DPSV from the counts
 ├── integrations/    lyrion.py and plugin_counts.py (see lyrion.md)
 └── web/             the dashboard served by watch --listen, see web.md
-    ├── app.py       the pages, read from the state folder and the Inbox on each request
+    ├── app.py       the app put together, the overview and the header's activity
+    ├── security.py  the names it answers to, the forms' token, the headers of every response
+    ├── common.py    what the pages share: times, strings, paging, refusals, the pass a form queues
     ├── server.py    waitress in a thread of watch
     ├── passes.py    the passes asked for, queued for the watch loop, and how each is built
+    ├── history.py   the run history, a run's page and its output followed live, a pass stopped
     ├── library.py   the albums and tracks from the metadata cache, an album's fields and the edits of its form
+    ├── albums.py    the library's pages, an album's page and the forms that queue its edits
+    ├── artists.py   an artist's page and its renaming
     ├── query.py     the library's search, condition by condition, over its tracks
     ├── reviews.py   the split, dedupe and genre reviews, one question per page
+    ├── covers.py    the small covers review, a sharper cover looked up by hand
     ├── editor.py    the files of the reviews' answers edited as text
     ├── physical.py  what an album's page shows of its mark, and the review of the close Discogs releases
     ├── playcounts.py Lyrion's orphan play counts, one orphan per page, and its scan started

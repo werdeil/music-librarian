@@ -61,7 +61,7 @@ Once `DEEZER_PRE_KEY` and `DEEZER_IV` are set, the overview's Operations show an
 
 Once the dashboard is installed as an app on Android (over HTTPS), it is offered in the share sheet: sharing an album or a playlist from Deezer's app opens the same form, filled with the first Deezer link of what was shared, and **Download** queues it. Sharing alone downloads nothing.
 
-The overview's environment, folded at the bottom, holds a Deezer line: where the arl comes from, whether Deezer refused it, whether the extension has its key, and a link to the **Deezer settings**. That page takes a new arl, checks it with Deezer and keeps it; it also makes the extension's key. A missing or refused arl raises a row above the overview's Library cards that opens it. Details of the routes in [web.md](web.md#downloading-from-deezer).
+The overview's environment, folded at the bottom, holds a Deezer line: where the arl comes from, whether Deezer refused it, whether the extension has its key, and a link to the **Deezer settings**. That page takes a new arl, checks it with Deezer and keeps it; it also makes the extension's key. A missing or refused arl raises a row above the overview's Library cards that opens it. Details of the routes in [web.md](web.md#access-and-security).
 
 ## The Chrome extension
 
@@ -71,7 +71,7 @@ The extension, in [`extensions/chrome`](../extensions/chrome), sends the album o
 2. In Chrome, open `chrome://extensions`, turn on the developer mode, then **Load unpacked** and pick the `extensions/chrome` folder.
 3. In the extension's popup, open the settings (⚙️), type the dashboard's address (`https://nas.local:8443`) and the key, and click **Save**: Chrome asks for access to that address, which the extension needs to reach it.
 
-The badge then reads **Connected**, **Connected, downloads off** when no arl is given, or **Key refused** when the key is not the dashboard's latest. On a Deezer album or playlist page, its address fills the popup's field, which also takes an album id; the line below says what will be downloaded, and **Download** queues the pass. When the dashboard refuses, the popup shows its reason. The extension's routes answer only a `chrome-extension://` origin bearing the key, and only queue: see [web.md](web.md#downloading-from-deezer).
+The badge then reads **Connected**, **Connected, downloads off** when no arl is given, or **Key refused** when the key is not the dashboard's latest. On a Deezer album or playlist page, its address fills the popup's field, which also takes an album id; the line below says what will be downloaded, and **Download** queues the pass. When the dashboard refuses, the popup shows its reason. The extension's routes answer only a `chrome-extension://` origin bearing the key, and only queue: see [web.md](web.md#access-and-security).
 
 ## Troubleshooting
 
