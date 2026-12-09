@@ -13,7 +13,7 @@ from music_librarian.media import tags
 
 FILE = "metadata.db"
 VERSION = 8  # bumped when read_snapshot returns other fields
-NAMES_VERSION = 1  # bumped when tags.tag_names returns other names
+NAMES_VERSION = 2  # bumped when tags.tag_names returns other names
 COMMIT_EVERY = 200
 
 

@@ -2,10 +2,11 @@
 # pylint: disable=redefined-outer-name,unused-argument  # pytest fixtures
 import json
 import os
+import re
 
 import pytest
 from mutagen.flac import FLAC
-from mutagen.id3 import COMM, ID3, TDOR, TPE1, TRDA, TXXX, TYER, UFID
+from mutagen.id3 import APIC, COMM, ID3, POPM, PRIV, TDOR, TPE1, TRDA, TXXX, TYER, UFID, WOAR
 from mutagen.mp4 import MP4, MP4FreeForm
 
 from music_librarian.media import credit_tags, metadata_cache, tags
@@ -202,7 +203,10 @@ def test_tag_names_of_each_format(tmp_path, make_track):
     t = ID3(mp3)
     for frame in (TXXX(encoding=3, desc="MusicBrainz Album Id", text="abc"),
                   UFID(owner="http://musicbrainz.org", data=b"abc"),
-                  COMM(encoding=3, lang="eng", desc="iTunNORM", text=" 0000")):
+                  COMM(encoding=3, lang="eng", desc="iTunNORM", text=" 0000"),
+                  PRIV(owner="AverageLevel", data=b"{\x1e\x00\x00"),
+                  POPM(email="rater@example.com", rating=196),
+                  WOAR(url="https://example.com/artist"), APIC(encoding=3, desc="", data=b"jpeg")):
         t.add(frame)
     t.save(mp3)
     f = FLAC(flac)
@@ -213,11 +217,11 @@ def test_tag_names_of_each_format(tmp_path, make_track):
         names = {p: cache.tag_names(p) for p in (m4a, mp3, flac)}
     assert {"\xa9nam", "apID", "----:com.apple.iTunes:MusicBrainz Album Id",
             "----:com.apple.iTunes:MUSICBRAINZ_ALBUMID"} <= set(names[m4a])
-    assert {"TIT2", "TXXX:MusicBrainz Album Id", "UFID:http://musicbrainz.org",
-            "COMM:iTunNORM:eng"} <= set(names[mp3])
+    assert {"TIT2", "TXXX:MusicBrainz Album Id", "UFID:http://musicbrainz.org", "COMM:iTunNORM:eng",
+            "PRIV:AverageLevel", "POPM", "WOAR", "APIC:"} <= set(names[mp3])
     assert {"title", "musicbrainz_albumid"} <= set(names[flac])
     assert all(n == sorted(set(n)) for n in names.values())
-    assert "someone@example.com" not in json.dumps(list(names.values()))
+    assert not re.search(r"example\.com|\\u001e", json.dumps(list(names.values())))
     assert "apID" not in json.dumps(list(snaps.values()))
 
 
