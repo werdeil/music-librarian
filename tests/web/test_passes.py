@@ -5,7 +5,7 @@ from datetime import time
 
 import pytest
 
-from music_librarian import enrich, importer, organize, watch
+from music_librarian import enrich, importer, organize, scan, watch
 from music_librarian.core import runs
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, resume
 from music_librarian.core.log import Log
@@ -266,3 +266,17 @@ def test_enrich_left_without_dates(tmp_path, monkeypatch):
     runners["enrich"](Request(1, "enrich", {"no_dates": True}), Log())
     runners["enrich"](Request(2, "enrich", {}), Log())
     assert [(o.dates, o.repeats) for o in ran] == [(False, True), (True, True)]
+
+
+def test_scan_lists_the_tag_names_when_ticked(tmp_path, requests, monkeypatch):
+    _, client, token = dashboard(tmp_path, requests)
+    client.post("/passes", data={"command": "scan", "tags": "1", "csrf": token})
+    assert [(r.command, r.options) for r in requests.pending()] == [("scan", {"tags": True})]
+    ran = []
+    monkeypatch.setattr(scan, "run", lambda *args: ran.append(args[3:]) or 0)
+    runners = passes(importer.Options(inbox=tmp_path, root=tmp_path, state_dir=tmp_path / "state"),
+                     organize.Options(root=tmp_path, state_dir=tmp_path / "state"),
+                     enrich.Options(root=tmp_path, state_dir=tmp_path / "state"), Log())
+    runners["scan"](Request(1, "scan", {"tags": True}), Log())
+    runners["scan"](Request(2, "scan", {"force": True}), Log())
+    assert ran == [(False, True), (True, False)]

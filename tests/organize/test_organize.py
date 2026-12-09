@@ -243,8 +243,8 @@ def test_unchanged_files_come_from_the_metadata_cache(lib, run, make_track, monk
     moved = make_track(lib / "wrong/place.m4a", title="U", artist="A", album="B", track=2)
     assert run() == 0
     read = []
-    real = tags.read_snapshot
-    monkeypatch.setattr(tags, "read_snapshot", lambda p: read.append(p) or real(p))
+    real = tags.read
+    monkeypatch.setattr(tags, "read", lambda p: read.append(p) or real(p))
     monkeypatch.setattr(organize, "leading_mdat", read.append)
     assert run("--apply") == 0
     assert not read

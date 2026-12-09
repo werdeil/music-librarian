@@ -179,8 +179,8 @@ def test_unchanged_files_come_from_the_cache(lib, tmp_path, monkeypatch):
     help_mp3 = lib / "The Beatles/Help!/01 Help!.mp3"
     credit_tags.write(help_mp3, "composer", "John Lennon, Paul McCartney")
     read = []
-    real = tags.read_snapshot
-    monkeypatch.setattr(tags, "read_snapshot", lambda p: read.append(p) or real(p))
+    real = tags.read
+    monkeypatch.setattr(tags, "read", lambda p: read.append(p) or real(p))
     assert run(lib, tmp_path, "--apply") == 0
     assert read == [help_mp3, lib / "Compil/01 Duet.m4a", help_mp3]
     assert composer(help_mp3) == ["John Lennon; Paul McCartney"]

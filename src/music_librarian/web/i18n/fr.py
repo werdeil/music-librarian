@@ -344,6 +344,7 @@ FR = {
     "opt_split": "découper les crédits",
     "opt_dedupe": "appliquer les alias d'artistes",
     "opt_force": "relire aussi les fichiers inchangés",
+    "opt_tags": "lister les noms des tags de chaque format",
     "apply_button": "Appliquer ce passage",
     "undo_button": "Annuler ce passage",
     "back_to_album": "Retour à l'album",

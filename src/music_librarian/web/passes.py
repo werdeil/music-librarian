@@ -32,7 +32,7 @@ OPTIONS = {
     "organize": ("since",),
     "enrich": ("rescan", "no_genres", "no_replaygain", "no_covers", "no_lyrics", "no_dates",
                "no_repeats", "no_split", "no_dedupe"),
-    "scan": ("force",),
+    "scan": ("force", "tags"),
     "split": (),
     "dedupe": (),
     "undo": ("journal",),
@@ -178,7 +178,8 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
         return kept("enrich", lambda: enrich.run(opts, log), log, r)
 
     def run_scan(r, log):
-        return kept("scan", lambda: scan.run(root, state_dir, log, bool(r.options.get("force"))), log, r)
+        return kept("scan", lambda: scan.run(root, state_dir, log, bool(r.options.get("force")),
+                                             bool(r.options.get("tags"))), log, r)
 
     def credits_pass(command, module):
         def run_pass(r, log):
