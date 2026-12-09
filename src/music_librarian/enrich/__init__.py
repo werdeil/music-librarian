@@ -64,11 +64,11 @@ from pathlib import Path
 from music_librarian import dates, dedupe, foreign, repeats, scan, split
 from music_librarian.core import arguments
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, Locked, handle_stop_signals, locked
-from music_librarian.core.log import Log, count
+from music_librarian.core.log import Log, count, rough
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import read_stamp, state_path, write_stamp
 from music_librarian.enrich import cover_files
-from music_librarian.enrich.common import ESTIMATE, ESTIMATE_LINE, album_folders, estimate, rough
+from music_librarian.enrich.common import ESTIMATE, ESTIMATE_LINE, album_folders, estimate
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.split.library import CreditOptions
 

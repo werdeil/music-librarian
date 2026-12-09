@@ -6,8 +6,9 @@ from mutagen.id3 import COMM, ID3, TXXX, UFID
 from mutagen.mp4 import MP4, AtomDataType, MP4FreeForm
 
 from music_librarian import foreign, scan
+from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.core.log import Log
-from music_librarian.media import fields, tags
+from music_librarian.media import credit_tags, fields, tags
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.organize.undo import undo
 from music_librarian.split.library import CreditOptions
@@ -111,3 +112,24 @@ def test_apply_then_undo(lib, tmp_path):
 def test_a_tag_that_is_not_foreign_refused(lib):
     with pytest.raises(fields.FieldError, match="not a foreign tag"):
         fields.write(lib / "A/B/01 Un.m4a", fields.FOREIGN, [FREEFORM + "BARCODE=1"])
+
+
+def foreign_in_cache(lib, tmp_path):
+    with MetadataCache(tmp_path / "state") as cache:
+        return {p.name: any(map(tags.is_foreign, cache.tag_names(p))) for p in sorted(lib.rglob("*.*"))}
+
+
+def test_progress_while_rewriting(lib, tmp_path, monkeypatch):
+    monkeypatch.setattr(credit_tags, "PROGRESS_EVERY", 2)
+    lines = []
+    assert run(lib, tmp_path, lines.append, apply=True) == 0
+    assert [line for line in lines if line.startswith("PROGRESS")] == \
+        ["PROGRESS 2/3 tags rewritten, under a minute spent, under a minute left"]
+
+
+def test_a_stop_reads_back_what_was_written(lib, tmp_path, monkeypatch):
+    real = fields.write
+    monkeypatch.setattr(fields, "write", lambda *args: real(*args) or STOP.set())
+    assert run(lib, tmp_path, Log(), apply=True) == EXIT_STOPPED
+    assert sum(bool(values) for values in held(lib).values()) == 2
+    assert foreign_in_cache(lib, tmp_path) == {name: bool(values) for name, values in held(lib).items()}
