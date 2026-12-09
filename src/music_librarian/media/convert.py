@@ -5,7 +5,7 @@ from pathlib import Path
 from mutagen.flac import FLAC
 from mutagen.mp4 import MP4, MP4Cover, MP4FreeForm
 
-from music_librarian.media import tool
+from music_librarian.media import tags as media_tags, tool
 from music_librarian.organize.scan import parse_pair, read_tags
 
 MAX_DRIFT = 0.1  # duration drift allowed between FLAC and ALAC, in seconds
@@ -26,8 +26,8 @@ def probe(p: Path):
     return codec, float(j.get("format", {}).get("duration") or 0)
 
 
-# Vorbis (FLAC) → MP4. The rest is kept as iTunes freeform fields, except
-# REPLAYGAIN_*: enrich.replaygain computes the gain as for the rest of the library.
+# Vorbis (FLAC) → MP4. The rest is kept as iTunes freeform fields, except REPLAYGAIN_*, which
+# enrich.replaygain computes as for the rest of the library, and the tags foreign.py removes.
 MP4_TEXT = {
     "title": "\xa9nam", "artist": "\xa9ART", "albumartist": "aART", "album artist": "aART",
     "album": "\xa9alb", "date": "\xa9day", "genre": "\xa9gen", "composer": "\xa9wrt",
@@ -50,7 +50,7 @@ def copy_tags(flac: FLAC, mp4: MP4):
             continue
         if k in MP4_TEXT:
             mp4.tags[MP4_TEXT[k]] = list(mp4.tags.get(MP4_TEXT[k], [])) + list(v)
-        elif k not in NUMBERS and not k.startswith("replaygain_"):
+        elif k not in NUMBERS and not k.startswith("replaygain_") and not media_tags.is_foreign(k):
             mp4.tags[f"----:com.apple.iTunes:{k.upper()}"] = [
                 MP4FreeForm(x.encode("utf-8")) for x in v]
 

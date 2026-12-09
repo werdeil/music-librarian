@@ -7,7 +7,7 @@ import sys
 from datetime import date
 
 import pytest
-from mutagen.mp4 import MP4
+from mutagen.mp4 import MP4, MP4FreeForm
 
 from music_librarian import enrich, importer, scan
 from music_librarian.split import decisions
@@ -71,7 +71,8 @@ def flac_album(env, make_track, name="Album", **kw):
     base.update(kw)
     make_track(d / "x1.flac", title="Un", track=1, cover=JPEG,
                extra={"tracktotal": "2", "genre": "Rock", "lyrics": "la la",
-                      "musicbrainz_trackid": "abc", "replaygain_track_gain": "-3 dB"}, **base)
+                      "musicbrainz_trackid": "abc", "barcode": "123", "replaygain_track_gain": "-3 dB"},
+               **base)
     make_track(d / "x2.flac", title="Deux", track=2, cover=JPEG, **base)
     (d / "folder.jpg").write_bytes(JPEG)
     return d
@@ -106,7 +107,8 @@ def test_flac_album_imported(env, make_track):
     assert t["\xa9nam"] == ["Un"] and t["aART"] == ["A"] and t["trkn"] == [(1, 2)]
     assert t["\xa9gen"] == ["Rock"] and t["\xa9lyr"] == ["la la"]
     assert bytes(t["covr"][0]) == JPEG
-    assert bytes(t["----:com.apple.iTunes:MUSICBRAINZ_TRACKID"][0]) == b"abc"
+    assert bytes(t["----:com.apple.iTunes:BARCODE"][0]) == b"123"
+    assert not any("MUSICBRAINZ" in k.upper() for k in t.keys())
     assert not any("REPLAYGAIN" in k.upper() for k in t.keys())
     assert importer.probe(env.lib / "A/B/01 Un.m4a")[0] == "alac"
     atoms = top_atoms(env.lib / "A/B/01 Un.m4a")
@@ -129,6 +131,16 @@ def test_dates_imported_as_the_year_alone(env, make_track):
     for name in ("01 Un.m4a", "02 Deux.m4a"):
         t = MP4(env.lib / "A/B" / name).tags
         assert t["\xa9day"] == ["2011"] and not [k for k in t.keys() if "DATE" in k or "YEAR" in k]
+
+
+def test_foreign_tags_removed_once_filed(env, make_track):
+    p = make_track(env.inbox / "Album/1.m4a", title="Un", artist="A", album="B", track=1)
+    f = MP4(p)
+    f["apID"] = ["someone@example.com"]
+    f["----:com.apple.iTunes:iTunNORM"] = [MP4FreeForm(b" 0000081A")]
+    f.save()
+    assert env.run("--apply") == 0
+    assert fields.read_field(env.lib / "A/B/01 Un.m4a", fields.FOREIGN) == []
 
 
 def test_cover_renamed_and_useless_annexes_left(env, make_track, capsys):

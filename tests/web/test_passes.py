@@ -106,7 +106,7 @@ def test_options_taken_from_the_form(tmp_path, requests):
     client.post("/passes", data={"command": "rm", "csrf": token})
     assert [(r.command, r.options) for r in requests.pending()] == \
         [("enrich", {"rescan": True, "no_covers": True, "no_lyrics": True,
-                     "no_dates": True, "no_dedupe": True})]
+                     "no_dates": True, "no_foreign": True, "no_dedupe": True})]
 
 
 def test_enrich_options_shown_ticked(tmp_path, requests):

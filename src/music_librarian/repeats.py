@@ -128,6 +128,12 @@ def multiple_line(path, root, field, values):
 def snapshots(scan, root, state_dir, log, stats):
     """(path, snapshot) of each music file under `scan`, through the metadata cache, counted as
     scanned; an unreadable one is logged and counted as skipped instead."""
+    for p, snap, _ in cached(scan, root, state_dir, log, stats):
+        yield p, snap
+
+
+def cached(scan, root, state_dir, log, stats):
+    """(path, snapshot, the metadata cache it was read through), as snapshots() gives them."""
     with MetadataCache(state_dir) as cache:
         for p in collect(scan):
             if is_junk(p) or p.suffix.lower() not in AUDIO_EXT:
@@ -138,7 +144,7 @@ def snapshots(scan, root, state_dir, log, stats):
                 stats["skipped"] += 1
                 continue
             stats["scanned"] += 1
-            yield p, snap
+            yield p, snap, cache
 
 
 def plan(scan, root, state_dir, log, stats):

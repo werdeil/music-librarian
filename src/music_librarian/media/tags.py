@@ -10,11 +10,11 @@ import os
 import re
 
 import mutagen
-from mutagen.id3 import APIC, ID3, TDOR, TXXX, USLT
+from mutagen.id3 import APIC, COMM, ID3, TDOR, TXXX, UFID, USLT
 from mutagen.easyid3 import EasyID3
 from mutagen.flac import FLAC, Picture
 from mutagen.easymp4 import EasyMP4Tags
-from mutagen.mp4 import MP4, MP4Cover, MP4FreeForm, MP4Tags
+from mutagen.mp4 import MP4, AtomDataType, MP4Cover, MP4FreeForm, MP4Tags
 from mutagen.mp3 import MP3
 from mutagen.aiff import AIFF
 from mutagen.wave import WAVE
@@ -53,6 +53,10 @@ class GenreTagError(Exception):
 
 class DateTagError(Exception):
     """A user-facing failure while reading or writing the dates other than the year."""
+
+
+class ForeignTagError(Exception):
+    """A user-facing failure while reading or writing the tags other tools leave."""
 
 
 def lrc_to_plain(text):
@@ -564,6 +568,130 @@ def _frame_name(frame):
     # mutagen's frame keys also hold values: PRIV's data, POPM's email, a URL frame's address
     parts = (getattr(frame, a) for a in ("owner", "desc", "lang") if hasattr(frame, a))
     return ":".join([frame.FrameID, *parts])
+
+
+FOREIGN_PREFIXES = ("musicbrainz", "acoustid", "musicip")
+FOREIGN_NAMES = {"itunes_cddb_1", "itunes_cddb_ids", "itunes_cddb_tracknumber", "itunnorm", "encoding params",
+                 "itunesadvisory", "itunescatalogid", "itunesmediatype"}
+FOREIGN_ATOMS = {"apID", "ownr", "purd", "xid ", "cnID", "atID", "plID", "geID", "sfID", "cmID", "akID"}
+_INTEGER_ATOMS = {"cnID", "atID", "plID", "geID", "sfID", "cmID", "akID"}
+MUSICBRAINZ_UFID = "UFID:http://musicbrainz.org"
+_NOT_TEXT = re.compile(r"(.+)@(\d+)")
+
+
+def bare_name(name):
+    """The name a tag_names() name stands for: an MP4 freeform's after its mean, an ID3 TXXX's or COMM's
+    description, any other as it is."""
+    if name.startswith("----:"):
+        return name.split(":", 2)[-1]
+    if name.startswith("TXXX:"):
+        return name[5:]
+    if name.startswith("COMM:"):
+        return name[5:].rpartition(":")[0]
+    return name
+
+
+def is_foreign(name):
+    """Whether the tag of that tag_names() name is one other tools leave and the library does without:
+    MusicBrainz's, AcoustID's and MusicIP's ids, iTunes' CD lookup, Sound Check, encoding and purchase."""
+    bare = bare_name(name).lower()
+    return (bare.startswith(FOREIGN_PREFIXES) or bare in FOREIGN_NAMES or name in FOREIGN_ATOMS
+            or name == MUSICBRAINZ_UFID)
+
+
+def _foreign_keys(tags):
+    if tags is None:
+        return []
+    if isinstance(tags, ID3):
+        return sorted(f.HashKey for f in tags.values()
+                      if isinstance(f, (TXXX, COMM, UFID)) and is_foreign(f.HashKey))
+    return sorted(k for k in tags.keys() if is_foreign(k))
+
+
+def _foreign_lines(tags, key):
+    if isinstance(tags, MP4Tags):
+        return [_mp4_line(key, v) for v in tags[key]]
+    if isinstance(tags, ID3):
+        frame = tags[key]
+        values = [frame.data.decode("latin-1")] if isinstance(frame, UFID) else [str(v) for v in frame.text]
+    else:
+        values = list(tags[key])
+    return [f"{key}={v}" for v in values]
+
+
+def _mp4_line(key, value):
+    if not isinstance(value, MP4FreeForm):
+        return f"{key}={value}"
+    if value.dataformat == AtomDataType.UTF8:
+        try:
+            return f"{key}={bytes(value).decode('utf-8')}"
+        except UnicodeDecodeError:
+            pass
+    return f"{key}@{int(value.dataformat)}={bytes(value).hex()}"
+
+
+def foreign_tags(path):
+    """["key=value"] of the tags of `path` that is_foreign() names, by key: an MP4 atom, an ID3 TXXX, COMM
+    or UFID frame (TXXX:<desc>, COMM:<desc>:<lang>, UFID:<owner>), a Vorbis comment. An MP4 freeform value
+    that is not UTF-8 text reads "key@<data type>=<hex>". Raises ForeignTagError."""
+    audio = mutagen.File(path)
+    if audio is None:
+        raise ForeignTagError("unsupported format for the foreign tags")
+    return [line for key in _foreign_keys(audio.tags) for line in _foreign_lines(audio.tags, key)]
+
+
+def replace_foreign(path, pairs):
+    """Remove every tag foreign_tags() reads from `path`, then write `pairs` [(key, value)] back, as
+    foreign_tags() gave them. Raises ForeignTagError."""
+    try:
+        audio = mutagen.File(path)
+        if audio is None:
+            raise ForeignTagError("unsupported format for the foreign tags")
+        if audio.tags is None:
+            audio.add_tags()
+        for key in _foreign_keys(audio.tags):
+            del audio.tags[key]
+        for key, values in _foreign_written(audio.tags, pairs).items():
+            if isinstance(audio.tags, ID3):
+                audio.tags.add(_foreign_frame(key, values))
+            else:
+                audio.tags[key] = values
+        audio.save()
+    except ForeignTagError:
+        raise
+    except Exception as exc:
+        raise ForeignTagError(f"write failed: {exc}") from exc
+
+
+def _foreign_written(tags, pairs):
+    """{key: values as `tags` take them} of `pairs` as foreign_tags() gave them."""
+    out = {}
+    for name, value in pairs:
+        raw = _NOT_TEXT.fullmatch(name) if isinstance(tags, MP4Tags) else None
+        key = raw[1] if raw else name
+        if not is_foreign(key):
+            raise ForeignTagError(f"not a foreign tag: {name!r}")
+        if not isinstance(tags, MP4Tags):
+            v = value
+        elif raw:
+            v = MP4FreeForm(bytes.fromhex(value), dataformat=int(raw[2]))
+        else:
+            v = (MP4FreeForm(value.encode("utf-8")) if key.startswith("----:")
+                 else int(value) if key in _INTEGER_ATOMS else value)
+        out.setdefault(key, []).append(v)
+    return out
+
+
+def _foreign_frame(key, values):
+    kind, _, rest = key.partition(":")
+    if kind == "TXXX":
+        return TXXX(encoding=3, desc=rest, text=values)
+    if kind == "COMM":
+        desc, _, lang = rest.rpartition(":")
+        return COMM(encoding=3, desc=desc, lang=lang, text=values)
+    if kind == "UFID":
+        return UFID(owner=rest, data=values[0].encode("latin-1"))
+    raise ForeignTagError(f"not a foreign tag: {key!r}")
 
 
 def read(path):

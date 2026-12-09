@@ -16,6 +16,8 @@ Each tool only handles what is missing or off:
                 them, the slowest tool as it looks each file up online);
   - dates:      dates.py, a whole date cut down to its year, the original and
                 recording dates removed (--no-dates to leave them);
+  - foreign:    foreign.py, the tags other tools leave: MusicBrainz's, AcoustID's
+                and iTunes' (--no-foreign to leave them);
   - repeats:    repeats.py, the fields holding a value twice or several values,
                 before split, which leaves those alone (--no-repeats to leave them);
   - split:      split/, the credits holding several names, decisions taken in
@@ -31,9 +33,10 @@ The lock is held: no organize or import while tags are being rewritten.
 
 A dry run reads only the metadata cache and the library's folders, never the
 network nor ffmpeg, each tool once over the whole library: what is decided
-locally (genres from the list, cover files, covers, dates, repeats, split, dedupe) is shown change by change,
-what needs a lookup or a measure (ReplayGain, lyrics) is counted,
-with the time the pass applied would take, tool by tool.
+locally (genres from the list, cover files, covers, dates, foreign tags,
+repeats, split, dedupe) is shown change by change, what needs a lookup or a
+measure (ReplayGain, lyrics) is counted, with the time the pass applied would
+take, tool by tool.
 
   music-librarian enrich          # dry run: what each tool would do, how long
   music-librarian enrich --apply
@@ -58,7 +61,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from music_librarian import dates, dedupe, repeats, scan, split
+from music_librarian import dates, dedupe, foreign, repeats, scan, split
 from music_librarian.core import arguments
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, Locked, handle_stop_signals, locked
 from music_librarian.core.log import Log, count
@@ -74,7 +77,8 @@ BATCH = 20  # folders per tool call: a lyrics batch takes one to two minutes
 TOOLS = ("genres", "replaygain", "covers", "lyrics")
 DRY = dict.fromkeys(TOOLS, "--dry-run")
 # the steps in their order: TOOLS run as commands over batches of folders, the others in this process
-ORDER = ("genres", "replaygain", "cover-files", "covers", "lyrics", "dates", "repeats", "split", "dedupe")
+ORDER = ("genres", "replaygain", "cover-files", "covers", "lyrics", "dates", "foreign", "repeats", "split",
+         "dedupe")
 SUMMARY_TITLE = re.compile(r"^--- (.+) summary ---$")
 SUMMARY_LINE = re.compile(r"^\s*(.+?): (.*)$")
 
@@ -108,13 +112,14 @@ def album_dirs(root: Path):
 
 
 @dataclass
-class Options:
+class Options:  # pylint: disable=too-many-instance-attributes  # one per option of the command
     root: Path
     apply: bool = False
     state_dir: Path = field(default_factory=state_path)
     batch: int = BATCH
     rescan: bool = False
     dates: bool = True
+    foreign: bool = True
     repeats: bool = True
     split: bool = True
     dedupe: bool = True
@@ -142,6 +147,8 @@ def main(argv=None):
     ap.add_argument("--no-lyrics", action="store_true", help="without looking the lyrics up")
     ap.add_argument("--no-dates", action="store_true",
                     help="without cutting the dates down to their year nor removing the other dates")
+    ap.add_argument("--no-foreign", action="store_true",
+                    help="without removing the MusicBrainz, AcoustID and iTunes tags")
     ap.add_argument("--no-repeats", action="store_true",
                     help="without rewriting the fields holding a value twice")
     ap.add_argument("--no-split", action="store_true", help="without splitting the credits")
@@ -151,8 +158,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     opts = Options(root=args.root, apply=args.apply, state_dir=state_path(args.state_dir),
                    batch=args.batch, rescan=args.rescan,
-                   dates=not args.no_dates, repeats=not args.no_repeats, split=not args.no_split,
-                   dedupe=not args.no_dedupe,
+                   dates=not args.no_dates, foreign=not args.no_foreign, repeats=not args.no_repeats,
+                   split=not args.no_split, dedupe=not args.no_dedupe,
                    left_out=frozenset(name for name in TOOLS if getattr(args, f"no_{name}")))
     log = Log(args.syslog)
     return recorded(lambda: run(opts, log), log, opts.state_dir, "enrich", opts.apply)
@@ -294,6 +301,7 @@ def enrich_all(opts, log):
     in_process = {name: (tag_pass, pass_options) for name, wanted, tag_pass, pass_options in (
         ("cover-files", "covers" in tools, cover_files.cover_files_pass, CreditOptions),
         ("dates", opts.dates, dates.dates_pass, CreditOptions),
+        ("foreign", opts.foreign, foreign.foreign_pass, CreditOptions),
         ("repeats", opts.repeats, repeats.repeats_pass, CreditOptions),
         ("split", opts.split, split.split_pass, split.Options),
         ("dedupe", opts.dedupe, dedupe.dedupe_pass, dedupe.Options)) if wanted}

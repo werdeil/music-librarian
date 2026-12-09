@@ -15,7 +15,7 @@ Two names are grouped when they are:
 - **a close spelling**: names of 6 letters or more, one typo apart once normalized: a letter missing, added or changed, or two neighbouring letters swapped (`Mettalica` / `Metallica`);
 - **a partial name**: a single word that ends exactly one longer name (`Bach` / `Johann Sebastian Bach`; `Young` is left alone when there are `Angus Young` and `Malcolm Young`).
 
-Names credited with different MusicBrainz ids are homonyms and never grouped, and neither are names the aliases file declares different. A name linked to two others puts the three in one group.
+Names credited with different MusicBrainz ids are homonyms and never grouped, and neither are names the aliases file declares different. `enrich` and `import` remove these ids with the other tags other tools leave ([architecture.md](architecture.md#enrich-only-what-is-missing-or-off)), so both criteria only apply to a library enriched with `--no-foreign`. A name linked to two others puts the three in one group.
 
 ## The aliases file
 
