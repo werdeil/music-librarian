@@ -24,6 +24,10 @@
 </form>
 {%- endmacro %}
 
+{% macro mode(t, x) -%}
+{{ t.read_only if x.command == 'scan' else t.apply if x.apply else t.dry_run }}
+{%- endmacro %}
+
 {% macro followed_pass(t, ctx, csrf, f, album, place) -%}
 {% set asked, run = f.asked, f.run %}
 {% set state = 'running' if not f.done else 'muted' if asked.state == 'cancelled'
@@ -110,7 +114,7 @@
         <tr>
             <td class="muted">—</td>
             <td>{{ t.commands.get(asked.command, asked.command) }}</td>
-            <td>{{ t.apply if asked.apply else t.dry_run }}</td>
+            <td>{{ mode(t, asked) }}</td>
             <td>{{ t.origin_web }}</td>
             <td></td>
             <td><span class="status status-queued">{{ t.status_queued }}</span>{% if csrf %} {{ cancel_form(t, csrf, asked) }}{% endif %}</td>
@@ -120,7 +124,7 @@
         <tr>
             <td><a href="{{ url_for('run_page', run_id=run.id, **filters) }}">{{ run.when }}</a></td>
             <td>{{ t.commands.get(run.command, run.command) }}</td>
-            <td>{{ t.apply if run.apply else t.dry_run }}</td>
+            <td>{{ mode(t, run) }}</td>
             <td>{{ origin(t, run) }}</td>
             <td>{{ run.duration or '' }}</td>
             <td>{{ status(t, run) }}</td>
