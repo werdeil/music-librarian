@@ -138,7 +138,7 @@ def test_stop_between_albums(genre_list, album, capsys):
 def test_second_pass_reads_from_cache(genre_list, album, monkeypatch, capsys):
     d, _ = album("rock")
     assert run(d, dry=True) == 0
-    monkeypatch.setattr(tags, "read_snapshot", lambda path: pytest.fail(f"{path} read again"))
+    monkeypatch.setattr(tags, "read", lambda path: pytest.fail(f"{path} read again"))
     assert run(d, dry=True) == 0
     assert capsys.readouterr().out.count('"rock" → "Rock" (3 tracks)') == 2
 

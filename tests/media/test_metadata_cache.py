@@ -4,7 +4,8 @@ import json
 import os
 
 import pytest
-from mutagen.id3 import ID3, TDOR, TPE1, TRDA, TXXX, TYER
+from mutagen.flac import FLAC
+from mutagen.id3 import COMM, ID3, TDOR, TPE1, TRDA, TXXX, TYER, UFID
 from mutagen.mp4 import MP4, MP4FreeForm
 
 from music_librarian.media import credit_tags, metadata_cache, tags
@@ -17,13 +18,13 @@ COVER = b"\xff\xd8\xff\xe0 not really a jpeg"
 def reads(monkeypatch):
     """The paths read from disk, in order."""
     calls = []
-    real = tags.read_snapshot
+    real = tags.read
 
     def counting(path):
         calls.append(os.path.basename(os.fsdecode(path)))
         return real(path)
 
-    monkeypatch.setattr(tags, "read_snapshot", counting)
+    monkeypatch.setattr(tags, "read", counting)
     return calls
 
 
@@ -187,4 +188,67 @@ def test_read_back(tmp_path, make_track, reads):
         held = {os.path.relpath(p, root): metadata_cache.genres(snap) for p, snap in cache.cached(tmp_path)}
         assert held == {"A/01.m4a": ["Rock"], "B/02.m4a": [], "B/03.m4a": ["Jazz"]}
         cache.snapshot(root / "B/02.m4a")
+        assert "\xa9nam" in cache.tag_names(root / "B/02.m4a") and cache.tag_names(kept) is None
     assert reads == ["03.m4a", "01.m4a"]
+
+
+def test_tag_names_of_each_format(tmp_path, make_track):
+    m4a, mp3, flac = (make_track(tmp_path / f"01{ext}", title="T") for ext in (".m4a", ".mp3", ".flac"))
+    f = MP4(m4a)
+    for name in ("MusicBrainz Album Id", "MUSICBRAINZ_ALBUMID"):
+        f["----:com.apple.iTunes:" + name] = [MP4FreeForm(b"abc")]
+    f["apID"] = ["someone@example.com"]
+    f.save()
+    t = ID3(mp3)
+    for frame in (TXXX(encoding=3, desc="MusicBrainz Album Id", text="abc"),
+                  UFID(owner="http://musicbrainz.org", data=b"abc"),
+                  COMM(encoding=3, lang="eng", desc="iTunNORM", text=" 0000")):
+        t.add(frame)
+    t.save(mp3)
+    f = FLAC(flac)
+    f["MUSICBRAINZ_ALBUMID"] = "abc"
+    f.save()
+    with MetadataCache(tmp_path / "state") as cache:
+        snaps = {p: cache.snapshot(p) for p in (m4a, mp3, flac)}
+        names = {p: cache.tag_names(p) for p in (m4a, mp3, flac)}
+    assert {"\xa9nam", "apID", "----:com.apple.iTunes:MusicBrainz Album Id",
+            "----:com.apple.iTunes:MUSICBRAINZ_ALBUMID"} <= set(names[m4a])
+    assert {"TIT2", "TXXX:MusicBrainz Album Id", "UFID:http://musicbrainz.org",
+            "COMM:iTunNORM:eng"} <= set(names[mp3])
+    assert {"title", "musicbrainz_albumid"} <= set(names[flac])
+    assert all(n == sorted(set(n)) for n in names.values())
+    assert "someone@example.com" not in json.dumps(list(names.values()))
+    assert "apID" not in json.dumps(list(snaps.values()))
+
+
+def test_names_read_again_with_their_snapshot(tmp_path, make_track, reads):
+    state, p = tmp_path / "state", make_track(tmp_path / "01.m4a", title="T")
+    junk = tmp_path / "02.m4a"
+    junk.write_bytes(b"not audio")
+    for _ in range(2):
+        with MetadataCache(state) as cache:
+            cache.snapshot(p)
+            assert cache.snapshot(junk) is None and cache.tag_names(junk) is None
+    assert reads == ["01.m4a", "02.m4a"]
+    with MetadataCache(state) as cache:
+        cache.db.execute("DELETE FROM tag_names")
+        assert cache.tag_names(p) is None
+        cache.snapshot(p)
+        assert "\xa9nam" in cache.tag_names(p)
+    assert reads == ["01.m4a", "02.m4a", "01.m4a"]
+
+
+def test_an_older_version_still_writes_its_rows(tmp_path, make_track, reads):
+    state, p = tmp_path / "state", make_track(tmp_path / "01.m4a", title="T")
+    with MetadataCache(state) as cache:
+        cache.snapshot(p)
+    tags.write_genre(str(p), "Rock")
+    st = os.stat(p)
+    with MetadataCache(state) as cache:   # as a version without tag_names writes what it read
+        cache.db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?)",
+                         (os.fsencode(os.path.abspath(p)), st.st_mtime_ns, st.st_ctime_ns, st.st_size,
+                          metadata_cache.VERSION, json.dumps(tags.read_snapshot(str(p)))))
+        assert cache.tag_names(p) is None
+        assert metadata_cache.genres(cache.snapshot(p)) == ["Rock"]
+        assert "\xa9gen" in cache.tag_names(p)
+    assert reads == ["01.m4a", "01.m4a", "01.m4a"]

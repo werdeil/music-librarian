@@ -546,13 +546,24 @@ def read_snapshot(path):
      "artwork": artwork.measure() of the embedded cover or None,
      "leading_mdat": bool, true for an MP4 file whose moov atom comes after mdat}
     """
+    return read(path)[0]
+
+
+def tag_names(audio):
+    """The names of the tags `audio` holds, without their values, sorted: an MP4 atom, an ID3 frame with
+    its description (TXXX:MusicBrainz Album Id, COMM:iTunNORM:eng), a Vorbis comment in lower case."""
+    return sorted(set(audio.tags.keys())) if audio.tags else []
+
+
+def read(path):
+    """(read_snapshot(path), tag_names) in one read of the file; (None, None) if it is unreadable."""
     try:
         audio = mutagen.File(path)
         easy = mutagen.File(path, easy=True)
     except Exception:
-        return None
+        return None, None
     if audio is None or easy is None:
-        return None
+        return None, None
     cover = _cover(audio)
     found = {k: [str(v) for v in easy[k]] for k in (easy.keys() if easy.tags else ())
              if k.lower() not in _BULKY}
@@ -570,7 +581,7 @@ def read_snapshot(path):
         "cover": cover_hash(cover) if cover else None,
         "artwork": artwork.measure(cover) if cover else None,
         "leading_mdat": isinstance(audio, MP4) and leading_mdat(path),
-    }
+    }, tag_names(audio)
 
 
 def cover_hash(data):

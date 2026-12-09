@@ -7,17 +7,20 @@ first full read a scan takes as long as listing the library. Every command that
 checks tags (enrich and its tools, import) reads through the same cache. Nothing
 in the library is changed. Without a genre list in the state folder, a scan that
 went through the whole library writes one: each genre it found, validated.
-The summary counts the tracks per genre, then the embedded covers by their smaller side.
+The summary counts the tracks per genre, then the embedded covers by their smaller side; with --tags,
+the names of the tags the tracks hold, format by format, each with the number of tracks holding it.
 
   music-librarian scan                # refresh state/metadata.db, then the summary
   music-librarian scan --force        # read every file again, whatever the cache holds
+  music-librarian scan --tags         # the summary, then the tag names of each format
 
 Exit codes: 0 = OK, 4 = stopped before the end.
 """
+import os
 import sys
 import time
 from bisect import bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 
 from music_librarian.core import arguments
 from music_librarian.core.lock import EXIT_STOPPED, STOP
@@ -57,11 +60,21 @@ def covers_summary(measured, log):
             log(f"{key:>20}: {held[key]}")
 
 
-def run(root, state_dir, log, force=False):
+def names_summary(per_format, files, log):
+    """The tag names held, {format: Counter of names}, format by format, the most frequent first,
+    `files` counting the tracks of each format."""
+    for ext in sorted(per_format, key=lambda e: (-files[e], e)):
+        log(f"\n--- Tag names of {count(files[ext], ext + ' track')} ---")
+        for name, n in sorted(per_format[ext].items(), key=lambda kv: (-kv[1], kv[0])):
+            log(f"{n:>8}  {name}")
+
+
+def run(root, state_dir, log, force=False, list_tags=False):
     """Refresh the cache for every music file under `root`; return the exit code."""
     # enrich imports scan, then runs enrich.genres with -m: imported at module level, it would be loaded twice
     from music_librarian.enrich import genres  # pylint: disable=import-outside-toplevel
     per_genre, names = Counter(), Counter()
+    per_format, files_per_format = defaultdict(Counter), Counter()
     seen, covers, reported, unreadable = [], [], 0, 0
     folders = list(album_folders([str(root)], log))
     total = sum(len(files) for _folder, files in folders)
@@ -80,6 +93,10 @@ def run(root, state_dir, log, force=False):
                     unreadable += 1
                 else:
                     covers.append(snap.get("artwork"))
+                    if list_tags:
+                        ext = os.path.splitext(path)[1].lower().lstrip(".")
+                        files_per_format[ext] += 1
+                        per_format[ext].update(cache.tag_names(path) or ())
                 values = metadata_cache.genres(snap)
                 per_genre.update(values[:1] or ["(none)"])
                 names.update(values)
@@ -102,6 +119,8 @@ def run(root, state_dir, log, force=False):
     for genre, n in sorted(per_genre.items(), key=lambda kv: (-kv[1], kv[0])):
         log(f"{n:>8}  {genre}")
     covers_summary(covers, log)
+    if list_tags:
+        names_summary(per_format, files_per_format, log)
     return EXIT_STOPPED if stopped else 0
 
 
@@ -109,12 +128,16 @@ def main(argv=None):
     ap = arguments.parser("scan", "Read the library's metadata into the metadata cache.")
     arguments.add_root(ap)
     ap.add_argument("--force", action="store_true", help="read every file again, ignoring the cache")
+    ap.add_argument("--tags", action="store_true",
+                    help="list the names of the tags the tracks hold, format by format, never their values")
     arguments.add_state_dir(ap)
     arguments.add_syslog(ap)
     args = ap.parse_args(argv)
     log, state_dir = Log(args.syslog), state_path(args.state_dir)
-    log(f"[SCAN{' --force' if args.force else ''}] {args.root}")
-    return recorded(lambda: run(args.root, state_dir, log, args.force), log, state_dir, "scan", False)
+    flags = "".join(f" --{name}" for name in ("force", "tags") if getattr(args, name))
+    log(f"[SCAN{flags}] {args.root}")
+    return recorded(lambda: run(args.root, state_dir, log, args.force, args.tags), log, state_dir, "scan",
+                    False)
 
 
 if __name__ == "__main__":

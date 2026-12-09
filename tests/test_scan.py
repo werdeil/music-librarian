@@ -101,3 +101,16 @@ def test_summary_counts_the_covers_by_smaller_side(tmp_path, make_track, image, 
     assert covers.split("\n")[1:] == ["            < 300 px: 1", "          300-499 px: 1",
                                       "          500-799 px: 1", "          >= 1500 px: 1",
                                       "        size unknown: 1", "       without cover: 1", ""]
+
+
+def test_tag_names_listed_by_format_when_asked(lib, tmp_path, capsys):
+    root, _ = lib
+    run(root, tmp_path)
+    assert "Tag names" not in capsys.readouterr().out
+    assert cli.main(["scan", "--root", str(root), "--state-dir", str(tmp_path / "state"), "--tags"]) == 0
+    out = capsys.readouterr().out
+    assert "[SCAN --tags]" in out and "from cache: 3" in out
+    listed = out.split("--- Tag names of 2 m4a tracks ---")[1]
+    assert "--- Tag names of 1 mp3 track ---" in listed
+    assert "       2  \xa9nam\n" in listed and "       1  \xa9gen\n" in listed
+    assert "       1  TIT2\n" in listed and "Rock" not in listed and "T1" not in listed

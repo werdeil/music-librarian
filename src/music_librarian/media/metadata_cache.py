@@ -13,6 +13,7 @@ from music_librarian.media import tags
 
 FILE = "metadata.db"
 VERSION = 8  # bumped when read_snapshot returns other fields
+NAMES_VERSION = 1  # bumped when tags.tag_names returns other names
 COMMIT_EVERY = 200
 
 
@@ -31,6 +32,10 @@ class MetadataCache:
         # ctime too: a tagger can restore the mtime of a file whose size did not change
         self.db.execute("CREATE TABLE IF NOT EXISTS files (path BLOB PRIMARY KEY, mtime_ns INTEGER, "
                         "ctime_ns INTEGER, size INTEGER, version INTEGER, snapshot TEXT)")
+        # kept apart from files: the dashboard loads every snapshot but never these names, and an older
+        # version, which knows no such table, inserts six columns into files
+        self.db.execute("CREATE TABLE IF NOT EXISTS tag_names (path BLOB PRIMARY KEY, mtime_ns INTEGER, "
+                        "ctime_ns INTEGER, size INTEGER, version INTEGER, names TEXT)")
         self.read_from_disk = self.from_cache = self.pending = 0
 
     def __enter__(self):
@@ -40,32 +45,50 @@ class MetadataCache:
         self.close()
 
     def snapshot(self, path):
-        """tags.read_snapshot(path), from the cache when the file is unchanged; None if unreadable."""
+        """tags.read_snapshot(path), from the cache when the file is unchanged and its tag names were read
+        with it; None if unreadable."""
         key = os.fsencode(os.path.abspath(path))
         try:
             st = os.stat(key)
         except OSError:
             return None
-        stamp = (st.st_mtime_ns, st.st_ctime_ns, st.st_size, VERSION)
-        row = self.db.execute("SELECT mtime_ns, ctime_ns, size, version, snapshot FROM files "
-                              "WHERE path = ?", (key,)).fetchone()
-        if row and row[:4] == stamp and not self.force:
+        stamp = (st.st_mtime_ns, st.st_ctime_ns, st.st_size)
+        row = self.db.execute("SELECT f.mtime_ns, f.ctime_ns, f.size, f.version, n.mtime_ns, n.ctime_ns, "
+                              "n.size, n.version, f.snapshot FROM files f LEFT JOIN tag_names n "
+                              "ON n.path = f.path WHERE f.path = ?", (key,)).fetchone()
+        if row and row[:8] == (*stamp, VERSION, *stamp, NAMES_VERSION) and not self.force:
             self.from_cache += 1
-            return json.loads(row[4])
-        snap = tags.read_snapshot(path)
-        self.db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?)",
-                        (key, *stamp, json.dumps(snap)))
+            return json.loads(row[8])
+        snap, names = tags.read(path)
+        self._keep(key, stamp, snap, names)
         self.read_from_disk += 1
         self.pending += 1
         if self.pending >= COMMIT_EVERY:
             self.commit()
         return snap
 
+    def _keep(self, key, stamp, snap, names, encoded=False):
+        snap, names = (snap, names) if encoded else (json.dumps(snap), json.dumps(names))
+        self.db.execute("INSERT OR REPLACE INTO files (path, mtime_ns, ctime_ns, size, version, snapshot) "
+                        "VALUES (?, ?, ?, ?, ?, ?)", (key, *stamp, VERSION, snap))
+        self.db.execute("INSERT OR REPLACE INTO tag_names VALUES (?, ?, ?, ?, ?, ?)",
+                        (key, *stamp, NAMES_VERSION, names))
+
+    def tag_names(self, path):
+        """The names of the tags `path` held when its snapshot was last read (tags.tag_names); None
+        when they were not read with it, or the file is unreadable."""
+        row = self.db.execute("SELECT n.names FROM files f JOIN tag_names n ON n.path = f.path "
+                              "AND (n.mtime_ns, n.ctime_ns, n.size) = (f.mtime_ns, f.ctime_ns, f.size) "
+                              "WHERE f.path = ? AND n.version = ?",
+                              (os.fsencode(os.path.abspath(path)), NAMES_VERSION)).fetchone()
+        return json.loads(row[0]) if row else None
+
     def moved(self, src, dst):
         """The snapshot of `src` given to `dst`, where it was moved, if the file's mtime and size
         are still the ones read, else `dst` read."""
-        row = self.db.execute("SELECT mtime_ns, size, version, snapshot FROM files WHERE path = ?",
-                              (os.fsencode(os.path.abspath(src)),)).fetchone()
+        row = self.db.execute("SELECT f.mtime_ns, f.size, f.version, n.mtime_ns, n.size, n.version, "
+                              "f.snapshot, n.names FROM files f LEFT JOIN tag_names n ON n.path = f.path "
+                              "WHERE f.path = ?", (os.fsencode(os.path.abspath(src)),)).fetchone()
         self.forget(src)
         key = os.fsencode(os.path.abspath(dst))
         try:
@@ -73,14 +96,16 @@ class MetadataCache:
         except OSError:
             return
         # a move changes the ctime: the mtime and size alone tell the file is the one read
-        if row and row[:3] == (st.st_mtime_ns, st.st_size, VERSION) and not self.force:
-            self.db.execute("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?, ?)",
-                            (key, st.st_mtime_ns, st.st_ctime_ns, st.st_size, VERSION, row[3]))
+        read = (st.st_mtime_ns, st.st_size)
+        if row and row[:6] == (*read, VERSION, *read, NAMES_VERSION) and not self.force:
+            self._keep(key, (st.st_mtime_ns, st.st_ctime_ns, st.st_size), row[6], row[7], encoded=True)
         else:
             self.snapshot(dst)
 
     def forget(self, path):
-        self.db.execute("DELETE FROM files WHERE path = ?", (os.fsencode(os.path.abspath(path)),))
+        key = os.fsencode(os.path.abspath(path))
+        self.db.execute("DELETE FROM files WHERE path = ?", (key,))
+        self.db.execute("DELETE FROM tag_names WHERE path = ?", (key,))
 
     def cached(self, root):
         """(path, snapshot) of every file under `root` in the cache, as last read; None if unreadable."""
@@ -115,6 +140,7 @@ class MetadataCache:
         gone = [(k,) for (k,) in self.db.execute("SELECT path FROM files")
                 if k.startswith(prefix) and k not in keep]
         self.db.executemany("DELETE FROM files WHERE path = ?", gone)
+        self.db.execute("DELETE FROM tag_names WHERE path NOT IN (SELECT path FROM files)")
         self.commit()
         return len(gone)
 

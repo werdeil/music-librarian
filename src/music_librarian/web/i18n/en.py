@@ -337,6 +337,7 @@ EN = {
     "opt_split": "split the credits",
     "opt_dedupe": "apply the artist aliases",
     "opt_force": "read unchanged files too",
+    "opt_tags": "list the tag names of each format",
     "apply_button": "Apply this pass",
     "undo_button": "Undo this pass",
     "back_to_album": "Back to the album",
