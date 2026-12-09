@@ -334,6 +334,7 @@ EN = {
     "opt_covers": "align the covers",
     "opt_lyrics": "look the lyrics up",
     "opt_dates": "cut the dates down to the edition's year",
+    "opt_foreign": "remove the MusicBrainz, AcoustID and iTunes tags",
     "opt_repeats": "rewrite the fields that repeat a value",
     "opt_split": "split the credits",
     "opt_dedupe": "apply the artist aliases",

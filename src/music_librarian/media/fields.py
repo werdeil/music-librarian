@@ -6,7 +6,8 @@ MP3 (TRCK, TPOS "3/12"): writing one keeps the other. The lyrics and the ReplayG
 too, read apart (lyrics(), replaygain(), read_field()) as read() leaves them out: the lyrics one
 text, its lines joined by "\n"; the ReplayGain one "NAME=value" per REPLAYGAIN_* tag, written
 back only as read, so that removing them can be undone. The dates other than the year (DATES) are
-read and written back the same way, as tags.other_dates() names them.
+read and written back the same way, as tags.other_dates() names them, and so are the tags other tools
+leave (FOREIGN), as tags.foreign_tags() names them.
 """
 from mutagen import File as MFile
 from mutagen.flac import FLAC
@@ -23,6 +24,7 @@ FIELDS = ("title", "artist", "albumartist", "album", "track", "tracktotal", "dis
 LYRICS = "lyrics"
 REPLAYGAIN = "replaygain"
 DATES = "dates"
+FOREIGN = "foreign"
 LENGTH = "length"
 NUMBERS = ("track", "tracktotal", "disc", "disctotal")
 PAIRS = {"track": ("track", 0), "tracktotal": ("track", 1), "disc": ("disc", 0), "disctotal": ("disc", 1)}
@@ -154,6 +156,8 @@ def read_field(path, field):
         return lyrics(path)
     if field == DATES:
         return other_dates(path)
+    if field == FOREIGN:
+        return foreign(path)
     return replaygain(path) if field == REPLAYGAIN else read(path)[field]
 
 
@@ -163,6 +167,15 @@ def other_dates(path):
     try:
         return media_tags.other_dates(path)
     except media_tags.DateTagError as e:
+        raise FieldError(str(e)) from None
+
+
+def foreign(path):
+    """The tags of the file at `path` that other tools leave, as tags.foreign_tags() gives them."""
+    _open(path)
+    try:
+        return media_tags.foreign_tags(path)
+    except media_tags.ForeignTagError as e:
         raise FieldError(str(e)) from None
 
 
@@ -180,6 +193,8 @@ def brief(field, values):
     if field == REPLAYGAIN and values:
         gain = track_gain(values)
         return f"track gain {gain}" if gain else count(len(values), "tag")
+    if field == FOREIGN and values:
+        return count(len(values), "tag")
     return "; ".join(values) or "(none)"
 
 
@@ -199,6 +214,11 @@ def check(field, values):
         return _replaygain_tags(values)
     if field == DATES:
         return _named_values(field, values)
+    if field == FOREIGN:   # kept as read, spaces included: undo writes them back as they were
+        values = [v for v in values if v.strip()]
+        for v in values:
+            _check_named(field, v)
+        return values
     if field not in FIELDS:
         raise FieldError(f"unknown field {field!r}")
     values = [v.strip() for v in values if v.strip()]
@@ -217,9 +237,13 @@ def check(field, values):
 def _named_values(field, values):
     values = [v.strip() for v in values if v.strip()]
     for v in values:
-        if not v.partition("=")[1]:
-            raise FieldError(f"{field} takes NAME=value: {v!r}")
+        _check_named(field, v)
     return sorted(values, key=str.lower)
+
+
+def _check_named(field, value):
+    if not value.partition("=")[1]:
+        raise FieldError(f"{field} takes NAME=value: {value!r}")
 
 
 def _replaygain_tags(values):
@@ -252,6 +276,13 @@ def write(path, field, values):
         try:
             media_tags.replace_other_dates(path, [tuple(v.split("=", 1)) for v in values])
         except media_tags.DateTagError as e:
+            raise FieldError(str(e)) from None
+        return
+    if field == FOREIGN:
+        _open(path)
+        try:
+            media_tags.replace_foreign(path, [tuple(v.split("=", 1)) for v in values])
+        except media_tags.ForeignTagError as e:
             raise FieldError(str(e)) from None
         return
     f = _open(path)

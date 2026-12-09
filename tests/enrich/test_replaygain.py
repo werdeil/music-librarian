@@ -9,7 +9,8 @@ from mutagen.id3 import TXXX
 from mutagen.mp4 import MP4FreeForm
 
 from music_librarian.core.lock import EXIT_STOPPED, STOP
-from music_librarian.enrich import common, replaygain
+from music_librarian.core.log import rough
+from music_librarian.enrich import replaygain
 from music_librarian.core.state import state_path
 from music_librarian.media import tags
 from music_librarian.media.metadata_cache import MetadataCache
@@ -79,7 +80,7 @@ def test_dry_run_counts_and_estimates(album, capsys, monkeypatch):
     out = capsys.readouterr().out
     seconds = sum(mutagen.File(str(t)).info.length for t in tracks) * 100
     assert "WOULD" not in out and "without gain: 3" in out
-    assert f"estimated time: {common.rough(seconds)} ({round(seconds)} s)" in out
+    assert f"estimated time: {rough(seconds)} ({round(seconds)} s)" in out
     assert not any(tags.has_replaygain(str(t)) for t in tracks)
 
 

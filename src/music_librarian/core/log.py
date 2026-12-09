@@ -55,3 +55,14 @@ class Buffer:
 def count(n, noun, plural=None):
     """"1 track", "2 tracks"."""
     return f"{n} {noun if n == 1 else plural or noun + 's'}"
+
+
+def rough(seconds):
+    """A duration as read at a glance: `under a minute`, `~12 min`, `~2 h 10 min`."""
+    minutes = round(seconds / 60)
+    if minutes < 1:
+        return "under a minute"
+    if minutes < 60:
+        return f"~{minutes} min"
+    hours, minutes = divmod(minutes, 60)
+    return f"~{hours} h {minutes} min" if minutes else f"~{hours} h"

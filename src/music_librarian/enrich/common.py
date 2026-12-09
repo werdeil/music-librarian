@@ -5,7 +5,7 @@ import os
 import re
 
 from music_librarian.core.lock import EXIT_STOPPED
-from music_librarian.core.log import Log
+from music_librarian.core.log import Log, rough
 from music_librarian.media import tags
 
 
@@ -66,17 +66,6 @@ def album_folders(patterns, log=None):
 ESTIMATE = "estimated time"
 # the seconds after the rounded time are what enrich adds up over its tools
 ESTIMATE_LINE = re.compile(rf"^\s*{ESTIMATE}: .*\((\d+) s\)$")
-
-
-def rough(seconds):
-    """A duration as read at a glance: `under a minute`, `~12 min`, `~2 h 10 min`."""
-    minutes = round(seconds / 60)
-    if minutes < 1:
-        return "under a minute"
-    if minutes < 60:
-        return f"~{minutes} min"
-    hours, minutes = divmod(minutes, 60)
-    return f"~{hours} h {minutes} min" if minutes else f"~{hours} h"
 
 
 def estimate(seconds):

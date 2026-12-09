@@ -41,4 +41,4 @@ Lyrion keeps one year per track, the album taking the year of the last track sca
 - [x] Discogs as a provider: the most precise on editions, but it needs a token and allows 60 requests a minute.
 - [ ] ~~Deezer as a provider~~: dropped, its dates being too often those of a later upload rather than of the edition.
 - [ ] Rank the editions by the durations of their tracks too: it takes one more request per release, at one a second.
-- [ ] `media/convert.py` copies the FLAC's MusicBrainz ids into MP4 freeform tags named in capitals (`MUSICBRAINZ_ALBUMID`), where Picard and mutagen expect `MusicBrainz Album Id`. The metadata cache reads them under the same name in lower case, so the edition lookup finds the MBID, but Picard and mutagen's easy view do not.
+- [x] `media/convert.py` copied the FLAC's MusicBrainz ids into MP4 freeform tags named in capitals (`MUSICBRAINZ_ALBUMID`), where Picard and mutagen expect `MusicBrainz Album Id`: it no longer copies them, and `foreign.py` removes the MusicBrainz ids from the library.

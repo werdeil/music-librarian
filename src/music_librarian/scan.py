@@ -24,10 +24,10 @@ from collections import Counter, defaultdict
 
 from music_librarian.core import arguments
 from music_librarian.core.lock import EXIT_STOPPED, STOP
-from music_librarian.core.log import Log, count
+from music_librarian.core.log import Log, count, rough
 from music_librarian.core.runs import recorded
 from music_librarian.core.state import state_path
-from music_librarian.enrich.common import album_folders, rough
+from music_librarian.enrich.common import album_folders
 from music_librarian.media import artwork, metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
 
