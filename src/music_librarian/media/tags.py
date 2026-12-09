@@ -551,8 +551,19 @@ def read_snapshot(path):
 
 def tag_names(audio):
     """The names of the tags `audio` holds, without their values, sorted: an MP4 atom, an ID3 frame with
-    its description (TXXX:MusicBrainz Album Id, COMM:iTunNORM:eng), a Vorbis comment in lower case."""
-    return sorted(set(audio.tags.keys())) if audio.tags else []
+    its owner, description and language (TXXX:MusicBrainz Album Id, COMM:iTunNORM:eng, PRIV:AverageLevel),
+    a Vorbis comment in lower case."""
+    if not audio.tags:
+        return []
+    if isinstance(audio.tags, ID3):
+        return sorted({_frame_name(frame) for frame in audio.tags.values()})
+    return sorted(set(audio.tags.keys()))
+
+
+def _frame_name(frame):
+    # mutagen's frame keys also hold values: PRIV's data, POPM's email, a URL frame's address
+    parts = (getattr(frame, a) for a in ("owner", "desc", "lang") if hasattr(frame, a))
+    return ":".join([frame.FrameID, *parts])
 
 
 def read(path):
