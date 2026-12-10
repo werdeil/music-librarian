@@ -182,6 +182,32 @@ def test_cached_files_reports_the_files_read(lib, tmp_path, monkeypatch):
     assert reports == [(3, 4), (4, 4)]
 
 
+def test_cached_files_parses_only_the_rows_written_again(lib, tmp_path, make_track):
+    state = tmp_path / "state"
+    before = dict(library.cached_files(lib, state))
+    make_track(lib / "Compilations/Hits/02 Two.flac", title="Deux", artist="Moby", album="Hits", track=2,
+               disc=1, disctotal=1)
+    scan.run(lib, state, Log())
+    after = dict(library.cached_files(lib, state))
+    two = lib / "Compilations/Hits/02 Two.flac"
+    assert after[two]["tags"]["title"] == ["Deux"] and after[two] is not before[two]
+    assert all(snap is before[p] for p, snap in after.items() if p != two)
+
+
+def test_index_rebuilt_from_the_tracks_that_changed(lib, tmp_path, make_track):
+    index = library.Index(lib, tmp_path / "state")
+    first = index._build()  # pylint: disable=protected-access
+    make_track(lib / "Compilations/Hits/02 Two.flac", title="Deux", artist="Moby", album="Hits", track=2,
+               disc=1, disctotal=1)
+    (lib / "Beyonce/4/folder.jpg").unlink()
+    scan.run(lib, tmp_path / "state", Log())
+    second = index._build()  # pylint: disable=protected-access
+    assert [t.first("title") for t in second.tracks] == ["Run the World", "Best Thing", "One", "Deux"]
+    assert second.tracks[2] is first.tracks[2] and second.tracks[3] is not first.tracks[3]
+    assert first.tracks[0].folder_cover is not None
+    assert second.tracks[0] is not first.tracks[0] and second.tracks[0].folder_cover is None
+
+
 def test_refreshed_builds_once_per_stamp():
     builds = []
     value = library.Refreshed(lambda: (("a", None),), lambda: builds.append(1) or len(builds))

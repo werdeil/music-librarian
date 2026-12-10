@@ -34,7 +34,7 @@ from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import artists, covers, editor, physical
-from music_librarian.web.common import timed
+from music_librarian.web.common import read_kept, timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_feat, with_mixed, without_lyrics)
 
@@ -49,6 +49,47 @@ def quiet(_msg):
     pass
 
 
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def decided_of(path):
+    """The decisions file's (decisions.load(), decided_names() of them)."""
+    decided = decisions.load(path, quiet)
+    return decided, decided_names(decided)
+
+
+def aliases_of(path):
+    return aliases_file.load(path, quiet)
+
+
+def decision_lines(path):
+    return len(decisions.entries(path))
+
+
+def alias_lines(path):
+    return len(aliases_file.entries(path))
+
+
+def genre_lines(path):
+    return len(genres.entries(path))
+
+
+def awaited_lines(path):
+    return len(awaited.entries(path.parent))
+
+
+def mapping_of(path):
+    """The validated list as genres.load reads it, or None without a readable one."""
+    try:
+        return genres.load(path) if path.exists() else None
+    except genres.GenreListError:
+        return None
+
+
 class Postponed:
     """The questions put off with Later: {review: {question's key: when}}, and under "rounds"
     {review: when the round under way started}."""
@@ -58,14 +99,11 @@ class Postponed:
         self.lock = threading.Lock()
 
     def _read(self):
-        try:
-            return json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
+        return read_json(self.path)
 
     def times(self, review):
-        """{question's key: when it was put off} of the review."""
-        return self._read().get(review, {})
+        """{question's key: when it was put off} of the review, never to be changed."""
+        return read_kept(self.path, read_json).get(review, {})
 
     def _write(self, data):
         temp = self.path.with_name(self.path.name + ".tmp")
@@ -104,10 +142,11 @@ class Postponed:
         return ordered[start], total - len(left) + (seen + start) % len(ordered) + 1
 
 
-def fields_of(tracks):
-    """{credit's key: the fields it is read from, in split's order}."""
+def fields_of(tracks, splittable):
+    """{credit's key: the fields it is read from, in split's order}, `splittable` being
+    split.splittable(tracks)."""
     found, tags_of = defaultdict(set), dict(tracks)
-    for p, fields in split.splittable(tracks).items():
+    for p, fields in splittable.items():
         for field in fields:
             for credit in names_of(tags_of[p][field][0]):
                 found[key(credit)].add(field)
@@ -126,6 +165,7 @@ class Reviews:
         self.lock = threading.Lock()
         self.edits = 0
         self.queues = Refreshed(lambda: (cache_stamp(state_dir), self.edits), self._build)
+        self.read = {}   # {path: (its snapshot, credit_tags.from_snapshot())}, kept between builds
 
     def edited(self):
         """Have the queues built again: an answer may be gone from the files."""
@@ -134,13 +174,17 @@ class Reviews:
 
     def _build(self):
         with part(0, 0.3):
-            tracks = [(path, found) for path, snap in cached_files(self.root, self.state_dir)
-                      if (found := credit_tags.from_snapshot(snap))]
+            read = {path: (snap, held[1] if (held := self.read.get(path)) and held[0] is snap
+                                 else credit_tags.from_snapshot(snap))
+                    for path, snap in cached_files(self.root, self.state_dir)}
+            self.read = read
+            tracks = [(path, found) for path, (_, found) in read.items() if found]
         with part(0.3, 0.45):
             known = split.known_from([c for _, c in tracks])
             decided = decisions.load(self.decisions, quiet)
-            _, left_whole = split.plan(tracks, known | decided_names(decided), decided)
-            asked = [(credit, n, str(p.relative_to(self.root)), status, proposal)
+            splittable = split.splittable(tracks)
+            _, left_whole = split.plan(tracks, known | decided_names(decided), decided, splittable)
+            asked = [(credit, n, os.path.relpath(p, self.root), status, proposal)
                      for status in (PENDING, ORDER, PROTECTED)
                      for credit, n, p, status, proposal in split.by_frequency(left_whole, status)]
         with part(0.45, 0.55):
@@ -150,10 +194,10 @@ class Reviews:
             for path, found in tracks:
                 names = {canonical(n, aliases) for f in dedupe.FIELDS for v in found[f] for n in names_of(v)}
                 if not names <= examples.keys():
-                    folder = str(path.parent.relative_to(self.root))
+                    folder = os.path.relpath(path.parent, self.root)
                     for name in names:
                         examples.setdefault(name, folder)
-        return SimpleNamespace(known=known, credits=asked, fields=fields_of(tracks),
+        return SimpleNamespace(known=known, credits=asked, fields=fields_of(tracks, splittable),
                                groups=find_groups(counts, mbids, different),
                                names={name: (n, examples.get(name)) for name, n in counts.items()})
 
@@ -164,8 +208,8 @@ class Reviews:
         if queues is None:
             return None, None
         with self.lock:
-            decided = decisions.load(self.decisions, quiet)
-            current = queues.known | decided_names(decided)
+            decided, names = read_kept(self.decisions, decided_of)
+            current = queues.known | names
             left = [i for i, item in enumerate(queues.credits)
                     if awaits_answer(item[0], item[3], current, decided)]
             nxt, number = self.later.pick("split", left, lambda i: key(queues.credits[i][0]), start,
@@ -193,7 +237,7 @@ class Reviews:
         if queues is None:
             return []
         with self.lock:
-            current = queues.known | decided_names(decisions.load(self.decisions, quiet))
+            current = queues.known | read_kept(self.decisions, decided_of)[1]
         return [n for n in names if key(n) in current]
 
     def decide(self, credit, decision):
@@ -211,7 +255,7 @@ class Reviews:
         if queues is None:
             return None, None
         with self.lock:
-            aliases, different = aliases_file.load(self.aliases, quiet)
+            aliases, different = read_kept(self.aliases, aliases_of)
             left = {i: names for i, (group, _) in enumerate(queues.groups)
                     if len(names := pending(group, aliases, different)) >= 2}
             i, number = self.later.pick("dedupe", list(left), lambda i: dedupe_key(left[i]), start,
@@ -294,11 +338,8 @@ class GenreReview:
         return out
 
     def mapping(self):
-        """The validated list as genres.load reads it, or None without a readable one."""
-        try:
-            return genres.load(self.path) if self.path.exists() else None
-        except genres.GenreListError:
-            return None
+        """mapping_of() the validated list, shared by every caller and never to be changed."""
+        return read_kept(self.path, mapping_of)
 
     def item(self, start=0):
         """The genre `start` places after the first the list still does not know, as a dict for the
@@ -409,10 +450,10 @@ def register(app, ctx, index, later):
                                feat_albums=len(featuring),
                                first_feat=featuring[0].folder if featuring else None,
                                list_path=genre_review.path, physical_kept=kept,
-                               rules=dict(decisions=len(decisions.entries(reviews.decisions)),
-                                          aliases=len(aliases_file.entries(reviews.aliases)),
-                                          genres=len(genres.entries(genre_review.path)),
-                                          awaited=len(awaited.entries(ctx.state_dir)),
+                               rules=dict(decisions=read_kept(reviews.decisions, decision_lines),
+                                          aliases=read_kept(reviews.aliases, alias_lines),
+                                          genres=read_kept(genre_review.path, genre_lines),
+                                          awaited=read_kept(ctx.state_dir / awaited.FILE, awaited_lines),
                                           physical=sum(map(len, marks.load(ctx.state_dir).values())),
                                           covers=len(cover_review.answers.kept())))
 

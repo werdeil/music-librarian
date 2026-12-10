@@ -30,6 +30,7 @@ Exit codes: 0 = OK, 2 = unreadable files or failed writes, 3 = another pass is
 running, 4 = stopped before the end.
 """
 import dataclasses
+import os
 import sys
 import time
 import unicodedata
@@ -96,26 +97,28 @@ def library_names(root, state_dir):
 
 def album_of(path, tags):
     """The album a track is filed with, as organize groups them: its folder and album tag."""
-    return path.parent, unicodedata.normalize("NFC", (tags["album"] or [""])[0]).casefold()
+    return os.path.dirname(path), unicodedata.normalize("NFC", (tags["album"] or [""])[0]).casefold()
 
 
 def splittable(tracks):
     """{path: the fields of FIELDS split may rewrite}: the artist only on the tracks of an album
     artist or of an album all flagged compilation, organize filing the others by their artist."""
-    flags = defaultdict(set)
+    flags, albums = defaultdict(set), {}
     for p, tags in tracks:
-        flags[album_of(p, tags)].add(bool(tags["compilation"]))
+        albums[p] = album_of(p, tags)
+        flags[albums[p]].add(bool(tags["compilation"]))
     return {p: [f for f in FIELDS if len(tags[f]) == 1 and (
-        f != "artist" or tags["albumartist"] or flags[album_of(p, tags)] == {True})]
+        f != "artist" or tags["albumartist"] or flags[albums[p]] == {True})]
             for p, tags in tracks}
 
 
-def plan(tracks, known, decided):
+def plan(tracks, known, decided, fields_of=None):
     """({(field, old, new): [files]}, {key: [credit, tracks, first file, status, proposal]} left as
     they are, status being PENDING or PROTECTED for a credit left whole, ORDER for an artist value
-    whose album artist is not first, `proposal` the value with it first)."""
+    whose album artist is not first, `proposal` the value with it first). `fields_of` is
+    splittable(tracks), worked out when not given."""
     changes, pending = defaultdict(list), {}
-    fields_of = splittable(tracks)
+    fields_of = splittable(tracks) if fields_of is None else fields_of
     for p, tags in tracks:
         for field in fields_of[p]:
             values = tags[field]
