@@ -88,6 +88,7 @@ src/music_librarian/
     ├── history.py   the run history, a run's page and its output followed live, a pass stopped
     ├── library.py   the albums and tracks from the metadata cache, an album's fields and the edits of its form
     ├── albums.py    the library's pages, an album's page and the forms that queue its edits
+    ├── thumbs.py    the covers the pages show, an album card's scaled down once and kept in the state folder
     ├── artists.py   an artist's page and its renaming
     ├── query.py     the library's search, condition by condition, over its tracks
     ├── reviews.py   the split, dedupe and genre reviews, one question per page

@@ -6,9 +6,12 @@ means "not known from these bytes", which covers both a non-image and a header
 that has not arrived yet — the case a streaming caller retries on.
 """
 
+import io
 import struct
 import unittest
 import zlib
+
+from PIL import Image
 
 from music_librarian.media import artwork
 from music_librarian.media.artwork import image_size
@@ -118,3 +121,19 @@ def test_side():
         return {"format": "jpeg", "width": width, "height": height, "bytes": 1000}
     assert artwork.side(m(1200, 1000)) == 1000 and artwork.side(m(None, None)) is None
     assert artwork.side(None) is None
+
+
+def picture(width, height):
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), (200, 30, 30)).save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_thumbnail_fits_the_cover_in_its_box():
+    data, mime = artwork.thumbnail(picture(1200, 600), 400)
+    assert (mime, image_size(data)) == ("image/jpeg", ("jpeg", 400, 200))
+
+
+def test_no_thumbnail_of_a_cover_already_small_or_unreadable():
+    assert artwork.thumbnail(picture(400, 300), 400) is None
+    assert artwork.thumbnail(jpeg(1000, 1000), 400) is None

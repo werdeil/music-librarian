@@ -56,7 +56,7 @@ def test_summary_is_the_last_section_with_entries(state):
 def test_pass_that_found_the_lock_taken_not_kept(state):
     log = Log()
     assert runs.recorded(a_pass(log, EXIT_LOCKED), log, state, "enrich", True) == EXIT_LOCKED
-    assert runs.recent(state) == []
+    assert not runs.recent(state)
     assert not list((state / runs.LOGS).iterdir())
 
 
@@ -105,8 +105,26 @@ def test_child_log_writes_to_the_same_run(state):
     assert "from organize, under import" in runs.log_path(state, run["id"]).read_text(encoding="utf-8")
 
 
+def test_runs_since(state):
+    runs.recorded(lambda: 0, Log(), state, "scan", False)
+    started = runs.recent(state)[0]["started"]
+    runs.recorded(lambda: 0, Log(), state, "organize", False)
+    assert [r["command"] for r in runs.since(state, started)] == ["organize", "scan"]
+    assert runs.since(state, started + 3600) == []
+
+
+def test_runs_read_again_once_the_history_changed(state, monkeypatch):
+    monkeypatch.setattr(runs, "RACY", 0)
+    runs.recorded(lambda: 0, Log(), state, "scan", False)
+    assert [r["command"] for r in runs.recent(state)] == ["scan"]
+    assert runs.recent(state)[0] is runs.recent(state)[0]
+    runs.recorded(lambda: 0, Log(), state, "organize", False)
+    assert [r["command"] for r in runs.recent(state)] == ["organize", "scan"]
+    assert runs.get(state, runs.recent(state)[1]["id"])["command"] == "scan"
+
+
 def test_no_history_yet(state):
-    assert runs.recent(state) == []
+    assert not runs.recent(state)
     assert not state.exists()
 
 

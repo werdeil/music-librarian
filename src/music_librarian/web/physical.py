@@ -10,6 +10,7 @@ from flask import abort, redirect, render_template, request, url_for
 
 from music_librarian.physical import Track, collection, marks, plan, shown
 from music_librarian.physical.matching import LibraryAlbum, loose, pair_key, words
+from music_librarian.web.common import ByBuild
 from music_librarian.web.library import file_stamp
 
 DISCOGS_RELEASE = "https://www.discogs.com/release/"
@@ -55,18 +56,23 @@ class Doubts:
 
     def __init__(self, ctx, index, later):
         self.ctx, self.index, self.later = ctx, index, later
-        # (catalog, stamps of the collection and of physical.json, albums, [question], folders matched)
-        self.built = None
+        # {catalog: (stamps of the collection and of physical.json, albums, [question], folders matched)}
+        self.built = ByBuild()
+        index.followers.append(self._worked_out)
 
     def queue(self):
         """([LibraryAlbum] a release may be linked to, every one, since an album is any number of
         editions; [(release, LibraryAlbum, or None for a release to link)]), None until the album list
         is built, no question without a collection kept."""
-        catalog = self.index.catalog()
+        held = self._worked_out(self.index.catalog())
+        return None if held is None else held[1:3]
+
+    def _worked_out(self, catalog):
         if catalog is None:
             return None
         stamp = file_stamp(self.ctx.state_dir / collection.FILE), file_stamp(self.ctx.state_dir / marks.FILE)
-        if self.built is None or self.built[0] is not catalog or self.built[1] != stamp:
+        held = self.built.get(catalog)
+        if held is None or held[0] != stamp:
             kept = collection.kept(self.ctx.state_dir)
             albums, tracks = library_of(catalog)
             found, matched = [], set()
@@ -76,17 +82,17 @@ class Doubts:
                 matches = plan(albums, tracks, kept["releases"], answers)[1]
                 found += [(r, None) for r in matches.absent]
                 matched = set(matches.found)
-            self.built = catalog, stamp, albums, found, matched
-        return self.built[2], self.built[3]
+            held = self.built.put(catalog, (stamp, albums, found, matched))
+        return held
 
     def item(self, start=0, text=None):
         """The question `start` places after the first still awaiting an answer, as a dict for the
         page, or None; and the count of those left, None until the album list is built. A release
         to link comes with the albums `text` finds, its title without one."""
-        built = self.queue()
+        built = self._worked_out(self.index.catalog())
         if built is None:
             return None, None
-        albums, queue = built
+        _, albums, queue, matched = built
         held = marks.load(self.ctx.state_dir)
         folders = {a.folder for a in albums}
         keys = [pair_key(r["id"], a.key) if a else r["id"] for r, a in queue]
@@ -98,7 +104,7 @@ class Doubts:
             return None, len(left)
         release, album = queue[i]
         item = dict(number=number, total=len(queue), later=keys[i], key=keys[i], release=release,
-                    url=DISCOGS_RELEASE + release["id"], album=album, start=start, matched=self.built[4])
+                    url=DISCOGS_RELEASE + release["id"], album=album, start=start, matched=matched)
         if album is None:
             item["text"] = release["title"] if text is None else text
             item["found"] = search(albums, item["text"])
