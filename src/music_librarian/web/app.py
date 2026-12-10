@@ -4,6 +4,8 @@ from the pages of history.py, albums.py and reviews.py, behind the checks of sec
 Everything shown is read from the state folder and the Inbox on each request; the pages
 themselves change nothing.
 """
+import os
+import threading
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from pathlib import Path
@@ -12,19 +14,20 @@ from urllib.parse import urlsplit
 import time as clock
 
 from flask import Flask, g, jsonify, render_template, request, url_for
+from werkzeug.security import safe_join
 
 from music_librarian import __version__
 from music_librarian.core import runs
 from music_librarian.core.files import JUNK_NAMES
 from music_librarian.lyrics import enabled_providers
-from music_librarian.tag import genre_list
 from music_librarian.deezer import config as deezer_config, kept as deezer_kept
 from music_librarian.editions import discogs
 from music_librarian.media import artwork
 from music_librarian.physical import collection as physical_collection
 from music_librarian.web import (albums, deezer, failed, history, library, playcounts, reviews, security,
                                  uploads)
-from music_librarian.web.common import place, server_timing, texts, when
+from music_librarian.web.common import (LASTING, compressed, place, server_timing, texts, validated_genres,
+                                        when)
 from music_librarian.web.history import duration, shown, stoppable, to_check
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
 from music_librarian.web.passes import LONG_WHEN, OPTIONS
@@ -37,7 +40,11 @@ def home_passes():
     """The passes the overview offers: physical too once Discogs can be asked."""
     return HOME_PASSES + (("physical",) if discogs.token() else ())
 POLLED = {"static", "health", "manifest", "built", "activity_fragment", "run_log", "album_cover",
-          "request_state"}
+          "album_thumb", "request_state", "speculation_rules"}
+# a page is fetched as the pointer rests on its link: no GET of the dashboard changes anything
+SPECULATION = {"prefetch": [{"where": {"and": [{"href_matches": "/*"},
+                                               {"not": {"selector_matches": "[download], [target]"}}]},
+                             "eagerness": "moderate"}]}
 
 
 @dataclass
@@ -77,7 +84,7 @@ def without_login(url):
 
 def environment(ctx: Context):
     """What the overview shows of the setup watch runs with, beside its folders."""
-    validated = genre_list(ctx.state_dir, lambda _msg: None)
+    validated = validated_genres(ctx.state_dir)
     scan = ctx.lyrion.scan if ctx.lyrion else None
     return dict(providers=[name for name, _ in enabled_providers()],
                 genres=None if validated is None else len(set(validated.values())),
@@ -111,6 +118,15 @@ def manifest_of(t):
                                   params=dict(title="title", text="text", url="url")),
                 icons=[icon("icon-192.png", 192), icon("icon-512.png", 512),
                        icon("icon-maskable-512.png", 512, "maskable")])
+
+
+def static_stamp(folder, filename):
+    """What changes when the static file does, for its URL: its time, "" for none."""
+    path = safe_join(folder, filename)
+    try:
+        return str(os.stat(path).st_mtime_ns) if path else ""
+    except OSError:
+        return ""
 
 
 def create_app(ctx: Context, build_now=False):
@@ -148,8 +164,9 @@ def create_app(ctx: Context, build_now=False):
                     cover_url=cover_url, build_percent=lambda: build_percent(request.endpoint), place=place(),
                     small_cover=artwork.SMALL)
 
-    def cover_url(rel):
-        return url_for("album_cover", folder=rel, v=library.cover_version(ctx.root, rel))
+    def cover_url(rel, small=False):
+        return url_for("album_thumb" if small else "album_cover", folder=rel,
+                       v=library.cover_version(ctx.root, rel))
 
     def settled(page=None):
         """Whether the lists `page` shows are built, every list without a page."""
@@ -167,16 +184,46 @@ def create_app(ctx: Context, build_now=False):
     def start_timing():
         g.started = clock.perf_counter()
 
+    app.after_request(compressed)
+
     @app.after_request
     def timing_header(response):
         if "started" in g:
             response.headers["Server-Timing"] = server_timing(g.started)
         return response
 
+    @app.url_defaults
+    def static_version(endpoint, values):
+        if endpoint == "static" and "filename" in values:
+            stamps = g.setdefault("static_stamps", {})
+            name = values["filename"]
+            if name not in stamps:
+                stamps[name] = static_stamp(app.static_folder, name)
+            values.setdefault("v", stamps[name])
+
+    @app.after_request
+    def lasting_static(response):
+        if request.endpoint == "static" and response.status_code == 200 \
+                and request.args.get("v") == static_stamp(app.static_folder, request.view_args["filename"]):
+            response.headers["Cache-Control"] = LASTING
+        return response
+
     @app.before_request
     def start_builds_on_request():
         if request.endpoint not in POLLED:
             start_builds()
+
+    @app.after_request
+    def speculation_header(response):
+        if response.mimetype == "text/html":
+            response.headers["Speculation-Rules"] = f'"{url_for("speculation_rules")}"'
+        return response
+
+    @app.get("/speculation-rules.json")
+    def speculation_rules():
+        response = jsonify(SPECULATION)
+        response.mimetype = "application/speculationrules+json"
+        return response
 
     @app.get("/health")
     def health():
@@ -194,8 +241,7 @@ def create_app(ctx: Context, build_now=False):
         now = datetime.now()
         latest = {c: shown(r) for c, r in runs.latest(ctx.state_dir).items()}
         week_ago = (now - timedelta(days=7)).timestamp()
-        problems = sum(1 for r in runs.recent(ctx.state_dir, runs.KEEP)
-                       if r["started"] >= week_ago and to_check(r))
+        problems = sum(1 for r in runs.since(ctx.state_dir, week_ago)[:runs.KEEP] if to_check(r))
         schedule = [("import", t["every_seconds"].format(n=f"{ctx.interval:g}"), None)]
         if ctx.organize_at:
             schedule.append(("organize", t["daily_at"].format(at=f"{ctx.organize_at:%H:%M}"),
@@ -237,7 +283,7 @@ def create_app(ctx: Context, build_now=False):
                     percent=round(100 * index.albums.progress()),
                     physical_kept=physical_collection.kept(ctx.state_dir) is not None,
                     deezer_arl_missing=bool(downloads and not downloads["arl"]),
-                    genre_list=genre_list(ctx.state_dir, lambda _msg: None) is not None)
+                    genre_list=validated_genres(ctx.state_dir) is not None)
 
     @app.get("/tiles")
     def tiles_fragment():
@@ -276,4 +322,11 @@ def create_app(ctx: Context, build_now=False):
 
     if build_now:
         start_builds()
+        threading.Thread(target=compile_templates, args=(app,), name="web-templates", daemon=True).start()
     return app
+
+
+def compile_templates(app):
+    """Have Jinja compile every template ahead of its first page."""
+    for name in app.jinja_env.list_templates():
+        app.jinja_env.get_template(name)

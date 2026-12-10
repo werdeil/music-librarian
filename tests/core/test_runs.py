@@ -105,6 +105,14 @@ def test_child_log_writes_to_the_same_run(state):
     assert "from organize, under import" in runs.log_path(state, run["id"]).read_text(encoding="utf-8")
 
 
+def test_runs_since(state):
+    runs.recorded(lambda: 0, Log(), state, "scan", False)
+    started = runs.recent(state)[0]["started"]
+    runs.recorded(lambda: 0, Log(), state, "organize", False)
+    assert [r["command"] for r in runs.since(state, started)] == ["organize", "scan"]
+    assert runs.since(state, started + 3600) == []
+
+
 def test_no_history_yet(state):
     assert runs.recent(state) == []
     assert not state.exists()

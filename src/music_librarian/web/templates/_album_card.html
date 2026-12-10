@@ -13,7 +13,7 @@
         {% set corner = t.discs_corner.format(n=album.discs, tracks=corner) %}
         {% endif %}
         <span class="cover">
-            <img src="{{ cover_url(album.folder) }}" alt="" loading="lazy" width="160" height="160">
+            <img src="{{ cover_url(album.folder, small=True) }}" alt="" loading="lazy" width="160" height="160">
             <span class="track-count" title="{{ count }}" aria-label="{{ count }}">{{ corner }}</span>
             {% if album.physical %}{{ m.physical_badge(t) }}{% endif %}
         </span>

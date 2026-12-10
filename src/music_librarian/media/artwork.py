@@ -1,9 +1,12 @@
 """Read an image's dimensions from its header bytes (only the first bytes of a file are ever
-needed), measure a cover, and convert an image to JPEG with ffmpeg.
+needed), measure a cover, convert an image to JPEG with ffmpeg and scale one down with Pillow.
 """
+import io
 import os
 import tempfile
 from pathlib import Path
+
+from PIL import Image, ImageOps
 
 from music_librarian.media import tool
 
@@ -167,3 +170,21 @@ def as_jpeg(data):
     if not dims:
         raise NotAnImage(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "not an image")
     return converted, dims
+
+
+def thumbnail(data, box):
+    """(bytes, mime type) of the image `data` scaled down to fit a `box` px square, as a JPEG; None
+    for one already that small or bytes Pillow cannot read."""
+    dims = image_size(data)
+    if dims and max(dims[1], dims[2]) <= box:
+        return None
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image.draft("RGB", (box, box))
+            shown = ImageOps.exif_transpose(image).convert("RGB")
+            shown.thumbnail((box, box), Image.Resampling.BICUBIC)
+            out = io.BytesIO()
+            shown.save(out, "JPEG", quality=82)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+    return out.getvalue(), "image/jpeg"

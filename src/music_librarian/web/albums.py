@@ -15,15 +15,16 @@ from music_librarian.enrich import genres, lyrics as enrich_lyrics
 from music_librarian.lyrics import INSTRUMENTAL, awaited
 from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.split.rules import names_of
-from music_librarian.tag import genre_list
 from music_librarian.web import history, library, physical, query
-from music_librarian.web.common import POSTPONED, WORK_LISTS, paged, place, refused, submit, texts, timed
+from music_librarian.web.common import (LASTING, POSTPONED, WORK_LISTS, paged, place, refused, submit, texts,
+                                        timed, validated_genres)
 from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
 
 MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
 LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
           "feat": library.with_feat}
+THUMB_SIDE = 400   # px: an album card's 160 to 300 CSS px, on a screen of two pixels a px
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 
 
@@ -176,7 +177,7 @@ def register(app, ctx, index, later):
         gains = {name: values[fields.REPLAYGAIN] if values else [] for name, values in tracks}
         repeated = library.repeated_fields(tracks)
         total = library.total_length(tracks)
-        mapping = genre_list(ctx.state_dir, lambda _msg: None) or {}
+        mapping = validated_genres(ctx.state_dir) or {}
         with timed("list"):
             catalog = index.catalog()
             waiting = catalog.awaited.get(rel, set()) if catalog else set()
@@ -373,7 +374,7 @@ def register(app, ctx, index, later):
                                               "title": request.form.get("album", ""),
                                               "compilation": request.form.get("compilation", "")})
         found, source, unreachable = editions.look_up(album)
-        mapping = genre_list(ctx.state_dir, lambda _msg: None) or {}
+        mapping = validated_genres(ctx.state_dir) or {}
         for edition in found:
             edition["genres"] = [(name, genres.resolve([name], mapping) or name)
                                  for name in edition["genres"]]
@@ -445,13 +446,25 @@ def register(app, ctx, index, later):
 
     @app.get("/library/cover")
     def album_cover():
-        folder = library.album_folder(ctx.root, request.args.get("folder", ""))
+        return cover_response(small=False)
+
+    @app.get("/library/thumb")
+    def album_thumb():
+        return cover_response(small=True)
+
+    def cover_response(small):
+        rel = request.args.get("folder", "")
+        folder = library.album_folder(ctx.root, rel)
         if folder is None:
             abort(404)
         found = library.cover(folder)
         if found is None:
             response = send_from_directory(app.static_folder, "no-cover.svg")
         else:
-            response = app.response_class(found[0], mimetype=found[1])
-        response.headers["Cache-Control"] = "max-age=300"
+            body, mime = (small and artwork.thumbnail(found[0], THUMB_SIDE)) or found
+            response = app.response_class(body, mimetype=mime)
+        # only a folder.jpg's time tells an embedded cover rewritten in place
+        lasting = found is not None and library.cover_file(folder) is not None \
+            and request.args.get("v") == library.cover_version(ctx.root, rel)
+        response.headers["Cache-Control"] = LASTING if lasting else "max-age=300"
         return response

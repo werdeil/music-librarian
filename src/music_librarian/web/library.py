@@ -80,6 +80,12 @@ class Catalog:
     awaited: dict = dataclass_field(default_factory=dict)   # {folder: names of its tracks awaited}
     started: float = 0.0   # time.monotonic() when its build started
     counted: dict = dataclass_field(default_factory=dict)   # {view: preset_counts() of every track}
+    credited: dict | None = None   # artists_of() every track, once asked
+
+    def artists(self):
+        if self.credited is None:
+            self.credited = artists_of(self.tracks)
+        return self.credited
 
     def album(self, folder):
         return next((a for a in self.albums if a.folder == folder), None)
@@ -184,16 +190,15 @@ def artists_of(tracks):
 def find_artists(catalog, words, search):
     """The Artists of the tracks the search keeps whose name holds every word, by name."""
     words = fold(words).split()
-    found = artists_of(t for t in catalog.tracks if search.keeps(t))
+    found = catalog.artists() if not search.conditions else artists_of(t for t in catalog.tracks
+                                                                          if search.keeps(t))
     return sorted((a for a in found.values() if all(w in fold(a.name) for w in words)),
                   key=lambda a: (fold(a.name), a.name))
 
 
 def artist_of(catalog, name):
     """The Artist of the name as spelled, None if no track credits it."""
-    credited = (t for t in catalog.tracks
-                if any(name in names_of(v) for f in CREDIT_FIELDS for v in t.values.get(f, [])))
-    return artists_of(credited).get(name)
+    return catalog.artists().get(name)
 
 
 @dataclass(frozen=True)
@@ -932,6 +937,10 @@ def cover_version(root: Path, rel):
     if ".." in parts or Path(rel).is_absolute():
         return ""
     folder = root / rel
+    try:
+        return str(os.stat(folder / artwork.COVER).st_mtime_ns)
+    except OSError:
+        pass
     try:
         return str((cover_file(folder) or folder).stat().st_mtime_ns)
     except OSError:

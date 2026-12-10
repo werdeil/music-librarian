@@ -22,7 +22,7 @@
     <ul class="work-rows">
     {% for album in albums %}
         <li><a href="{{ url_for('album_page', folder=album.folder, list=list_name, at=offset + loop.index0) }}">
-            <img src="{{ cover_url(album.folder) }}" alt="" width="44" height="44" loading="lazy">
+            <img src="{{ cover_url(album.folder, small=True) }}" alt="" width="44" height="44" loading="lazy">
             <span class="work-album"><span class="work-title">{{ album.title or album.folder }}</span>
                 <span class="muted">{{ t.field_compilation if album.compilation else album.artist }}</span></span>
             <span class="work-detail muted">{% block detail scoped %}{% endblock %}</span>

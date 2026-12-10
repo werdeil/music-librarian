@@ -149,10 +149,22 @@ def status(run):
     return {0: OK, 2: ISSUES, EXIT_STOPPED: STOPPED}.get(run["code"], FAILED)
 
 
+_current = set()   # the runs.db this process brought to the current schema
+
+
+def _reader(state_dir: Path):
+    path = state_dir / FILE
+    if path in _current:
+        return sqlite3.connect(path, timeout=60)
+    db = connect(state_dir)
+    _current.add(path)
+    return db
+
+
 def _select(state_dir: Path, where="", args=(), limit=None):
     if not (state_dir / FILE).exists():
         return []
-    db = connect(state_dir)
+    db = _reader(state_dir)
     try:
         db.row_factory = sqlite3.Row
         rows = db.execute(f"SELECT * FROM runs {where} ORDER BY id DESC"
@@ -171,6 +183,11 @@ def recent(state_dir: Path, limit=20, command=None):
     if command:
         return _select(state_dir, "WHERE command = ?", (command,), limit)
     return _select(state_dir, limit=limit)
+
+
+def since(state_dir: Path, started):
+    """The runs started at `started` (a time.time()) or later, as recent() returns them."""
+    return _select(state_dir, "WHERE started >= ?", (started,))
 
 
 def get(state_dir: Path, run_id):
