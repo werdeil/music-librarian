@@ -66,6 +66,7 @@ def test_the_album_page_lists_its_guests_in_the_title_only(d):
 
 def test_a_track_kept_leaves_the_list_without_a_rebuild(d, built):
     assert DETAIL + "2 / 3</span>" in built("/library/feat")
+    assert 'Feat. to review <span class="muted">(3)</span>' in page(d, "/library?view=tracks")
     assert keep(d, "03 Boogie.flac").get_json() == {"kept": True}
     assert (d.state / guests.FILE).read_text(encoding="utf-8").splitlines()[-1] == \
         "A; Earth, Wind & Fire — Boogie (feat. Earth, Wind & Fire)"
@@ -74,6 +75,7 @@ def test_a_track_kept_leaves_the_list_without_a_rebuild(d, built):
     assert not any(thread.name == "web-build" for thread in threading.enumerate())
     tracks = page(d, "/library?only=feat&view=tracks")
     assert "Song (feat. E)" in tracks and "Boogie" not in tracks
+    assert 'Feat. to review <span class="muted">(2)</span>' in page(d, "/library?view=tracks")
     opened, shown = panel(d)
     assert opened and "· 1 to review" in shown
     assert re.search(r'data-file="03 Boogie.flac"[^>]* checked>', shown)

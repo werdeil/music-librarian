@@ -207,7 +207,7 @@ def register(app, ctx, index, later):
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
                                followed=followed(rel), work=work, physical=owned,
-                               guests=library.guests_of(tracks, guests.Kept(ctx.state_dir)),
+                               guests=guests.Kept(ctx.state_dir).listed(tracks),
                                covers=library.album_covers(ctx.state_dir, folder), **shown)
         return page, status
 

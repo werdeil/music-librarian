@@ -8,6 +8,7 @@ import copy
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import PurePosixPath
 
 from rapidfuzz import fuzz
@@ -19,6 +20,7 @@ _NUMBER = re.compile(r"^(?:\d+-)?\d+(?:\s*[-–—.])?\s+")
 _NONALNUM = re.compile(r"[\W_]+")
 
 
+@lru_cache(maxsize=1 << 16)
 def fold(text):
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c)).lower()

@@ -269,6 +269,10 @@ class Lyrion:
             rel = Path(path).relative_to(self.root)
         except ValueError:
             return None
+        return self.url_of(rel)
+
+    def url_of(self, rel):
+        """Lyrion URL for the library file `rel`, relative to --root."""
         return "file://" + quote(self.lyrion_root + b"/" + os.fsencode(rel), safe=URL_SAFE)
 
     def relative(self, url):
@@ -407,10 +411,11 @@ def md5(url):
     return hashlib.md5(url.encode()).hexdigest()
 
 
-def await_scan(db, apply, log):
+def await_scan(db, apply, log, paths=None):
     """Before an applied pass changes files: wait for the end of Lyrion's scan, and go on
-    whether it ended or not."""
-    if db is not None and apply:
+    whether it ended or not. Given the `paths` the pass changes, only when one is in the library,
+    so a file Lyrion may know."""
+    if db is not None and apply and (paths is None or any(db.url(p) for p in paths)):
         db.scan_ended(log)
 
 

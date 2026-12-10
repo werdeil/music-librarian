@@ -297,7 +297,8 @@ def organize_pass(opts: Options, log, journal=None):
     own_journal = journal is None
     if own_journal:
         journal = Journal(opts.state_dir, dict(root=str(opts.root), started=started, argv=sys.argv[1:]))
-    lyrion.await_scan(opts.lyrion, opts.apply and bool(plan.rewrites or plan.moves or plan.extra), log)
+    changed = [*plan.rewrites, *(src for src, _ in plan.moves + plan.extra)]
+    lyrion.await_scan(opts.lyrion, opts.apply, log, changed)
     done, stopped = apply_plan(opts, scan, started, plan, journal, log) if opts.apply else ([], False)
     if opts.apply:
         metadata_cache.read_back(opts.state_dir, plan.rewrites, done, opts.root)

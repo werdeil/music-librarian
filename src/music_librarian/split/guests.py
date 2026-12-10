@@ -9,7 +9,7 @@ import os
 import unicodedata
 from pathlib import Path
 
-from music_librarian.split.rules import LYRION_SEPARATOR, names_of
+from music_librarian.split.rules import LYRION_SEPARATOR, guests_missing, names_of
 
 FILE = "feat-kept.txt"
 SEPARATOR = "—"
@@ -65,6 +65,18 @@ class Kept:
 
     def holds(self, artist, title):
         return _key(artist, title) in self.keys
+
+    def listed(self, tracks):
+        """[(file name, title, the guests its title names that its artist lacks, whether it is kept)]
+        of `tracks`, [(file name, {"title": [..], "artist": [..]} or None when unreadable)], whose title
+        names such a guest."""
+        out = []
+        for name, values in tracks:
+            title = next(iter(values["title"]), "") if values else ""
+            missing = guests_missing(title, values["artist"]) if values else []
+            if missing:
+                out.append((name, title, missing, self.holds(artist_of(values["artist"]), title)))
+        return out
 
 
 def keep(state_dir: Path, artist, title):

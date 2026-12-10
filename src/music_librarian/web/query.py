@@ -6,6 +6,7 @@ without case or accents. The library's filters are searches of their own (PRESET
 """
 import unicodedata
 from dataclasses import dataclass, field as dataclass_field
+from functools import cached_property
 from pathlib import Path
 
 from music_librarian.media import artwork
@@ -44,6 +45,8 @@ SHOWN_ALWAYS = ("any", "title", "artist", "album")   # the track list's own colu
 
 def fold(text):
     """The text as searched: no case, no accents."""
+    if text.isascii():
+        return text.lower()
     return "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
                    if not unicodedata.combining(c))
 
@@ -83,7 +86,8 @@ class Track:  # pylint: disable=too-many-instance-attributes  # what the search 
 def track_of(folder, name, snap, flags, folder_cover=None):
     """The Track of a metadata cache snapshot, `flags` saying which of FLAG fields it has,
     `folder_cover` the artwork.measure() of its album's folder.jpg."""
-    easy = {k.lower(): [v for v in vs if v.strip()] for k, vs in snap["tags"].items()}
+    easy = {k.lower(): vs if all(map(str.strip, vs)) else [v for v in vs if v.strip()]
+            for k, vs in snap["tags"].items()}
     values = {f: [v for k in keys for v in easy.get(k, [])] for f, keys in SNAPSHOT_KEYS.items()}
     return Track(folder, name, values, easy, frozenset(flags), snap.get("duration"), snap.get("artwork"),
                  folder_cover)
@@ -129,7 +133,7 @@ class Condition:
         parts = [self.field, self.op] + ([] if self.op in BARE else [self.value])
         return ":".join(parts + ([self.upto] if self.op == "between" else []))
 
-    @property
+    @cached_property
     def kind(self):
         return kind_of(self.field)
 
