@@ -474,7 +474,7 @@
         var form = box.form;
         var shown = document.querySelector("[data-lyrics-toggle='" + box.closest("tr").id + "']");
         var row = shown.closest("tr");
-        var later = document.querySelector("[data-later]");
+        var later = document.querySelector("[data-later][data-list='lyrics']");
 
         box.addEventListener("change", function () {
             var data = new FormData();
@@ -493,6 +493,44 @@
                     shown.textContent = box.checked ? box.dataset.shownAwaited : box.dataset.shownToSort;
                     if (later) {
                         var sortedOut = !document.querySelector("tr.to-sort");
+                        later.querySelector("[data-label]").textContent = sortedOut ? later.dataset.sortedOut
+                            : later.dataset.later;
+                        later.querySelector(".icon-after").classList.toggle("hidden", !sortedOut);
+                    }
+                })
+                .catch(function () {
+                    box.checked = box.defaultChecked;
+                    window.alert(box.dataset.failed);
+                })
+                .then(function () { box.disabled = false; });
+        });
+    });
+}());
+
+// A guest box keeps its track as it is at once, apart from the form, as does Later once every track of the
+// list of guests in the title only is kept; a mark refused leaves the box as it was.
+(function () {
+    "use strict";
+
+    var form = document.getElementById("album-form");
+    var later = document.querySelector("[data-later][data-list='feat']");
+
+    document.querySelectorAll("[data-feat-kept]").forEach(function (box) {
+        box.addEventListener("change", function () {
+            var data = new FormData();
+            data.append("csrf", form.elements.namedItem("csrf").value);
+            data.append("folder", form.elements.namedItem("folder").value);
+            data.append("file", box.dataset.file);
+            data.append("kept", box.checked ? "1" : "0");
+            box.disabled = true;
+            fetch(box.dataset.featKept, { method: "POST", body: data })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error(response.statusText);
+                    }
+                    box.defaultChecked = box.checked;
+                    if (later) {
+                        var sortedOut = !document.querySelector("[data-feat-kept]:not(:checked)");
                         later.querySelector("[data-label]").textContent = sortedOut ? later.dataset.sortedOut
                             : later.dataset.later;
                         later.querySelector(".icon-after").classList.toggle("hidden", !sortedOut);

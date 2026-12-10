@@ -29,8 +29,9 @@
         <input type="hidden" name="folder" value="{{ folder }}">
         <input type="hidden" name="list" value="{{ work.name }}">
         <input type="hidden" name="at" value="{{ place.at }}">
-        {% if work.name == 'lyrics' %}
-        <button type="submit" class="primary" data-later="{{ t.later }}" data-sorted-out="{{ t.work_next }}"><span data-label>{{ t.later }}</span>
+        {% if work.name in ('lyrics', 'feat') %}
+        <button type="submit" class="primary" data-later="{{ t.later }}" data-sorted-out="{{ t.work_next }}"
+                data-list="{{ work.name }}"><span data-label>{{ t.later }}</span>
             {{- m.icon('next', class="icon icon-after hidden") }}</button>
         {% else %}
         <button type="submit" class="primary">{{ t.later }}</button>
@@ -121,6 +122,23 @@
 </section>
 
 {% if repeated %}<p class="warning">{{ t.repeated_warning }}</p>{% endif %}
+
+{% if guests %}
+{% set left = guests | rejectattr(3) | list | length %}
+<details class="advanced feat-guests"{% if left %} open{% endif %}>
+    <summary>{{ m.icon('feat') }}{{ t.tile_feat }} <span class="muted">· {{ t.feat_album_left.format(n=left) if left
+        else t.feat_album_kept_one if guests | length == 1 else t.feat_album_kept_many.format(n=guests | length) }}</span></summary>
+    <ul>
+    {% for file, title, missing, kept in guests %}
+        <li><span><strong>{{ title }}</strong> <span class="muted">· {{ t.feat_missing.format(names=missing | join(', ')) }}</span></span>
+            {%- if ctx.requests %}
+            <label><input type="checkbox" data-feat-kept="{{ url_for('keep_guests') }}" data-file="{{ file }}"
+                          data-failed="{{ t.feat_kept_failed }}"{% if kept %} checked{% endif %}> {{ t.feat_kept_box }}</label>
+            {%- elif kept %} <span class="muted">{{ t.feat_kept }}</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+</details>
+{% endif %}
 
 <form method="post" action="{{ url_for('edit_album') }}" id="album-form"{% if preview %} data-unsaved{% endif %}>
     <input type="hidden" name="csrf" value="{{ csrf }}">

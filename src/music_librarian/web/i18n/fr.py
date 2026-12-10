@@ -113,6 +113,11 @@ FR = {
     "rules_awaited_link": "Paroles attendues ({n})",
     "rules_awaited_intro": ("Les morceaux dont aucun fournisseur n'a encore les paroles, marqués depuis "
                             "la page de leur album : chaque mise à jour des tags les cherche encore."),
+    "rules_feat": "Invités gardés dans le titre",
+    "rules_feat_link": "Gardés ({n})",
+    "rules_feat_intro": ("Les morceaux dont le titre nomme un invité absent de l'artiste, gardés tels quels "
+                         "depuis la page de leur album : la liste des invités dans le titre seulement les "
+                         "laisse de côté tant que leur artiste et leur titre ne changent pas."),
     "rules_genres_intro": ("Chaque genre validé, les noms qui le désignent et les pistes de la "
                            "bibliothèque qu'il regroupe : l'import et la mise à jour des tags écrivent ces "
                            "genres."),
@@ -169,6 +174,7 @@ FR = {
     "edit_aliases_unreadable": "attendu « VARIANTE => NOM » ou « NOM != AUTRE ».",
     "edit_genres_unreadable": "attendu un genre avant les deux-points.",
     "edit_awaited_unreadable": "attendu « ARTISTE — TITRE — ALBUM — M:SS », avec un artiste et un titre.",
+    "edit_feat_unreadable": "attendu « ARTISTE — TITRE », avec un artiste et un titre.",
     "edit_physical_unreadable": ("attendu « SORTIE = ARTISTE — TITRE », « SORTIE != ARTISTE — TITRE » "
                                  "ou « SORTIE -> DOSSIER »."),
     "edit_folder": "« {value} » n'est pas un dossier de la bibliothèque.",
@@ -599,8 +605,15 @@ FR = {
     "tile_dates": "Albums aux années à revoir",
     "tile_feat": "Invités dans le titre seulement",
     "feat_page_intro": ("Un titre nomme après un feat. un invité absent du tag artiste : "
-                        "éditer l'artiste et le titre ensemble."),
-    "feat_none": "Chaque invité nommé dans un titre est dans son tag artiste.",
+                        "éditer l'artiste et le titre ensemble, ou garder le morceau tel quel."),
+    "feat_album_left": "{n} à revoir",
+    "feat_album_kept_one": "gardé tel quel",
+    "feat_album_kept_many": "{n} gardés tels quels",
+    "feat_missing": "absent de l'artiste : {names}",
+    "feat_kept_box": "Garder tel quel",
+    "feat_kept": "gardé tel quel",
+    "feat_kept_failed": "Marque non enregistrée : réessayez.",
+    "feat_none": "Chaque invité nommé dans un titre est dans son tag artiste, ou gardé tel quel.",
     "feat_tracks_link": "Voir les morceaux",
     "dates_title": "Années à revoir",
     "dates_page_intro": "Des morceaux n'ont pas pour année celle de l'édition possédée, seule (AAAA).",

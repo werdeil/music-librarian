@@ -4,13 +4,13 @@ collection the last physical pass kept, never Discogs; the answers go to physica
 next pass."""
 import difflib
 import json
-import os
 from pathlib import Path
 
 from flask import abort, redirect, render_template, request, url_for
 
 from music_librarian.physical import Track, collection, marks, plan, shown
 from music_librarian.physical.matching import LibraryAlbum, loose, pair_key, words
+from music_librarian.web.library import file_stamp
 
 DISCOGS_RELEASE = "https://www.discogs.com/release/"
 FOUND = 12
@@ -39,14 +39,6 @@ def library_of(catalog):
     return list(albums.values()), tracks
 
 
-def stamp_of(path):
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    return st.st_mtime_ns, st.st_size
-
-
 def search(albums, text):
     """The albums whose artist, title or folder hold every word of `text`, or whose title is like
     it, the likest first, at most FOUND of them."""
@@ -73,7 +65,7 @@ class Doubts:
         catalog = self.index.catalog()
         if catalog is None:
             return None
-        stamp = stamp_of(self.ctx.state_dir / collection.FILE), stamp_of(self.ctx.state_dir / marks.FILE)
+        stamp = file_stamp(self.ctx.state_dir / collection.FILE), file_stamp(self.ctx.state_dir / marks.FILE)
         if self.built is None or self.built[0] is not catalog or self.built[1] != stamp:
             kept = collection.kept(self.ctx.state_dir)
             albums, tracks = library_of(catalog)

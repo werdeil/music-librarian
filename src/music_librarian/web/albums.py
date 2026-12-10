@@ -14,6 +14,7 @@ from music_librarian.core.lock import EXIT_LOCKED
 from music_librarian.enrich import genres, lyrics as enrich_lyrics
 from music_librarian.lyrics import INSTRUMENTAL, awaited
 from music_librarian.media import artwork, fields, metadata_cache, tags
+from music_librarian.split import guests
 from music_librarian.split.rules import names_of
 from music_librarian.tag import genre_list
 from music_librarian.web import history, library, physical, query
@@ -206,6 +207,7 @@ def register(app, ctx, index, later):
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
                                followed=followed(rel), work=work, physical=owned,
+                               guests=library.guests_of(tracks, guests.Kept(ctx.state_dir)),
                                covers=library.album_covers(ctx.state_dir, folder), **shown)
         return page, status
 
@@ -258,7 +260,8 @@ def register(app, ctx, index, later):
         albums = ordered("feat", everything)
         shown, page, pages = paged(albums, library.PAGE)
         return render_template("feat.html", albums=shown, offset=(page - 1) * library.PAGE,
-                               tracks=sum(a.feat for a in albums), count=len(albums), page=page, pages=pages)
+                               tracks=sum(a.feat for a in albums), count=len(albums), page=page, pages=pages,
+                               kept=len(guests.entries(ctx.state_dir)))
 
     @app.get("/library/repeats")
     def repeated_values():
@@ -406,6 +409,24 @@ def register(app, ctx, index, later):
         wanted = request.form.get("awaited") == "1"
         (awaited.mark if wanted else awaited.unmark)(ctx.state_dir, [track_meta(rel, path)])
         return jsonify(awaited=wanted)
+
+    @app.post("/library/track/feat/kept")
+    def keep_guests():
+        """Keep one track of an album's page as it is in the list of guests in the title only, or with
+        kept=0 no longer; {"kept": its state}."""
+        path = library.track_file(ctx.root, request.form.get("folder", ""), request.form.get("file", ""))
+        if path is None:
+            abort(404)
+        if ctx.requests is None:
+            abort(403)
+        try:
+            values = fields.read_all(path)
+        except Exception:
+            abort(404)
+        wanted = request.form.get("kept") == "1"
+        artist, title = guests.artist_of(values["artist"]), next(iter(values["title"]), "")
+        (guests.keep if wanted else guests.release)(ctx.state_dir, artist, title)
+        return jsonify(kept=wanted)
 
     @app.post("/library/album/later")
     def album_later():
