@@ -6,6 +6,7 @@ without case or accents. The library's filters are searches of their own (PRESET
 """
 import unicodedata
 from dataclasses import dataclass, field as dataclass_field
+from functools import cached_property
 from pathlib import Path
 
 from music_librarian.media import artwork
@@ -44,6 +45,8 @@ SHOWN_ALWAYS = ("any", "title", "artist", "album")   # the track list's own colu
 
 def fold(text):
     """The text as searched: no case, no accents."""
+    if text.isascii():
+        return text.lower()
     return "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
                    if not unicodedata.combining(c))
 
@@ -129,7 +132,7 @@ class Condition:
         parts = [self.field, self.op] + ([] if self.op in BARE else [self.value])
         return ":".join(parts + ([self.upto] if self.op == "between" else []))
 
-    @property
+    @cached_property
     def kind(self):
         return kind_of(self.field)
 

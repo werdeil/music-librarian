@@ -271,9 +271,13 @@ def folder_changed(folder: Path):
         return 0
 
 
+def lowered(held):
+    return {k.lower(): v for k, v in held.items()}
+
+
 def first(track, *keys):
-    easy = {k.lower(): v for k, v in track.items()}
-    return next((easy[k][0] for k in keys if easy.get(k)), "")
+    """The first value of the first of `keys` that `track`, {lower-case tag: [values]}, holds."""
+    return next((track[k][0] for k in keys if track.get(k)), "")
 
 
 def album_values(track):
@@ -514,11 +518,13 @@ class Index:
             files = cached_files(self.root, self.state_dir)
         for path, snap in files:
             folder = path.parent
-            rel = rels.setdefault(folder, str(folder.relative_to(self.root)))
-            if folder not in covers:
+            if folder not in rels:
+                rels[folder] = str(folder.relative_to(self.root))
                 covers[folder] = folder_measure(folder, self.measured, measured)
+            rel = rels[folder]
             embedded = snap.get("artwork")
-            folders[folder].append(snap["tags"])
+            easy = lowered(snap["tags"])
+            folders[folder].append(easy)
             bare[folder] += not snap.get("lyrics")
             twice = bool(repeats.findings(repeats.from_snapshot(snap)))
             repeated[folder] += twice
@@ -526,9 +532,9 @@ class Index:
             physical[folder] += owned
             flags = [name for name, held in (("lyrics", snap.get("lyrics")), ("cover", snap.get("cover")),
                                               ("replaygain", snap.get("replaygain")), ("repeated", twice),
-                                              ("compilation", first(snap["tags"], "compilation") == "1"),
+                                              ("compilation", first(easy, "compilation") == "1"),
                                               ("physical", owned),
-                                              ("feat", guests_missing(first(snap["tags"], "title"),
+                                              ("feat", guests_missing(first(easy, "title"),
                                                                       snap["tags"].get("artist", []))))
                      if held]
             feat[folder] += "feat" in flags

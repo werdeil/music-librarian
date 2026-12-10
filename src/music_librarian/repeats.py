@@ -24,6 +24,7 @@ import sys
 import time
 import unicodedata
 from collections import defaultdict
+from functools import lru_cache
 
 from music_librarian.core.files import AUDIO_EXT, is_junk, relative
 from music_librarian.core.journal import Journal, finish
@@ -77,7 +78,11 @@ def check(field, values):
     """(the one value to write in place of `values`, or None when they hold no repeat; whether
     they still hold values, or names of a credit, that differ, or a field of SINGLE a ";", for
     someone to decide)."""
-    values = [v.strip() for v in values if v.strip()]
+    return _check(field, tuple(v.strip() for v in values if v.strip()))
+
+
+@lru_cache(maxsize=1 << 16)
+def _check(field, values):
     distinct = once(values)
     if len(distinct) != 1:
         return None, len(distinct) > 1
@@ -88,7 +93,7 @@ def check(field, values):
         differ = len({key(n) for n in names}) < len(names)
         if len(names) < len(names_of(value)):
             value = LYRION_SEPARATOR.join(names)
-    return (value if [value] != values else None), differ
+    return (value if (value,) != values else None), differ
 
 
 def findings(values):
