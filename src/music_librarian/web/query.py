@@ -86,7 +86,8 @@ class Track:  # pylint: disable=too-many-instance-attributes  # what the search 
 def track_of(folder, name, snap, flags, folder_cover=None):
     """The Track of a metadata cache snapshot, `flags` saying which of FLAG fields it has,
     `folder_cover` the artwork.measure() of its album's folder.jpg."""
-    easy = {k.lower(): [v for v in vs if v.strip()] for k, vs in snap["tags"].items()}
+    easy = {k.lower(): vs if all(map(str.strip, vs)) else [v for v in vs if v.strip()]
+            for k, vs in snap["tags"].items()}
     values = {f: [v for k in keys for v in easy.get(k, [])] for f, keys in SNAPSHOT_KEYS.items()}
     return Track(folder, name, values, easy, frozenset(flags), snap.get("duration"), snap.get("artwork"),
                  folder_cover)

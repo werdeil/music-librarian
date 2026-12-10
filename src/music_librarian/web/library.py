@@ -134,7 +134,7 @@ def find(catalog, words, search, sort, view):
     an album when it holds a track kept."""
     words = fold(words).split()
     searched = [t for t in catalog.tracks if all(w in t.text for w in words)] if words else catalog.tracks
-    tracks = [t for t in searched if search.keeps(t)]
+    tracks = [t for t in searched if search.keeps(t)] if search.conditions else list(searched)
     filtered = bool(words or search.conditions)
     matched = Counter(t.folder for t in tracks) if filtered else {}
     albums = [a for a in catalog.albums if a.folder in matched] if filtered else list(catalog.albums)

@@ -122,11 +122,12 @@ class Postponed:
         if not keys:
             return 0
         with self.lock:
-            data = self._read()
-            times, rounds = data.get(review, {}), data.setdefault("rounds", {})
-            started = rounds.get(review, 0.0)
+            data = read_kept(self.path, read_json)
+            times, started = data.get(review, {}), data.get("rounds", {}).get(review, 0.0)
             if times.get(keys[0], 0.0) > started:
-                started = rounds[review] = max(times.get(k, 0.0) for k in keys)
+                started = max(times.get(k, 0.0) for k in keys)
+                data = self._read()
+                data.setdefault("rounds", {})[review] = started
                 self._write(data)
         return sum(1 for k in keys if times.get(k, 0.0) > started)
 
