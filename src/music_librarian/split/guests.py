@@ -67,23 +67,27 @@ class Kept:
         return _key(artist, title) in self.keys
 
     def listed(self, tracks):
-        """[(file name, title, the guests its title names that its artist lacks, whether it is kept)]
-        of `tracks`, [(file name, {"title": [..], "artist": [..]} or None when unreadable)], whose title
-        names such a guest."""
+        """[(file name, artist as artist_of gives it, title, the guests its title names that its artist
+        lacks, whether it is kept)] of `tracks`, [(file name, {"title": [..], "artist": [..]} or None
+        when unreadable)], whose title names such a guest."""
         out = []
         for name, values in tracks:
             title = next(iter(values["title"]), "") if values else ""
             missing = guests_missing(title, values["artist"]) if values else []
             if missing:
-                out.append((name, title, missing, self.holds(artist_of(values["artist"]), title)))
+                artist = artist_of(values["artist"])
+                out.append((name, artist, title, missing, self.holds(artist, title)))
         return out
 
 
-def keep(state_dir: Path, artist, title):
-    """Add the track to the file, unless it holds it already."""
-    path = Path(state_dir) / FILE
-    if not Kept(state_dir).holds(artist, title):
-        _write(path, (_lines(path) or HEADER.splitlines()) + [line(artist, title)])
+def keep(state_dir: Path, tracks):
+    """Add to the file the tracks of `tracks`, [(artist, title)], it does not hold yet."""
+    path, held, new = Path(state_dir) / FILE, Kept(state_dir), {}
+    for artist, title in tracks:
+        if not held.holds(artist, title):
+            new.setdefault(_key(artist, title), line(artist, title))
+    if new:
+        _write(path, (_lines(path) or HEADER.splitlines()) + list(new.values()))
 
 
 def release(state_dir: Path, artist, title):

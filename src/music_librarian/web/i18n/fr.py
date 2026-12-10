@@ -606,12 +606,12 @@ FR = {
     "tile_feat": "Invités dans le titre seulement",
     "feat_page_intro": ("Un titre nomme après un feat. un invité absent du tag artiste : "
                         "éditer l'artiste et le titre ensemble, ou garder le morceau tel quel."),
-    "feat_album_left": "{n} à revoir",
-    "feat_album_kept_one": "gardé tel quel",
-    "feat_album_kept_many": "{n} gardés tels quels",
-    "feat_missing": "absent de l'artiste : {names}",
+    "feat_warning": ("Les titres marqués ci-dessous nomment après un feat. un invité absent du tag "
+                     "artiste : ajouter l'invité à l'artiste, ou garder ces morceaux tels quels."),
+    "feat_missing": "Invité absent de l'artiste : {names}",
+    "feat_album_button_one": "Garder tel quel le titre marqué",
+    "feat_album_button_many": "Garder tels quels les {n} titres marqués",
     "feat_kept_box": "Garder tel quel",
-    "feat_kept": "gardé tel quel",
     "feat_kept_failed": "Marque non enregistrée : réessayez.",
     "feat_none": "Chaque invité nommé dans un titre est dans son tag artiste, ou gardé tel quel.",
     "feat_tracks_link": "Voir les morceaux",

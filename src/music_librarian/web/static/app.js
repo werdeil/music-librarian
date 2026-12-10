@@ -507,15 +507,34 @@
     });
 }());
 
-// A guest box keeps its track as it is at once, apart from the form, as does Later once every track of the
-// list of guests in the title only is kept; a mark refused leaves the box as it was.
+// A guest box keeps its title as it is at once, apart from the form; the row, the field, the warning, the album's
+// button and Later follow what is left to fix. A mark refused leaves the box as it was.
 (function () {
     "use strict";
 
     var form = document.getElementById("album-form");
+    var boxes = Array.prototype.slice.call(document.querySelectorAll("[data-feat-kept]"));
+    var left = document.querySelector("[data-feat-left]");
+    var warning = document.querySelector("[data-feat-warning]");
     var later = document.querySelector("[data-later][data-list='feat']");
 
-    document.querySelectorAll("[data-feat-kept]").forEach(function (box) {
+    function update() {
+        var n = boxes.filter(function (box) { return !box.checked; }).length;
+        if (left) {
+            var button = left.querySelector("button");
+            left.hidden = !n;
+            button.textContent = (n === 1 ? button.dataset.one : button.dataset.many).replace("{n}", n);
+        }
+        if (warning) {
+            warning.hidden = !n;
+        }
+        if (later) {
+            later.querySelector("[data-label]").textContent = n ? later.dataset.later : later.dataset.sortedOut;
+            later.querySelector(".icon-after").classList.toggle("hidden", Boolean(n));
+        }
+    }
+
+    boxes.forEach(function (box) {
         box.addEventListener("change", function () {
             var data = new FormData();
             data.append("csrf", form.elements.namedItem("csrf").value);
@@ -529,12 +548,9 @@
                         throw new Error(response.statusText);
                     }
                     box.defaultChecked = box.checked;
-                    if (later) {
-                        var sortedOut = !document.querySelector("[data-feat-kept]:not(:checked)");
-                        later.querySelector("[data-label]").textContent = sortedOut ? later.dataset.sortedOut
-                            : later.dataset.later;
-                        later.querySelector(".icon-after").classList.toggle("hidden", !sortedOut);
-                    }
+                    form.elements.namedItem(box.dataset.title).classList.toggle("guest-missing", !box.checked);
+                    box.closest("tr").classList.toggle("to-fix", !box.checked);
+                    update();
                 })
                 .catch(function () {
                     box.checked = box.defaultChecked;

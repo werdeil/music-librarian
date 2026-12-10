@@ -598,12 +598,12 @@ EN = {
     "tile_feat": "Guests in the title only",
     "feat_page_intro": ("A title names a guest after a feat. that the artist tag lacks: "
                         "edit artist and title together, or keep the track as it is."),
-    "feat_album_left": "{n} to review",
-    "feat_album_kept_one": "kept as it is",
-    "feat_album_kept_many": "{n} kept as they are",
-    "feat_missing": "not in the artist: {names}",
+    "feat_warning": ("The titles marked below name a guest after a feat. that the artist tag lacks: "
+                     "add the guest to the artist, or keep these tracks as they are."),
+    "feat_missing": "Guest the artist lacks: {names}",
+    "feat_album_button_one": "Keep the marked title as it is",
+    "feat_album_button_many": "Keep the {n} marked titles as they are",
     "feat_kept_box": "Keep as it is",
-    "feat_kept": "kept as it is",
     "feat_kept_failed": "Mark not saved: try again.",
     "feat_none": "Every guest a title names is in its artist tag, or kept as it is.",
     "feat_tracks_link": "See the tracks",

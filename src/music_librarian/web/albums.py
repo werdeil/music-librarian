@@ -207,7 +207,8 @@ def register(app, ctx, index, later):
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
                                followed=followed(rel), work=work, physical=owned,
-                               guests=guests.Kept(ctx.state_dir).listed(tracks),
+                               guests={file: (missing, kept) for file, _, _, missing, kept
+                                       in guests.Kept(ctx.state_dir).listed(tracks)},
                                covers=library.album_covers(ctx.state_dir, folder), **shown)
         return page, status
 
@@ -423,10 +424,30 @@ def register(app, ctx, index, later):
             values = fields.read_all(path)
         except Exception:
             abort(404)
-        wanted = request.form.get("kept") == "1"
         artist, title = guests.artist_of(values["artist"]), next(iter(values["title"]), "")
-        (guests.keep if wanted else guests.release)(ctx.state_dir, artist, title)
+        wanted = request.form.get("kept") == "1"
+        if wanted:
+            guests.keep(ctx.state_dir, [(artist, title)])
+        else:
+            guests.release(ctx.state_dir, artist, title)
         return jsonify(kept=wanted)
+
+    @app.post("/library/album/feat/kept")
+    def keep_album_guests():
+        """Keep as they are the album's tracks whose title names a guest their artist lacks, read from
+        the files, then step on in the list of guests in the title only when the album was opened from
+        it, else show it again."""
+        rel = request.form.get("folder", "")
+        folder = library.album_folder(ctx.root, rel)
+        if folder is None:
+            abort(404)
+        if ctx.requests is None:
+            abort(403)
+        listed = guests.Kept(ctx.state_dir).listed(library.tracks_of(folder))
+        guests.keep(ctx.state_dir, [(artist, title) for _, artist, title, _, kept in listed if not kept])
+        if place().get("list") == "feat":
+            return step_on(rel, place()["at"], "feat")
+        return redirect(url_for("album_page", folder=rel, **place()))
 
     @app.post("/library/album/later")
     def album_later():
