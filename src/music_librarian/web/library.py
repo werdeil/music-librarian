@@ -79,6 +79,7 @@ class Catalog:
     bare: list = dataclass_field(default_factory=list)      # (Track, metadata) of those without lyrics
     awaited: dict = dataclass_field(default_factory=dict)   # {folder: names of its tracks awaited}
     started: float = 0.0   # time.monotonic() when its build started
+    counted: dict = dataclass_field(default_factory=dict)   # {view: preset_counts() of every track}
 
     def album(self, folder):
         return next((a for a in self.albums if a.folder == folder), None)
@@ -133,7 +134,7 @@ def find(catalog, words, search, sort, view):
     an album when it holds a track kept."""
     words = fold(words).split()
     searched = [t for t in catalog.tracks if all(w in t.text for w in words)] if words else catalog.tracks
-    tracks = [t for t in searched if search.keeps(t)]
+    tracks = [t for t in searched if search.keeps(t)] if search.conditions else list(searched)
     filtered = bool(words or search.conditions)
     matched = Counter(t.folder for t in tracks) if filtered else {}
     albums = [a for a in catalog.albums if a.folder in matched] if filtered else list(catalog.albums)
@@ -141,15 +142,24 @@ def find(catalog, words, search, sort, view):
         albums = sorted(albums, key=SORTS[sort])
         order = {a.folder: i for i, a in enumerate(albums)}
         tracks = sorted(tracks, key=lambda t: order[t.folder])
+    if words:
+        counts = preset_counts(searched, view)
+    else:
+        counts = catalog.counted.get(view) or catalog.counted.setdefault(view, preset_counts(searched, view))
+    return Found(albums, tracks, matched, counts)
+
+
+def preset_counts(tracks, view):
+    """{preset or "all": the albums, or tracks in the track list, of `tracks` it keeps}."""
     kept_tracks, kept_albums = Counter(), defaultdict(set)
-    for t in searched:
+    for t in tracks:
         for name in t.presets:
             kept_tracks[name] += 1
             kept_albums[name].add(t.folder)
     counts = {name: kept_tracks[name] if view == "tracks" else len(kept_albums[name])
               for name in query.PRESETS}
-    counts["all"] = len(searched) if view == "tracks" else len({t.folder for t in searched})
-    return Found(albums, tracks, matched, counts)
+    counts["all"] = len(tracks) if view == "tracks" else len({t.folder for t in tracks})
+    return counts
 
 
 @dataclass
@@ -271,9 +281,13 @@ def folder_changed(folder: Path):
         return 0
 
 
+def lowered(held):
+    return {k.lower(): v for k, v in held.items()}
+
+
 def first(track, *keys):
-    easy = {k.lower(): v for k, v in track.items()}
-    return next((easy[k][0] for k in keys if easy.get(k)), "")
+    """The first value of the first of `keys` that `track`, {lower-case tag: [values]}, holds."""
+    return next((track[k][0] for k in keys if track.get(k)), "")
 
 
 def album_values(track):
@@ -327,20 +341,37 @@ def cache_stamp(state_dir: Path):
     return tuple(out)
 
 
+class Snapshots:
+    """The snapshots of a cache, kept between reads: a row is parsed again only once written again.
+    Those returned are shared by every read, never to be changed."""
+
+    def __init__(self):
+        self.held = {}   # {path: (row, Path, snapshot)}
+        self.lock = threading.Lock()
+
+    def files(self, root: Path, state_dir: Path):
+        with self.lock, MetadataCache(state_dir) as cache:
+            rows = list(cache.cached_since(root, {path: kept[0] for path, kept in self.held.items()}))
+            held, out = {}, []
+            for done, (path, row, snap) in enumerate(rows, 1):
+                kept = held[path] = self.held[path] if snap is None else (row, Path(path), snap)
+                if kept[2] is not None and os.path.exists(path):
+                    out.append(kept[1:])
+                if done % REPORT_EVERY == 0 or done == len(rows):
+                    report(done, len(rows))
+            self.held = held
+        return out
+
+
+_snapshots = defaultdict(Snapshots)
+
+
 def cached_files(root: Path, state_dir: Path):
     """(path, snapshot) of the readable files under `root` in the cache that are still there,
     none without a cache: the dashboard never creates one."""
     if not (state_dir / metadata_cache.FILE).exists():
         return []
-    out = []
-    with MetadataCache(state_dir) as cache:
-        total = cache.count(root)
-        for done, (path, snap) in enumerate(cache.cached(root), 1):
-            if snap is not None and os.path.exists(path):
-                out.append((Path(path), snap))
-            if done % REPORT_EVERY == 0 or done == total:
-                report(done, total)
-    return out
+    return _snapshots[root, state_dir].files(root, state_dir)
 
 
 def report(done, total):
@@ -440,6 +471,14 @@ class Refreshed:
             self.built, self.value, self.building = (stamp, time.monotonic()), value, None
 
 
+@dataclass
+class Kept:
+    """What a build of the Index keeps for the next one."""
+    measured: dict = dataclass_field(default_factory=dict)   # {folder.jpg: ((mtime_ns, size), measure)}
+    reads: dict = dataclass_field(default_factory=dict)   # {path: (snapshot, folder's cover, TrackRead)}
+    albums: dict = dataclass_field(default_factory=dict)   # {folder: ([TrackRead], its cover, Album)}
+
+
 class Index:
     """The albums of the metadata cache, one per folder holding tracks, and their tracks, rebuilt
     when the cache changes. A file gone from the library since it was cached is left out. The
@@ -454,7 +493,7 @@ class Index:
         self.settled = {}   # {folder: time.monotonic() its page found nothing to sort out}
         self.reread = {}   # {folder: (time.monotonic() its page read its files, {Album field: value})}
         self.counted = None   # (build, its LibraryStats)
-        self.measured = {}   # {folder.jpg: ((mtime_ns, size), artwork.measure())}, kept between builds
+        self.kept = Kept()
 
     def settle(self, rel, settled):
         """Note whether the page of the album `rel`, read from its files, found no track left to sort
@@ -507,57 +546,92 @@ class Index:
         started = time.monotonic()
         if cache_stamp(self.state_dir)[0] is None:
             return Catalog([], [], started=started)
-        folders, bare, repeated = defaultdict(list), defaultdict(int), defaultdict(int)
-        physical, feat, sides = defaultdict(int), defaultdict(int), defaultdict(list)
-        tracks, rels, without, covers, measured = [], {}, [], {}, {}
+        folders, tracks, rels, without, covers, measured, reads = defaultdict(list), [], {}, [], {}, {}, {}
+        dirs = {}
         with part(0, 0.5):
             files = cached_files(self.root, self.state_dir)
-        for path, snap in files:
-            folder = path.parent
-            rel = rels.setdefault(folder, str(folder.relative_to(self.root)))
-            if folder not in covers:
-                covers[folder] = folder_measure(folder, self.measured, measured)
-            embedded = snap.get("artwork")
-            folders[folder].append(snap["tags"])
-            bare[folder] += not snap.get("lyrics")
-            twice = bool(repeats.findings(repeats.from_snapshot(snap)))
-            repeated[folder] += twice
-            owned = marks.marked(snap["tags"].get("comment", []))
-            physical[folder] += owned
-            flags = [name for name, held in (("lyrics", snap.get("lyrics")), ("cover", snap.get("cover")),
-                                              ("replaygain", snap.get("replaygain")), ("repeated", twice),
-                                              ("compilation", first(snap["tags"], "compilation") == "1"),
-                                              ("physical", owned),
-                                              ("feat", guests_missing(first(snap["tags"], "title"),
-                                                                      snap["tags"].get("artist", []))))
-                     if held]
-            feat[folder] += "feat" in flags
-            tracks.append(query.track_of(rel, path.name, snap, flags, covers[folder]))
-            sides[folder].append(artwork.side(embedded))
-            if not snap.get("lyrics"):
-                without.append((tracks[-1], metadata_cache.metadata(snap)))
-        albums = []
-        for done, (folder, held) in enumerate(folders.items(), 1):
+        for file, snap in files:
+            path = str(file)
+            folder = os.path.dirname(path)
+            if folder not in rels:
+                rels[folder], dirs[folder] = os.path.relpath(folder, self.root), Path(folder)
+                covers[folder] = folder_measure(dirs[folder], self.kept.measured, measured)
+            held = self.kept.reads.get(path)
+            read = held[2] if held and held[0] is snap and held[1] == covers[folder] else \
+                track_read(rels[folder], os.path.basename(path), snap, covers[folder])
+            reads[path] = snap, covers[folder], read
+            folders[folder].append(read)
+            tracks.append(read.track)
+            if read.bare:
+                without.append((read.track, read.metadata))
+        albums, made = [], {}
+        for done, (folder, kept) in enumerate(folders.items(), 1):
             if done % REPORT_EVERY == 0:
                 report(0.5 + 0.5 * done / len(folders), 1)
-            artist = next((a for t in held if (a := first(t, "albumartist", "album artist", "artist"))), "")
-            title = next((a for t in held if (a := first(t, "album"))), "")
-            year = next((y[:4] for t in held if (y := first(t, "date", "year"))), "")
-            albums.append(Album(rels[folder], artist, title, len(held), bare[folder],
-                                all(first(t, "compilation") == "1" for t in held), repeated[folder],
-                                year, folder_changed(folder), mixed=mixed_fields(held),
-                                dates=dates.problems([first(t, "date", "year") for t in held]),
-                                physical=physical[folder] == len(held), feat=feat[folder],
-                                discs=len({first(t, "discnumber").partition("/")[0].strip() or "1"
-                                           for t in held}),
-                                cover_side=min((n for n in (*sides[folder], artwork.side(covers[folder]))
-                                                if n is not None), default=None)))
-        self.measured = measured
+            held = self.kept.albums.get(folder)
+            if held and held[1] == covers[folder] and len(held[0]) == len(kept) \
+                    and all(a is b for a, b in zip(held[0], kept)):
+                album = replace(held[2], changed=folder_changed(dirs[folder]))
+            else:
+                album = album_of(rels[folder], dirs[folder], kept, covers[folder])
+            made[folder] = kept, covers[folder], album
+            albums.append(album)
+        self.kept = Kept(measured, reads, made)
         albums.sort(key=lambda a: (fold(a.artist), fold(a.title), a.folder))
         order = {a.folder: i for i, a in enumerate(albums)}
-        tracks.sort(key=lambda t: (order[t.folder], query.number_of(t, "disc") or 0,
-                                   query.number_of(t, "track") or 0, t.name))
+        place = {id(read.track): (order[rels[folder]], *read.order) for folder, kept in folders.items()
+                 for read in kept}
+        tracks.sort(key=lambda t: place[id(t)])
         return Catalog(albums, tracks, without, started=started)
+
+
+@dataclass(frozen=True)
+class TrackRead:  # pylint: disable=too-many-instance-attributes  # one per figure an album counts
+    """What the album list takes from one track's snapshot."""
+    easy: dict   # its tags, {lower-case tag: [values]}
+    track: query.Track
+    bare: bool   # without lyrics
+    metadata: dict | None   # metadata_cache.metadata() of one without lyrics
+    repeated: bool
+    physical: bool
+    feat: bool
+    side: int | None   # px: the smaller side of its embedded cover
+    order: tuple   # where it goes in its album: disc, number, file name
+
+
+def track_read(rel, name, snap, folder_cover):
+    """The TrackRead of the snapshot of the track `name` of the album folder `rel`, whose folder.jpg
+    artwork.measure() gives `folder_cover`."""
+    easy = lowered(snap["tags"])
+    twice = bool(repeats.findings(repeats.from_snapshot(snap)))
+    owned = marks.marked(snap["tags"].get("comment", []))
+    flags = [flag for flag, held in (("lyrics", snap.get("lyrics")), ("cover", snap.get("cover")),
+                                     ("replaygain", snap.get("replaygain")), ("repeated", twice),
+                                     ("compilation", first(easy, "compilation") == "1"),
+                                     ("physical", owned),
+                                     ("feat", guests_missing(first(easy, "title"),
+                                                             snap["tags"].get("artist", []))))
+             if held]
+    bare = not snap.get("lyrics")
+    track = query.track_of(rel, name, snap, flags, folder_cover)
+    return TrackRead(easy, track, bare, metadata_cache.metadata(snap) if bare else None, twice, owned,
+                     "feat" in flags, artwork.side(snap.get("artwork")),
+                     (query.number_of(track, "disc") or 0, query.number_of(track, "track") or 0, name))
+
+
+def album_of(rel, folder: Path, reads, folder_cover):
+    """The Album of the folder `rel` of the library, from the TrackRead of each of its tracks."""
+    held = [read.easy for read in reads]
+    return Album(rel, next((a for t in held if (a := first(t, "albumartist", "album artist", "artist"))), ""),
+                 next((a for t in held if (a := first(t, "album"))), ""), len(held),
+                 sum(read.bare for read in reads), all(first(t, "compilation") == "1" for t in held),
+                 sum(read.repeated for read in reads),
+                 next((y[:4] for t in held if (y := first(t, "date", "year"))), ""), folder_changed(folder),
+                 mixed=mixed_fields(held), dates=dates.problems([first(t, "date", "year") for t in held]),
+                 physical=all(read.physical for read in reads), feat=sum(read.feat for read in reads),
+                 discs=len({first(t, "discnumber").partition("/")[0].strip() or "1" for t in held}),
+                 cover_side=min((n for n in (*(read.side for read in reads), artwork.side(folder_cover))
+                                   if n is not None), default=None))
 
 
 def folder_measure(folder: Path, known, measured):
@@ -815,7 +889,9 @@ def preview_changes(preview, root: Path, shown=fields.brief):
 
 def cover_file(folder: Path):
     """The album's folder.jpg, whatever the case of its name, or None."""
-    return next((p for p in folder.iterdir() if p.name.lower() == "folder.jpg" and p.is_file()), None)
+    with os.scandir(folder) as entries:
+        name = next((e.name for e in entries if e.name.lower() == "folder.jpg" and e.is_file()), None)
+    return None if name is None else folder / name
 
 
 @dataclass(frozen=True)
@@ -850,10 +926,12 @@ def album_covers(state_dir: Path, folder: Path):
 
 def cover_version(root: Path, rel):
     """What changes when the album's cover does, for its URL: the time of its folder.jpg, else
-    of its folder; "" for a folder not in the library."""
-    folder = album_folder(root, rel)
-    if folder is None:
+    of its folder; "" for a folder not in the library. Links are not resolved, as album_folder()
+    does: only a time is given away."""
+    parts = Path(rel).parts
+    if ".." in parts or Path(rel).is_absolute():
         return ""
+    folder = root / rel
     try:
         return str((cover_file(folder) or folder).stat().st_mtime_ns)
     except OSError:

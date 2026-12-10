@@ -1,6 +1,8 @@
 """What the dashboard's pages share: times as shown, the language's strings, a page of a list,
 a refusal, and the pass a form queues."""
 import math
+import os
+import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime
@@ -16,6 +18,28 @@ WORK_LISTS = {"repeats": "repeated_values", "mixed": "mixed_albums", "dates": "d
               "lyrics": "missed_lyrics", "feat": "feat_albums",
               "search": "library_page"}
 POSTPONED = ("lyrics", "mixed", "dates", "feat")   # the work lists whose albums Later puts off
+RACY = 2_000_000_000   # ns: a file changed this lately may change again within its time's granularity
+
+_read_files, _read_lock = {}, threading.Lock()
+
+
+def read_kept(path, read):
+    """read(path), kept until the file's time, size or inode changes, so a value shared by every
+    caller and never to be changed."""
+    try:
+        st = os.stat(path)
+        stamp = st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino
+    except OSError:
+        stamp = None
+    with _read_lock:
+        held = _read_files.get((path, read))
+    if held and held[0] == stamp:
+        return held[1]
+    value = read(path)
+    if stamp is None or time.time_ns() - stamp[1] >= RACY:
+        with _read_lock:
+            _read_files[path, read] = stamp, value
+    return value
 
 
 @contextmanager

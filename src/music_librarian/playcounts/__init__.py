@@ -111,7 +111,8 @@ def tracks(opts: Options):
     found = {}
     for path in collect([opts.root]):
         if not is_junk(path) and path.suffix.lower() in AUDIO_EXT:
-            found[lyrion.md5(opts.lyrion.url(path))] = str(path.relative_to(opts.root))
+            rel = str(path.relative_to(opts.root))
+            found[lyrion.md5(opts.lyrion.url_of(rel))] = rel
     return found
 
 

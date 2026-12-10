@@ -40,7 +40,7 @@ A scan keeps `persist.db` locked for long stretches, and the changes of a pass c
 
 The question is the JSON-RPC query `rescan ?` (`POST /jsonrpc.js`), whose `_rescan` is 1 during a scan, or else the `rescan` field of `serverstatus`.
 
-- **Before changing files** (`organize`, `import`, `tag`, when there is something to do): the pass waits, then goes on even if the scan outlasted the wait.
+- **Before changing files** (`organize`, `import`, `tag`, when there is something to do): the pass waits, then goes on even if the scan outlasted the wait. Only a file already in the library counts: an import that files only what it brings from the Inbox, files Lyrion does not know, starts at once.
 - **Before the carry-over**, and before `playcounts` writes: a scan that outlasts the wait leaves the database alone. The carry-over then [fails](#when-it-fails) and is retried from the journal.
 - **Lyrion out of reach**, or an answer that cannot be read: a `WARNING`, and the pass goes on without waiting.
 - **A dry run** never asks Lyrion.

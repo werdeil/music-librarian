@@ -114,11 +114,23 @@ class MetadataCache:
             if key.startswith(prefix):
                 yield os.fsdecode(key), json.loads(snap)
 
+    def cached_since(self, root, known):
+        """(path, row, snapshot) of every file under `root` in the cache, as cached() reads them, `row`
+        what changes when its row is written again; the snapshot is None, not read, for a path that
+        `known` ({path: row}) holds at that same row."""
+        prefix = os.fsencode(os.path.join(os.path.abspath(root), ""))
+        for key, *row, snap in self.db.execute("SELECT path, mtime_ns, ctime_ns, size, version, snapshot "
+                                               "FROM files"):
+            if key.startswith(prefix):
+                path, row = os.fsdecode(key), tuple(row)
+                yield path, row, None if known.get(path) == row else json.loads(snap)
+
     def in_folder(self, folder):
         """(path, snapshot) of every file directly in `folder` in the cache, as last read."""
         prefix = os.fsencode(os.path.join(os.path.abspath(folder), ""))
-        for key, snap in self.db.execute("SELECT path, snapshot FROM files WHERE substr(path, 1, ?) = ?",
-                                         (len(prefix), prefix)):
+        # the paths starting with the prefix, which ends in "/", sort between it and the same ending in "0"
+        for key, snap in self.db.execute("SELECT path, snapshot FROM files WHERE path >= ? AND path < ?",
+                                         (prefix, prefix[:-1] + b"0")):
             if b"/" not in key[len(prefix):]:
                 yield os.fsdecode(key), json.loads(snap)
 
