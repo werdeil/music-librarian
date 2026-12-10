@@ -15,7 +15,7 @@ from music_librarian.enrich import genres, lyrics as enrich_lyrics
 from music_librarian.lyrics import INSTRUMENTAL, awaited
 from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.split.rules import names_of
-from music_librarian.web import history, library, physical, query
+from music_librarian.web import history, library, physical, query, thumbs
 from music_librarian.web.common import (LASTING, POSTPONED, WORK_LISTS, paged, place, refused, submit, texts,
                                         timed, validated_genres)
 from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
@@ -24,7 +24,6 @@ MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
 LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
           "feat": library.with_feat}
-THUMB_SIDE = 400   # px: an album card's 160 to 300 CSS px, on a screen of two pixels a px
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 
 
@@ -457,14 +456,15 @@ def register(app, ctx, index, later):
         folder = library.album_folder(ctx.root, rel)
         if folder is None:
             abort(404)
-        found = library.cover(folder)
-        if found is None:
+        jpg = library.cover_file(folder)
+        if small and jpg is not None:
+            response = app.response_class(thumbs.thumb(ctx.state_dir, rel, jpg), mimetype="image/jpeg")
+        elif (found := thumbs.cover(folder)) is None:
             response = send_from_directory(app.static_folder, "no-cover.svg")
         else:
-            body, mime = (small and artwork.thumbnail(found[0], THUMB_SIDE)) or found
+            body, mime = (small and artwork.thumbnail(found[0], thumbs.SIDE)) or found
             response = app.response_class(body, mimetype=mime)
         # only a folder.jpg's time tells an embedded cover rewritten in place
-        lasting = found is not None and library.cover_file(folder) is not None \
-            and request.args.get("v") == library.cover_version(ctx.root, rel)
+        lasting = jpg is not None and request.args.get("v") == thumbs.cover_version(ctx.root, rel)
         response.headers["Cache-Control"] = LASTING if lasting else "max-age=300"
         return response

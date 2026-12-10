@@ -29,12 +29,12 @@ from music_librarian.dedupe.similar import find_groups
 from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
 from music_librarian.media import credit_tags, metadata_cache
-from music_librarian.physical import collection, marks
+from music_librarian.physical import marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import artists, covers, editor, physical
-from music_librarian.web.common import read_kept, timed
+from music_librarian.web.common import ByBuild, kept_collection, read_kept, timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_feat, with_mixed, without_lyrics)
 
@@ -434,16 +434,14 @@ def register(app, ctx, index, later):
                   physical=lambda _albums: doubts.item()[1],
                   lyrics=None, mixed=None, dates=None, feat=None,   # album_tally()
                   covers=cover_review.left)
-    tallied = [(None, None)]   # (the album list, album_tally() of it)
+    tallied = ByBuild()   # {album list: album_tally() of it}
+    index.followers.append(lambda catalog: tallied.put(catalog.albums, album_tally(catalog.albums)))
 
     def everything():
         if "waiting" not in g:
             with timed("reviews"):
                 albums = index.get()
-                held, tally = tallied[0]
-                if held is not albums or tally is None:
-                    tally = album_tally(albums)
-                    tallied[0] = albums, tally
+                tally = tallied.get(albums) or tallied.put(albums, album_tally(albums))
                 g.waiting = {kind: tally[kind] if count is None else count(albums)
                              for kind, count in counts.items()}
         return g.waiting
@@ -462,7 +460,7 @@ def register(app, ctx, index, later):
         featuring = with_feat(albums, later.times("feat")) if albums else []
         WARMER.ask(*[ctx.root / a.folder for a in bare[:2] if (ctx.root / a.folder).is_dir()])
         off = switched_off.get()
-        kept = collection.kept(ctx.state_dir)
+        kept = kept_collection(ctx.state_dir)
         unset = {kind for kind, ready in (("genres", genre_review.mapping() is not None), ("physical", kept))
                  if not ready}
         order = sorted(KINDS, key=lambda kind: (kind in off, kind in unset, not left.get(kind),

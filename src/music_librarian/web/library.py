@@ -8,6 +8,7 @@ import json
 import os
 import threading
 import time
+import traceback
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from contextlib import contextmanager
@@ -18,11 +19,12 @@ from music_librarian import dates, repeats
 from music_librarian.core.files import AUDIO_EXT, is_junk, relative
 from music_librarian.dedupe import FIELDS as CREDIT_FIELDS
 from music_librarian.lyrics import INSTRUMENTAL, awaited, is_instrumental
-from music_librarian.media import artwork, fields, metadata_cache, tags
+from music_librarian.media import artwork, fields, metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.physical import marks
 from music_librarian.split.rules import guests_missing, names_of
 from music_librarian.web import query
+from music_librarian.web.common import ByBuild
 from music_librarian.web.query import fold
 
 ALBUM_FIELDS = ("albumartist", "album", "year", "genre", "disctotal", "compilation")
@@ -418,10 +420,11 @@ class Refreshed:
     value depends on), built again in a thread of its own when the stamp changes (see changed).
     get() returns None until a first build ends, then the last value built, stale or not; only
     the first build keeps a request waiting, at most PATIENCE seconds from its start. A build
-    tells how far it is through report(), from its own thread; one build runs at a time."""
+    tells how far it is through report(), from its own thread; one build runs at a time. `prepare`,
+    given, is called with each value built, in the build's thread, before get() returns it."""
 
-    def __init__(self, stamp, build):
-        self.stamp_of, self.build = stamp, build
+    def __init__(self, stamp, build, prepare=None):
+        self.stamp_of, self.build, self.prepare = stamp, build, prepare
         self.built, self.value, self.building = None, None, None
         self.done = 0.0
         self.deadline = 0
@@ -468,6 +471,11 @@ class Refreshed:
         try:
             with _one_build:   # builds run side by side contend for the GIL, each far slower
                 value = self.build()
+                if self.prepare:
+                    try:
+                        self.prepare(value)
+                    except Exception:   # the pages work it out again, and fail there
+                        traceback.print_exc()
         except Exception:
             with self.lock:
                 self.built, self.building = (stamp, time.monotonic()), None
@@ -493,12 +501,13 @@ class Index:
 
     def __init__(self, root: Path, state_dir: Path):
         self.root, self.state_dir = root, state_dir
-        self.albums = Refreshed(lambda: (cache_stamp(state_dir),), self._build)
-        self.marked, self.lock = None, threading.Lock()   # (build, what is laid over, Catalog laid over)
+        self.albums = Refreshed(lambda: (cache_stamp(state_dir),), self._build, self._prepare)
+        self.marked, self.lock = ByBuild(), threading.Lock()   # {build: (what is laid over, the Catalog)}
         self.settled = {}   # {folder: time.monotonic() its page found nothing to sort out}
         self.reread = {}   # {folder: (time.monotonic() its page read its files, {Album field: value})}
-        self.counted = None   # (build, its LibraryStats)
+        self.counted = ByBuild()   # {build: its LibraryStats}
         self.kept = Kept()
+        self.followers = []   # what derives from a Catalog, called with each new one built
 
     def settle(self, rel, settled):
         """Note whether the page of the album `rel`, read from its files, found no track left to sort
@@ -523,8 +532,9 @@ class Index:
     def catalog(self):
         """The Catalog with the awaited tracks, None until it is first built."""
         built = self.albums.get()
-        if built is None:
-            return None
+        return None if built is None else self._laid(built)
+
+    def _laid(self, built):
         stamp = awaited_stamp(self.state_dir)
         with self.lock:
             self.settled = {rel: at for rel, at in self.settled.items() if at > built.started}
@@ -532,20 +542,28 @@ class Index:
             reread = {rel: found for rel, (_, found) in self.reread.items()}
             over = stamp, frozenset(self.settled), tuple(sorted((rel, tuple(sorted(found.items())))
                                                                 for rel, found in reread.items()))
-            if self.marked is None or self.marked[0] is not built or self.marked[1] != over:
+            held = self.marked.get(built)
+            if held is None or held[0] != over:
                 laid = with_awaited(built, awaited.Awaited(self.state_dir))
-                self.marked = built, over, with_reread(with_settled(laid, over[1]), reread)
-            return self.marked[2]
+                held = self.marked.put(built, (over, with_reread(with_settled(laid, over[1]), reread)))
+            return held[1]
 
     def stats(self):
         """The LibraryStats of the last build, None until a first one ends; worked out once a build."""
         built = self.albums.get()
         if built is None:
             return None
-        counted = self.counted
-        if counted is None or counted[0] is not built:
-            counted = self.counted = built, stats_of(built)
-        return counted[1]
+        return self.counted.get(built) or self.counted.put(built, stats_of(built))
+
+    def _prepare(self, built):
+        """Work out what the pages derive from a new build before they see it."""
+        catalog = self._laid(built)
+        self.counted.put(built, stats_of(built))
+        for view in VIEWS:
+            catalog.counted.setdefault(view, preset_counts(catalog.tracks, view))
+        catalog.artists()
+        for follow in self.followers:
+            follow(catalog)
 
     def _build(self):
         started = time.monotonic()
@@ -927,38 +945,6 @@ def album_covers(state_dir: Path, folder: Path):
     embedded = tuple((json.loads(key) if key not in ("none", "unknown") else key, n)
                      for key, n in held.most_common())
     return AlbumCovers(artwork.measure_file(jpg) if jpg else None, embedded)
-
-
-def cover_version(root: Path, rel):
-    """What changes when the album's cover does, for its URL: the time of its folder.jpg, else
-    of its folder; "" for a folder not in the library. Links are not resolved, as album_folder()
-    does: only a time is given away."""
-    parts = Path(rel).parts
-    if ".." in parts or Path(rel).is_absolute():
-        return ""
-    folder = root / rel
-    try:
-        return str(os.stat(folder / artwork.COVER).st_mtime_ns)
-    except OSError:
-        pass
-    try:
-        return str((cover_file(folder) or folder).stat().st_mtime_ns)
-    except OSError:
-        return ""
-
-
-def cover(folder: Path):
-    """(bytes, mime type) of the album's folder.jpg, else of the first embedded cover of its
-    tracks; None without either."""
-    jpg = cover_file(folder)
-    if jpg is not None:
-        return jpg.read_bytes(), "image/jpeg"
-    for p in sorted(folder.iterdir()):
-        if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p):
-            data = tags.read_cover(p)
-            if data:
-                return data, "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
-    return None
 
 
 def with_lyrics(tracks):

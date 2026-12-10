@@ -16,7 +16,7 @@ from music_librarian import scan
 from music_librarian.core.log import Log
 from music_librarian.media import artwork, fields, tags
 from music_librarian.web import app as web
-from music_librarian.web import library, passes
+from music_librarian.web import library, passes, thumbs
 
 EN = {"Accept-Language": "en"}
 ICONS = f"/static/icons.svg?v={web.static_stamp(Path(web.__file__).parent / 'static', 'icons.svg')}"
@@ -273,11 +273,11 @@ def test_thumbnail_of_a_cover(dashboard, lib):
 
 
 def test_cover_kept_by_the_browser_while_its_folder_jpg_stays(dashboard, lib):
-    url = f"?folder=Beyonce/4&v={library.cover_version(lib, 'Beyonce/4')}"
+    url = f"?folder=Beyonce/4&v={thumbs.cover_version(lib, 'Beyonce/4')}"
     for route in ("/library/cover", "/library/thumb"):
         assert dashboard.client.get(route + url).headers["Cache-Control"] == "max-age=31536000, immutable"
         assert dashboard.client.get(route + "?folder=Beyonce/4&v=1").headers["Cache-Control"] == "max-age=300"
-    embedded = f"/library/cover?folder=Compilations/Hits&v={library.cover_version(lib, 'Compilations/Hits')}"
+    embedded = f"/library/cover?folder=Compilations/Hits&v={thumbs.cover_version(lib, 'Compilations/Hits')}"
     assert dashboard.client.get(embedded).headers["Cache-Control"] == "max-age=300"
 
 

@@ -23,11 +23,10 @@ from music_librarian.lyrics import enabled_providers
 from music_librarian.deezer import config as deezer_config, kept as deezer_kept
 from music_librarian.editions import discogs
 from music_librarian.media import artwork
-from music_librarian.physical import collection as physical_collection
 from music_librarian.web import (albums, deezer, failed, history, library, playcounts, reviews, security,
-                                 uploads)
-from music_librarian.web.common import (LASTING, compressed, place, server_timing, texts, validated_genres,
-                                        when)
+                                 thumbs, uploads)
+from music_librarian.web.common import (LASTING, compressed, kept_collection, place, server_timing, texts,
+                                        validated_genres, when)
 from music_librarian.web.history import duration, shown, stoppable, to_check
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
 from music_librarian.web.passes import LONG_WHEN, OPTIONS
@@ -166,7 +165,7 @@ def create_app(ctx: Context, build_now=False):
 
     def cover_url(rel, small=False):
         return url_for("album_thumb" if small else "album_cover", folder=rel,
-                       v=library.cover_version(ctx.root, rel))
+                       v=thumbs.cover_version(ctx.root, rel))
 
     def settled(page=None):
         """Whether the lists `page` shows are built, every list without a page."""
@@ -281,7 +280,7 @@ def create_app(ctx: Context, build_now=False):
                     scanned=library.cache_stamp(ctx.state_dir)[0] is not None,
                     building=stats is not None and not index.albums.ready(),
                     percent=round(100 * index.albums.progress()),
-                    physical_kept=physical_collection.kept(ctx.state_dir) is not None,
+                    physical_kept=kept_collection(ctx.state_dir) is not None,
                     deezer_arl_missing=bool(downloads and not downloads["arl"]),
                     genre_list=validated_genres(ctx.state_dir) is not None)
 
@@ -323,6 +322,8 @@ def create_app(ctx: Context, build_now=False):
     if build_now:
         start_builds()
         threading.Thread(target=compile_templates, args=(app,), name="web-templates", daemon=True).start()
+        threading.Thread(target=thumbs.keep_warm, args=(ctx.root, ctx.state_dir, index), name="web-thumbs",
+                         daemon=True).start()
     return app
 
 

@@ -12,6 +12,7 @@ from flask import abort, g, redirect, render_template, request, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from music_librarian.enrich import genres
+from music_librarian.physical import collection
 from music_librarian.tag import genre_list
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
 from music_librarian.web.passes import OPTIONS
@@ -47,6 +48,32 @@ def read_kept(path, read):
         with _read_lock:
             _read_files[path, read] = stamp, value
     return value
+
+
+class ByBuild:
+    """What was worked out from each of the last two builds, found by the object it derives from:
+    a page still served the previous build while the next is prepared keeps its own."""
+
+    def __init__(self):
+        self.held, self.lock = [], threading.Lock()
+
+    def get(self, key):
+        with self.lock:
+            return next((value for k, value in self.held if k is key), None)
+
+    def put(self, key, value):
+        with self.lock:
+            self.held = [(key, value)] + [(k, v) for k, v in self.held if k is not key][:1]
+        return value
+
+
+def _collection(path):
+    return collection.kept(path.parent)
+
+
+def kept_collection(state_dir):
+    """collection.kept(), read again only once its file changed: never to be changed."""
+    return read_kept(state_dir / collection.FILE, _collection)
 
 
 def _genre_list(path):
