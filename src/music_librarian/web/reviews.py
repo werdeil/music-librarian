@@ -29,12 +29,12 @@ from music_librarian.dedupe.similar import find_groups
 from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
 from music_librarian.media import credit_tags, metadata_cache
-from music_librarian.physical import collection, marks
+from music_librarian.physical import marks
 from music_librarian.split import decisions
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import artists, covers, editor, physical
-from music_librarian.web.common import read_kept, timed
+from music_librarian.web.common import ByBuild, kept_collection, read_kept, timed
 from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
                                          with_feat, with_mixed, without_lyrics)
 
@@ -158,6 +158,15 @@ def dedupe_key(names):
     return json.dumps(sorted(names), ensure_ascii=False)
 
 
+def album_tally(albums):
+    """{"lyrics", "mixed", "dates", "feat": albums (tracks for the lyrics) to sort out}, each None
+    until `albums` is first built."""
+    if albums is None:
+        return dict.fromkeys(("lyrics", "mixed", "dates", "feat"))
+    return dict(lyrics=sum(a.without_lyrics for a in albums), mixed=sum(bool(a.mixed) for a in albums),
+                dates=sum(bool(a.dates) for a in albums), feat=sum(a.feat for a in albums))
+
+
 class Reviews:
     def __init__(self, root: Path, state_dir: Path, later: Postponed):
         self.root, self.state_dir, self.later = root, state_dir, later
@@ -202,6 +211,21 @@ class Reviews:
                                groups=find_groups(counts, mbids, different),
                                names={name: (n, examples.get(name)) for name, n in counts.items()})
 
+    def _credits_left(self, queues):
+        """(the positions of the credits still awaiting an answer, the decisions, the names known)."""
+        decided, names = read_kept(self.decisions, decided_of)
+        current = queues.known | names
+        return [i for i, item in enumerate(queues.credits)
+                if awaits_answer(item[0], item[3], current, decided)], decided, current
+
+    def credits_left(self):
+        """The count of the credits still awaiting an answer, None until the queue is first built."""
+        queues = self.queues.get()
+        if queues is None:
+            return None
+        with self.lock:
+            return len(self._credits_left(queues)[0])
+
     def credit(self, start=0):
         """The credit `start` places after the first still awaiting an answer, as a dict for the
         page, or None; and the count of those left, None until the queue is first built."""
@@ -209,10 +233,7 @@ class Reviews:
         if queues is None:
             return None, None
         with self.lock:
-            decided, names = read_kept(self.decisions, decided_of)
-            current = queues.known | names
-            left = [i for i, item in enumerate(queues.credits)
-                    if awaits_answer(item[0], item[3], current, decided)]
+            left, decided, current = self._credits_left(queues)
             nxt, number = self.later.pick("split", left, lambda i: key(queues.credits[i][0]), start,
                                           len(queues.credits))
             if nxt is None:
@@ -408,20 +429,21 @@ def register(app, ctx, index, later):
     switched_off = SwitchedOff(ctx.state_dir)
     edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review, doubts),
                            genre_review.tracks_per_genre)
-    counts = dict(split=lambda _albums: reviews.credit()[1], dedupe=lambda _albums: reviews.group()[1],
+    counts = dict(split=lambda _albums: reviews.credits_left(), dedupe=lambda _albums: reviews.group()[1],
                   genres=lambda _albums: genre_review.item()[1],
                   physical=lambda _albums: doubts.item()[1],
-                  lyrics=lambda albums: None if albums is None else sum(a.without_lyrics for a in albums),
-                  mixed=lambda albums: None if albums is None else sum(bool(a.mixed) for a in albums),
-                  dates=lambda albums: None if albums is None else sum(bool(a.dates) for a in albums),
-                  feat=lambda albums: None if albums is None else sum(a.feat for a in albums),
+                  lyrics=None, mixed=None, dates=None, feat=None,   # album_tally()
                   covers=cover_review.left)
+    tallied = ByBuild()   # {album list: album_tally() of it}
+    index.followers.append(lambda catalog: tallied.put(catalog.albums, album_tally(catalog.albums)))
 
     def everything():
         if "waiting" not in g:
             with timed("reviews"):
                 albums = index.get()
-                g.waiting = {kind: count(albums) for kind, count in counts.items()}
+                tally = tallied.get(albums) or tallied.put(albums, album_tally(albums))
+                g.waiting = {kind: tally[kind] if count is None else count(albums)
+                             for kind, count in counts.items()}
         return g.waiting
 
     def waiting():
@@ -438,7 +460,7 @@ def register(app, ctx, index, later):
         featuring = with_feat(albums, later.times("feat")) if albums else []
         WARMER.ask(*[ctx.root / a.folder for a in bare[:2] if (ctx.root / a.folder).is_dir()])
         off = switched_off.get()
-        kept = collection.kept(ctx.state_dir)
+        kept = kept_collection(ctx.state_dir)
         unset = {kind for kind, ready in (("genres", genre_review.mapping() is not None), ("physical", kept))
                  if not ready}
         order = sorted(KINDS, key=lambda kind: (kind in off, kind in unset, not left.get(kind),

@@ -1,5 +1,6 @@
 """What the dashboard's pages share: times as shown, the language's strings, a page of a list,
 a refusal, and the pass a form queues."""
+import gzip
 import math
 import os
 import threading
@@ -10,6 +11,9 @@ from datetime import datetime
 from flask import abort, g, redirect, render_template, request, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 
+from music_librarian.enrich import genres
+from music_librarian.physical import collection
+from music_librarian.tag import genre_list
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
 from music_librarian.web.passes import OPTIONS
 
@@ -18,6 +22,10 @@ WORK_LISTS = {"repeats": "repeated_values", "mixed": "mixed_albums", "dates": "d
               "lyrics": "missed_lyrics", "feat": "feat_albums",
               "search": "library_page"}
 POSTPONED = ("lyrics", "mixed", "dates", "feat")   # the work lists whose albums Later puts off
+LASTING = f"max-age={365 * 24 * 3600}, immutable"   # for a URL that changes with what it serves
+COMPRESSED = {"text/html", "text/css", "text/javascript", "text/plain", "application/json",
+              "application/manifest+json", "image/svg+xml"}
+COMPRESS_FROM = 1024   # bytes
 RACY = 2_000_000_000   # ns: a file changed this lately may change again within its time's granularity
 
 _read_files, _read_lock = {}, threading.Lock()
@@ -42,6 +50,41 @@ def read_kept(path, read):
     return value
 
 
+class ByBuild:
+    """What was worked out from each of the last two builds, found by the object it derives from:
+    a page still served the previous build while the next is prepared keeps its own."""
+
+    def __init__(self):
+        self.held, self.lock = [], threading.Lock()
+
+    def get(self, key):
+        with self.lock:
+            return next((value for k, value in self.held if k is key), None)
+
+    def put(self, key, value):
+        with self.lock:
+            self.held = [(key, value)] + [(k, v) for k, v in self.held if k is not key][:1]
+        return value
+
+
+def _collection(path):
+    return collection.kept(path.parent)
+
+
+def kept_collection(state_dir):
+    """collection.kept(), read again only once its file changed: never to be changed."""
+    return read_kept(state_dir / collection.FILE, _collection)
+
+
+def _genre_list(path):
+    return genre_list(path.parent, lambda _msg: None)
+
+
+def validated_genres(state_dir):
+    """tag.genre_list() of the state folder, read again only once the list changes."""
+    return read_kept(genres.list_path(state_dir), _genre_list)
+
+
 @contextmanager
 def timed(name):
     """Add the time the block takes to the response's Server-Timing header, as `name`."""
@@ -50,6 +93,28 @@ def timed(name):
         yield
     finally:
         g.setdefault("timings", []).append((name, time.perf_counter() - start))
+
+
+def compressed(response):
+    """The response gzipped when the request takes it and it is text worth it; a static file's ETag
+    turned weak, as it names the file whatever its encoding."""
+    if response.mimetype not in COMPRESSED or response.status_code != 200 \
+            or "Content-Encoding" in response.headers \
+            or (response.is_streamed and not response.direct_passthrough):
+        return response
+    response.vary.add("Accept-Encoding")
+    if "gzip" not in request.accept_encodings:
+        return response
+    response.direct_passthrough = False
+    data = response.get_data()
+    if len(data) < COMPRESS_FROM:
+        return response
+    response.set_data(gzip.compress(data, compresslevel=6))
+    response.headers["Content-Encoding"] = "gzip"
+    etag, weak = response.get_etag()
+    if etag and not weak:
+        response.set_etag(etag, weak=True)
+    return response
 
 
 def server_timing(started):

@@ -4,6 +4,7 @@ import os
 import re
 import socket
 import sqlite3
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -13,6 +14,7 @@ from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED
 FILE = "runs.db"
 LOGS = "runs"
 KEEP = 200
+RACY = 2_000_000_000   # ns: a file changed this lately may change again within its time's granularity
 SECTION = re.compile(r"^--- .* ---$")
 ENTRY = re.compile(r"^\s*([^:]+?): (.+)$")
 RUNNING, INTERRUPTED, OK, ISSUES, STOPPED, FAILED = (
@@ -149,18 +151,57 @@ def status(run):
     return {0: OK, 2: ISSUES, EXIT_STOPPED: STOPPED}.get(run["code"], FAILED)
 
 
-def _select(state_dir: Path, where="", args=(), limit=None):
-    if not (state_dir / FILE).exists():
-        return []
+_current = set()   # the runs.db this process brought to the current schema
+
+
+def _reader(state_dir: Path):
+    path = state_dir / FILE
+    if path in _current:
+        return sqlite3.connect(path, timeout=60)
     db = connect(state_dir)
+    _current.add(path)
+    return db
+
+
+_selected, _selected_lock = {}, threading.Lock()   # {(path, where, args, limit): (stamp, rows)}
+
+
+def _stamp(path: Path):
+    out = []
+    for p in (path, path.with_name(path.name + "-wal")):
+        try:
+            st = os.stat(p)
+        except OSError:
+            out.append(None)
+            continue
+        out.append((st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino))
+    return tuple(out)
+
+
+def _select(state_dir: Path, where="", args=(), limit=None):
+    """The rows, kept until runs.db or its WAL changes: dicts shared by every caller, never to be changed."""
+    path = state_dir / FILE
+    stamp = _stamp(path)
+    if stamp[0] is None:
+        return []
+    key = path, where, args, limit
+    with _selected_lock:
+        held = _selected.get(key)
+    if held and held[0] == stamp:
+        return list(held[1])
+    db = _reader(state_dir)
     try:
         db.row_factory = sqlite3.Row
         rows = db.execute(f"SELECT * FROM runs {where} ORDER BY id DESC"
                           + (" LIMIT ?" if limit else ""), (*args, *([limit] if limit else []))).fetchall()
     finally:
         db.close()
-    return [dict(r, apply=bool(r["apply"]), summary=(r["summary"] or "").splitlines(),
+    rows = [dict(r, apply=bool(r["apply"]), summary=(r["summary"] or "").splitlines(),
                  options=json.loads(r["options"]) if r["options"] else None) for r in rows]
+    if all(s is None or time.time_ns() - s[1] >= RACY for s in stamp):
+        with _selected_lock:
+            _selected[key] = stamp, rows
+    return list(rows)
 
 
 def recent(state_dir: Path, limit=20, command=None):
@@ -173,10 +214,14 @@ def recent(state_dir: Path, limit=20, command=None):
     return _select(state_dir, limit=limit)
 
 
+def since(state_dir: Path, started):
+    """The runs started at `started` (a time.time()) or later, as recent() returns them."""
+    return [r for r in recent(state_dir, KEEP) if r["started"] >= started]
+
+
 def get(state_dir: Path, run_id):
     """The run of that id as recent() returns it, or None."""
-    rows = _select(state_dir, "WHERE id = ?", (run_id,))
-    return rows[0] if rows else None
+    return next((r for r in recent(state_dir, KEEP) if r["id"] == run_id), None)
 
 
 def check(state_dir: Path, run_ids, checked=True):

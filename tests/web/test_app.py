@@ -1,12 +1,14 @@
 """The dashboard (web/): its pages, read from a state folder of synthetic runs."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
 from functools import partial
+import gzip
 import html
 import os
 import re
 import socket
 import sqlite3
 from datetime import datetime, time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -247,8 +249,9 @@ def test_run_page(client, ctx):
     assert "data-live" not in page
 
 
+STATIC = Path(web.__file__).parent / "static"
 BACK = ('<svg class="icon" aria-hidden="true" focusable="false">'
-        '<use href="/static/icons.svg#back"></use></svg>')
+        f'<use href="/static/icons.svg?v={web.static_stamp(STATIC, "icons.svg")}#back"></use></svg>')
 
 
 TITLES = {"scan": "Library read", "split": "Credit split"}
@@ -637,7 +640,8 @@ def test_numbers_grouped_as_the_language_writes_them(client):
 def test_manifest_makes_the_dashboard_installable(client):
     page = client.get("/", headers=EN).get_data(as_text=True)
     assert '<link rel="manifest" href="/manifest.webmanifest">' in page
-    assert 'rel="apple-touch-icon" href="/static/apple-touch-icon.png"' in page
+    touch_icon = f'/static/apple-touch-icon.png?v={web.static_stamp(STATIC, "apple-touch-icon.png")}'
+    assert f'rel="apple-touch-icon" href="{touch_icon}"' in page
     response = client.get("/manifest.webmanifest", headers={"Accept-Language": "fr"})
     assert response.mimetype == "application/manifest+json"
     manifest = response.get_json()
@@ -648,3 +652,27 @@ def test_manifest_makes_the_dashboard_installable(client):
                                         "params": {"title": "title", "text": "text", "url": "url"}}
     for icon in manifest["icons"]:
         assert client.get(icon["src"]).status_code == 200
+
+
+def test_static_files_kept_by_the_browser_while_they_stay(client):
+    url = re.search(r'src="(/static/app\.js\?v=\d+)"', client.get("/").get_data(as_text=True))[1]
+    assert client.get(url).headers["Cache-Control"] == "max-age=31536000, immutable"
+    assert client.get("/static/app.js?v=1").headers["Cache-Control"] == "no-cache"
+
+
+def test_text_gzipped_for_a_browser_that_takes_it(client):
+    plain = client.get("/static/app.js")
+    packed = client.get("/static/app.js", headers={"Accept-Encoding": "gzip, br"})
+    assert packed.headers["Content-Encoding"] == "gzip" and gzip.decompress(packed.data) == plain.data
+    assert "Accept-Encoding" in packed.headers["Vary"] and "Content-Encoding" not in plain.headers
+    again = {"Accept-Encoding": "gzip", "If-None-Match": packed.headers["ETag"]}
+    assert client.get("/static/app.js", headers=again).status_code == 304
+    assert "Content-Encoding" not in client.get("/health", headers={"Accept-Encoding": "gzip"}).headers
+
+
+def test_pages_name_the_links_to_fetch_ahead(client):
+    rules = client.get("/", headers=EN).headers["Speculation-Rules"]
+    response = client.get(rules.strip('"'))
+    assert response.mimetype == "application/speculationrules+json"
+    assert response.get_json()["prefetch"][0]["eagerness"] == "moderate"
+    assert "Speculation-Rules" not in client.get("/health").headers

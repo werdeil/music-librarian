@@ -30,7 +30,23 @@ def test_index_from_the_cache(lib, tmp_path):
     assert one.flags == {"cover", "compilation"} and one.format == "flac" and one.first("artist") == "U2"
 
 
-def found(index, words="", search=query.Search(), sort="artist", view="albums"):
+def test_build_worked_out_before_the_pages_see_it(lib, tmp_path, monkeypatch):
+    index = library.Index(lib, tmp_path / "state")
+    followed = []
+    index.followers.append(followed.append)
+    catalog = index.catalog()
+    assert followed == [catalog] and set(catalog.counted) == set(library.VIEWS)
+    monkeypatch.setattr(library, "stats_of", lambda _catalog: pytest.fail("worked out again"))
+    assert index.stats().tracks == 4
+
+
+def test_follower_failing_leaves_the_build_shown(lib, tmp_path):
+    index = library.Index(lib, tmp_path / "state")
+    index.followers.append(lambda _catalog: 1 / 0)
+    assert len(index.get()) == 2
+
+
+def found(index, words="",search=query.Search(), sort="artist", view="albums"):
     return library.find(index.catalog(), words, search, sort, view)
 
 

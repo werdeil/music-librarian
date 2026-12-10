@@ -1,26 +1,29 @@
 """The library's pages in the dashboard (web/albums.py): the albums, an album's page, its edits and cover."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
 import html
+import io
 import json
 import os
 import re
 import struct
 import time
+from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from music_librarian import scan
 from music_librarian.core.log import Log
-from music_librarian.media import fields, tags
+from music_librarian.media import artwork, fields, tags
 from music_librarian.web import app as web
-from music_librarian.web import library, passes
+from music_librarian.web import library, passes, thumbs
 
 EN = {"Accept-Language": "en"}
-BACK = ('<svg class="icon" aria-hidden="true" focusable="false">'
-        '<use href="/static/icons.svg#back"></use></svg>')
+ICONS = f"/static/icons.svg?v={web.static_stamp(Path(web.__file__).parent / 'static', 'icons.svg')}"
+BACK = f'<svg class="icon" aria-hidden="true" focusable="false"><use href="{ICONS}#back"></use></svg>'
 PREVIOUS = BACK.replace("#back", "#previous")
-NEXT = ('<svg class="icon icon-after" aria-hidden="true" focusable="false">'
-        '<use href="/static/icons.svg#next"></use></svg>')
+NEXT = (f'<svg class="icon icon-after" aria-hidden="true" focusable="false">'
+        f'<use href="{ICONS}#next"></use></svg>')
 JPEG = b"\xff\xd8\xff\xe0" + b"cover" * 10 + b"\xff\xd9"
 
 
@@ -256,6 +259,26 @@ def test_covers(dashboard):
     assert (response.mimetype, response.data) == ("image/jpeg", JPEG)
     assert dashboard.client.get("/library/cover?folder=Compilations/Hits").data == JPEG   # embedded
     assert dashboard.client.get("/library/cover?folder=../").status_code == 404
+
+
+def test_thumbnail_of_a_cover(dashboard, lib):
+    big = io.BytesIO()
+    Image.new("RGB", (1000, 1000)).save(big, "JPEG")
+    (lib / "Beyonce/4/folder.jpg").write_bytes(big.getvalue())
+    response = dashboard.client.get("/library/thumb?folder=Beyonce/4")
+    assert (response.mimetype, artwork.image_size(response.data)) == ("image/jpeg", ("jpeg", 400, 400))
+    assert dashboard.client.get("/library/thumb?folder=Compilations/Hits").data == JPEG   # unreadable, as is
+    page = dashboard.client.get("/library").get_data(as_text=True)
+    assert 'src="/library/thumb?folder=Beyonce/4&amp;v=' in page
+
+
+def test_cover_kept_by_the_browser_while_its_folder_jpg_stays(dashboard, lib):
+    url = f"?folder=Beyonce/4&v={thumbs.cover_version(lib, 'Beyonce/4')}"
+    for route in ("/library/cover", "/library/thumb"):
+        assert dashboard.client.get(route + url).headers["Cache-Control"] == "max-age=31536000, immutable"
+        assert dashboard.client.get(route + "?folder=Beyonce/4&v=1").headers["Cache-Control"] == "max-age=300"
+    embedded = f"/library/cover?folder=Compilations/Hits&v={thumbs.cover_version(lib, 'Compilations/Hits')}"
+    assert dashboard.client.get(embedded).headers["Cache-Control"] == "max-age=300"
 
 
 def test_cover_named_in_any_case(dashboard, lib):

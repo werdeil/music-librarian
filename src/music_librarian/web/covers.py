@@ -14,7 +14,7 @@ from flask import abort, redirect, render_template, request, url_for
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.editions import album_of, covers
 from music_librarian.media import artwork, tags
-from music_librarian.web import library
+from music_librarian.web import library, thumbs
 from music_librarian.web.common import submit
 from music_librarian.web.passes import keep_upload, upload_path
 
@@ -108,7 +108,7 @@ class CoverReview:
 
 def shown_size(folder: Path):
     """(width, height) of the cover the album's page shows, None when unreadable."""
-    found = library.cover(folder) if folder.is_dir() else None
+    found = thumbs.cover(folder) if folder.is_dir() else None
     size = artwork.image_size(found[0]) if found else None
     return size[1:] if size else None
 
