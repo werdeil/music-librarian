@@ -269,6 +269,10 @@ class Lyrion:
             rel = Path(path).relative_to(self.root)
         except ValueError:
             return None
+        return self.url_of(rel)
+
+    def url_of(self, rel):
+        """Lyrion URL for the library file `rel`, relative to --root."""
         return "file://" + quote(self.lyrion_root + b"/" + os.fsencode(rel), safe=URL_SAFE)
 
     def relative(self, url):

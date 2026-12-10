@@ -19,7 +19,6 @@ import requests
 from flask import abort, g, redirect, render_template, request, url_for
 
 from music_librarian import playcounts
-from music_librarian.core.files import relative
 from music_librarian.integrations import lyrion
 from music_librarian.media import metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
@@ -77,9 +76,10 @@ class Orphans:
         """{urlmd5 Lyrion gives a track of the metadata cache: its path relative to the root}."""
         if not (self.opts.state_dir / metadata_cache.FILE).exists():
             return {}
+        prefix = os.path.join(os.path.abspath(self.root), "")
         with MetadataCache(self.opts.state_dir) as cache:
-            return {lyrion.md5(url): relative(path, self.root) for path in cache.paths(self.root)
-                    if (url := self.opts.lyrion.url(Path(path)))}
+            rels = [path[len(prefix):] for path in cache.paths(self.root)]
+        return {lyrion.md5(self.opts.lyrion.url_of(rel)): rel for rel in rels}
 
     def _tracks(self):
         """(_cached(), its Matcher without play counts), read again when the cache changes.
