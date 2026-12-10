@@ -438,6 +438,17 @@ def test_pass_waits_for_the_scan_before_moving_and_before_the_carry_over(misplac
     assert misplaced.row("tracks_persistent", "A/B/01 Un.m4a")["playCount"] == 7
 
 
+def test_files_from_outside_the_library_wait_for_no_scan(server, no_pause, lines, tmp_path):
+    root = tmp_path / "Music"
+    db = lyrion.Lyrion(tmp_path / "persist.db", "/music", root, tmp_path / "backups",
+                       scan=lyrion.Scan(server.url, poll=3))
+    server.scans = [True, False]
+    lyrion.await_scan(db, True, lines.log, [tmp_path / "Inbox/A/01 Un.m4a"])
+    assert not server.asked and not no_pause
+    lyrion.await_scan(db, True, lines.log, [tmp_path / "Inbox/A/01 Un.m4a", root / "A/B/01 Un.m4a"])
+    assert no_pause == [3] and "LYRION   scan ended" in lines.text()
+
+
 def test_scan_that_never_ends_leaves_the_journal_to_replay(misplaced, server, capsys):
     server.scans = [True] * 10000
     args = ["--lyrion-url", server.url, "--scan-poll", "0.01", "--scan-timeout", "0.05"]

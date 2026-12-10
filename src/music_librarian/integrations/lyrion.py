@@ -411,10 +411,11 @@ def md5(url):
     return hashlib.md5(url.encode()).hexdigest()
 
 
-def await_scan(db, apply, log):
+def await_scan(db, apply, log, paths=None):
     """Before an applied pass changes files: wait for the end of Lyrion's scan, and go on
-    whether it ended or not."""
-    if db is not None and apply:
+    whether it ended or not. Given the `paths` the pass changes, only when one is in the library,
+    so a file Lyrion may know."""
+    if db is not None and apply and (paths is None or any(db.url(p) for p in paths)):
         db.scan_ended(log)
 
 
