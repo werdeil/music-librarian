@@ -30,7 +30,7 @@ from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
 from music_librarian.media import credit_tags, metadata_cache
 from music_librarian.physical import marks
-from music_librarian.split import decisions
+from music_librarian.split import decisions, guests
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import artists, covers, editor, physical
@@ -80,6 +80,10 @@ def genre_lines(path):
 
 def awaited_lines(path):
     return len(awaited.entries(path.parent))
+
+
+def guest_lines(path):
+    return len(guests.entries(path.parent))
 
 
 def mapping_of(path):
@@ -477,6 +481,7 @@ def register(app, ctx, index, later):
                                           aliases=read_kept(reviews.aliases, alias_lines),
                                           genres=read_kept(genre_review.path, genre_lines),
                                           awaited=read_kept(ctx.state_dir / awaited.FILE, awaited_lines),
+                                          feat=read_kept(ctx.state_dir / guests.FILE, guest_lines),
                                           physical=sum(map(len, marks.load(ctx.state_dir).values())),
                                           covers=len(cover_review.answers.kept())))
 
@@ -514,6 +519,11 @@ def register(app, ctx, index, later):
         return render_template("rules.html", kind="awaited", path=ctx.state_dir / awaited.FILE,
                                edit=edit("awaited"),
                                tracks=awaited.entries(ctx.state_dir))
+
+    @app.get("/reviews/feat/kept")
+    def feat_kept_page():
+        return render_template("rules.html", kind="feat", path=ctx.state_dir / guests.FILE, edit=edit("feat"),
+                               tracks=guests.entries(ctx.state_dir))
 
     @app.get("/reviews/physical/answers")
     def physical_answers_page():

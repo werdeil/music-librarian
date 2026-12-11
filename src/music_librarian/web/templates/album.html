@@ -29,8 +29,9 @@
         <input type="hidden" name="folder" value="{{ folder }}">
         <input type="hidden" name="list" value="{{ work.name }}">
         <input type="hidden" name="at" value="{{ place.at }}">
-        {% if work.name == 'lyrics' %}
-        <button type="submit" class="primary" data-later="{{ t.later }}" data-sorted-out="{{ t.work_next }}"><span data-label>{{ t.later }}</span>
+        {% if work.name in ('lyrics', 'feat') %}
+        <button type="submit" class="primary" data-later="{{ t.later }}" data-sorted-out="{{ t.work_next }}"
+                data-list="{{ work.name }}"><span data-label>{{ t.later }}</span>
             {{- m.icon('next', class="icon icon-after hidden") }}</button>
         {% else %}
         <button type="submit" class="primary">{{ t.later }}</button>
@@ -201,7 +202,8 @@
                 {% endif %}
                 {% set state = lyrics.get(file) %}
                 {% set to_sort = values and state is sameas false and file not in awaited %}
-                <tr{% if to_sort %} class="to-sort"{% endif %}{% if values %} data-row="{{ ns.i }}"{% endif %}>
+                {% set to_fix = file in guests and not guests[file][1] %}
+                <tr{% if to_sort or to_fix %} class="{{ ['to-sort' if to_sort, 'to-fix' if to_fix] | select | join(' ') }}"{% endif %}{% if values %} data-row="{{ ns.i }}"{% endif %}>
                 {% if values %}
                     {% for name in ('disc', 'track') %}
                     {% set input = 't' ~ ns.i ~ '.' ~ name %}
@@ -209,9 +211,16 @@
                     {% endfor %}
                     {% for name in ('title', 'artist', 'composer', 'grouping') %}
                     {% set flag = repeated.get(file, {}).get(name) %}
+                    {% set guest = guests.get(file) if name == 'title' %}
+                    {% set missing = guest and not guest[1] %}
                     {% set input = 't' ~ ns.i ~ '.' ~ name %}
                     <td class="t-{{ name }}" data-label="{{ t['field_' ~ name] }}"><input name="{{ input }}" value="{{ form.get(input, '') if form else values[name] | join('; ') }}" aria-label="{{ t['field_' ~ name] }}"
-                               {%- if flag is not none %} class="repeated" title="{{ t.repeated_differ if flag else t.repeated_same }}"{% endif %}></td>
+                               {%- if flag is not none or missing %} class="{{ ['repeated' if flag is not none, 'guest-missing' if missing] | select | join(' ') }}"{% endif %}
+                               {%- if flag is not none or guest %} title="{{ [t.feat_missing.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
+                        {%- if guest and ctx.requests %}
+                        <label class="guest-keep"><input type="checkbox" data-feat-kept="{{ url_for('keep_guests') }}" data-file="{{ file }}" data-title="{{ input }}"
+                                                         data-failed="{{ t.feat_kept_failed }}"{% if guest[1] %} checked{% endif %}> {{ t.feat_kept_box }}</label>
+                        {%- endif %}</td>
                     {% endfor %}
                     {% set ns.i = ns.i + 1 %}
                 {% else %}
@@ -307,6 +316,12 @@
         {% if ctx.requests and unsorted %}
         <p><button type="submit" form="awaited-form">{{ t.awaited_album_button }}</button></p>
         {% endif %}
+        {% if ctx.requests and guests %}
+        {% set guests_left = guests.values() | rejectattr(1) | list | length %}
+        <p data-feat-left{% if not guests_left %} hidden{% endif %}><button type="submit" form="feat-form"
+            data-one="{{ t.feat_album_button_one }}" data-many="{{ t.feat_album_button_many }}">
+            {{- t.feat_album_button_one if guests_left == 1 else t.feat_album_button_many.format(n=guests_left) }}</button></p>
+        {% endif %}
     </section>
 
     {% if ctx.requests %}
@@ -317,6 +332,11 @@
 </form>
 {% if ctx.requests %}
 <form method="post" action="{{ url_for('await_album_lyrics') }}" id="awaited-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="folder" value="{{ folder }}">
+    {{ m.place_fields(place) }}
+</form>
+<form method="post" action="{{ url_for('keep_album_guests') }}" id="feat-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="folder" value="{{ folder }}">
     {{ m.place_fields(place) }}

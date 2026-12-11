@@ -5,7 +5,8 @@
 {% block content %}
 <p class="back"><a class="button" href="{{ url_for(rules) }}">{{ icon('back') }}{{ title }}</a></p>
 <section>
-    <h2>{{ icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics', 'physical': 'physical'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
+    <h2>{{ icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics', 'physical': 'physical',
+                 'feat': 'feat'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
     {% if not losing %}
     <div class="actions edit-transfer">
         <a class="button" href="{{ url_for('download_file', kind=kind) }}" download>{{ icon('import') }}{{ t.edit_download }}</a>

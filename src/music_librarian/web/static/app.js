@@ -474,7 +474,7 @@
         var form = box.form;
         var shown = document.querySelector("[data-lyrics-toggle='" + box.closest("tr").id + "']");
         var row = shown.closest("tr");
-        var later = document.querySelector("[data-later]");
+        var later = document.querySelector("[data-later][data-list='lyrics']");
 
         box.addEventListener("change", function () {
             var data = new FormData();
@@ -497,6 +497,56 @@
                             : later.dataset.later;
                         later.querySelector(".icon-after").classList.toggle("hidden", !sortedOut);
                     }
+                })
+                .catch(function () {
+                    box.checked = box.defaultChecked;
+                    window.alert(box.dataset.failed);
+                })
+                .then(function () { box.disabled = false; });
+        });
+    });
+}());
+
+// A guest box keeps its title as it is at once, apart from the form; the row, the field, the album's button and
+// Later follow what is left to fix. A mark refused leaves the box as it was.
+(function () {
+    "use strict";
+
+    var form = document.getElementById("album-form");
+    var boxes = Array.prototype.slice.call(document.querySelectorAll("[data-feat-kept]"));
+    var left = document.querySelector("[data-feat-left]");
+    var later = document.querySelector("[data-later][data-list='feat']");
+
+    function update() {
+        var n = boxes.filter(function (box) { return !box.checked; }).length;
+        if (left) {
+            var button = left.querySelector("button");
+            left.hidden = !n;
+            button.textContent = (n === 1 ? button.dataset.one : button.dataset.many).replace("{n}", n);
+        }
+        if (later) {
+            later.querySelector("[data-label]").textContent = n ? later.dataset.later : later.dataset.sortedOut;
+            later.querySelector(".icon-after").classList.toggle("hidden", Boolean(n));
+        }
+    }
+
+    boxes.forEach(function (box) {
+        box.addEventListener("change", function () {
+            var data = new FormData();
+            data.append("csrf", form.elements.namedItem("csrf").value);
+            data.append("folder", form.elements.namedItem("folder").value);
+            data.append("file", box.dataset.file);
+            data.append("kept", box.checked ? "1" : "0");
+            box.disabled = true;
+            fetch(box.dataset.featKept, { method: "POST", body: data })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error(response.statusText);
+                    }
+                    box.defaultChecked = box.checked;
+                    form.elements.namedItem(box.dataset.title).classList.toggle("guest-missing", !box.checked);
+                    box.closest("tr").classList.toggle("to-fix", !box.checked);
+                    update();
                 })
                 .catch(function () {
                     box.checked = box.defaultChecked;

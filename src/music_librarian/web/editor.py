@@ -1,9 +1,9 @@
 """The review answer files edited as text on the dashboard: the split decisions, the artist aliases,
-the genre list and the awaited lyrics. A file is checked whole, then written as typed, only while it
-still holds what the form was read from (its digest); the version it replaced is kept in edits/ in
-the state folder for one step back. A save has the review queue the file bears on built again. The
-text can be downloaded, and a file sent in its place, which the form shows with its changes before
-it is saved.
+the genre list, the awaited lyrics and the guests kept in the title. A file is checked whole, then
+written as typed, only while it still holds what the form was read from (its digest); the version it
+replaced is kept in edits/ in the state folder for one step back. A save has the review queue the
+file bears on built again. The text can be downloaded, and a file sent in its place, which the form
+shows with its changes before it is saved.
 
 A pass or an album's page may write a file between the check of its digest and its replacement
 (split adds the credits it cannot settle, the lyrics found are no longer awaited): an accepted risk,
@@ -25,7 +25,7 @@ from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
 from music_librarian.physical import collection, marks
 from music_librarian.physical import shown as shown_release
-from music_librarian.split import decisions
+from music_librarian.split import decisions, guests
 from music_librarian.web.common import refused
 
 EDITS = "edits"
@@ -101,6 +101,8 @@ def files_of(state_dir: Path, reviews, genre_review, doubts):
                       genre_review.edited),
         awaited=Edited(state_dir / awaited.FILE, awaited.check, awaited.HEADER, "awaited_page",
                        lock=threading.Lock()),
+        feat=Edited(state_dir / guests.FILE, guests.check, guests.HEADER, "feat_kept_page",
+                    lock=threading.Lock()),
         physical=Edited(state_dir / marks.FILE, lambda text: marks.check(text, folders()), marks.HEADER,
                         "physical_answers_page", "physical", marks.LOCK,
                         shown=lambda: marks.as_text(marks.load(state_dir), releases()),

@@ -22,6 +22,7 @@ from music_librarian.lyrics import INSTRUMENTAL, awaited, is_instrumental
 from music_librarian.media import artwork, fields, metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.physical import marks
+from music_librarian.split import guests
 from music_librarian.split.rules import guests_missing, names_of
 from music_librarian.web import query
 from music_librarian.web.common import ByBuild
@@ -83,6 +84,7 @@ class Catalog:
     started: float = 0.0   # time.monotonic() when its build started
     counted: dict = dataclass_field(default_factory=dict)   # {view: preset_counts() of every track}
     credited: dict | None = None   # artists_of() every track, once asked
+    featured: list = dataclass_field(default_factory=list)   # (Track, artist, title) of those flagged feat
 
     def artists(self):
         if self.credited is None:
@@ -109,7 +111,21 @@ def with_awaited(catalog, marked):
     albums = [replace(a, without_lyrics=a.without_lyrics - len(names[a.folder]), awaited=len(names[a.folder]))
               if a.folder in names else a for a in catalog.albums]
     tracks = [flagged.get(id(t), t) for t in catalog.tracks] if flagged else catalog.tracks
-    return Catalog(albums, tracks, catalog.bare, dict(names), catalog.started)
+    return replace(catalog, albums=albums, tracks=tracks, awaited=dict(names), counted={})
+
+
+def with_kept_guests(catalog, kept):
+    """The catalog with its tracks flagged feat that `kept` (a guests.Kept) holds no longer flagged,
+    and left out of their album's count."""
+    held = {(t.folder, t.name) for t, artist, title in catalog.featured if kept.holds(artist, title)}
+    if not held:
+        return catalog
+    per_folder = Counter(folder for folder, _ in held)
+    albums = [replace(a, feat=a.feat - per_folder[a.folder]) if a.folder in per_folder else a
+              for a in catalog.albums]
+    tracks = [replace(t, flags=t.flags - {"feat"}) if (t.folder, t.name) in held else t
+              for t in catalog.tracks]
+    return replace(catalog, albums=albums, tracks=tracks, counted={})
 
 
 def with_reread(catalog, reread):
@@ -117,7 +133,7 @@ def with_reread(catalog, reread):
     if not reread:
         return catalog
     albums = [replace(a, **reread[a.folder]) if a.folder in reread else a for a in catalog.albums]
-    return Catalog(albums, catalog.tracks, catalog.bare, catalog.awaited, catalog.started)
+    return replace(catalog, albums=albums)
 
 
 def with_settled(catalog, settled):
@@ -125,7 +141,7 @@ def with_settled(catalog, settled):
     if not settled:
         return catalog
     albums = [replace(a, without_lyrics=0) if a.folder in settled else a for a in catalog.albums]
-    return Catalog(albums, catalog.tracks, catalog.bare, catalog.awaited, catalog.started)
+    return replace(catalog, albums=albums)
 
 
 @dataclass
@@ -494,10 +510,10 @@ class Kept:
 
 class Index:
     """The albums of the metadata cache, one per folder holding tracks, and their tracks, rebuilt
-    when the cache changes. A file gone from the library since it was cached is left out. The
-    awaited tracks are laid over the last build whenever their file changes, without a rebuild, and
-    so are the albums whose page found no track left to sort out (see settle), and the album fields
-    their page found differing and the problems it found with their years (see reread)."""
+    when the cache changes. A file gone from the library since it was cached is left out. The awaited
+    tracks and the guests kept are laid over the last build whenever their file changes, without a
+    rebuild, and so are the albums whose page found no track left to sort out (see settle), and the
+    album fields their page found differing and the problems it found with their years (see reread)."""
 
     def __init__(self, root: Path, state_dir: Path):
         self.root, self.state_dir = root, state_dir
@@ -535,7 +551,7 @@ class Index:
         return None if built is None else self._laid(built)
 
     def _laid(self, built):
-        stamp = awaited_stamp(self.state_dir)
+        stamp = file_stamp(self.state_dir / awaited.FILE), file_stamp(self.state_dir / guests.FILE)
         with self.lock:
             self.settled = {rel: at for rel, at in self.settled.items() if at > built.started}
             self.reread = {rel: seen for rel, seen in self.reread.items() if seen[0] > built.started}
@@ -544,7 +560,8 @@ class Index:
                                                                 for rel, found in reread.items()))
             held = self.marked.get(built)
             if held is None or held[0] != over:
-                laid = with_awaited(built, awaited.Awaited(self.state_dir))
+                laid = with_kept_guests(with_awaited(built, awaited.Awaited(self.state_dir)),
+                                        guests.Kept(self.state_dir))
                 held = self.marked.put(built, (over, with_reread(with_settled(laid, over[1]), reread)))
             return held[1]
 
@@ -605,7 +622,9 @@ class Index:
         place = {id(read.track): (order[rels[folder]], *read.order) for folder, kept in folders.items()
                  for read in kept}
         tracks.sort(key=lambda t: place[id(t)])
-        return Catalog(albums, tracks, without, started=started)
+        featured = [(read.track, guests.artist_of(read.easy.get("artist", [])), first(read.easy, "title"))
+                    for kept in folders.values() for read in kept if read.feat]
+        return Catalog(albums, tracks, without, started=started, featured=featured)
 
 
 @dataclass(frozen=True)
@@ -966,10 +985,10 @@ def without_lyrics(albums, later=None):
                   key=lambda a: (later.get(a.folder, 0.0), -a.without_lyrics, a.folder))
 
 
-def awaited_stamp(state_dir: Path):
-    """What changes when the awaited tracks do: the time and size of their file, None without one."""
+def file_stamp(path: Path):
+    """What changes when the file does: its time and size, None without it."""
     try:
-        st = os.stat(state_dir / awaited.FILE)
+        st = os.stat(path)
     except OSError:
         return None
     return st.st_mtime_ns, st.st_size

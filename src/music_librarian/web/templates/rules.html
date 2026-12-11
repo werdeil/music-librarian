@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set title = {'genres': t.rules_genres, 'aliases': t.rules_aliases, 'decisions': t.rules_decisions,
-                'awaited': t.rules_awaited, 'physical': t.rules_physical}[kind] %}
+                'awaited': t.rules_awaited, 'physical': t.rules_physical, 'feat': t.rules_feat}[kind] %}
 {% block title %}{{ title }} · music-librarian{% endblock %}
 {% import "_macros.html" as m %}
 {% import "_apply_answers.html" as a %}
@@ -8,11 +8,12 @@
 {% set review = {'genres': ('review_genres', t.genre_review), 'aliases': ('review_dedupe', t.dedupe_review),
                  'decisions': ('review_split', t.split_review),
                  'awaited': ('missed_lyrics', t.tracks_without_lyrics_title),
-                 'physical': ('review_physical', t.physical_review)}[kind] %}
+                 'physical': ('review_physical', t.physical_review), 'feat': ('feat_albums', t.tile_feat)}[kind] %}
 <p class="back">{% if request.args.get('review') %}<a class="button" href="{{ url_for(review[0]) }}">{{ m.icon('back') }}{{ review[1] }}</a>
 {%- else %}<a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a>{% endif %}</p>
 <section>
-    <h2>{{ m.icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics', 'physical': 'physical'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
+    <h2>{{ m.icon({'genres': 'genres', 'aliases': 'dedupe', 'decisions': 'split', 'awaited': 'lyrics', 'physical': 'physical',
+                   'feat': 'feat'}[kind]) }}{{ title }} <code class="aside">{{ path.name }}</code></h2>
     <p class="muted">{{ t['rules_' ~ kind ~ '_intro'] }}</p>
     {% if edit.saved or edit.restored %}
     <div class="recorded panel panel-done">
@@ -87,6 +88,22 @@
             <tbody>
             {% for artist, title, album, duration in tracks %}
                 <tr><td>{{ artist }}</td><td>{{ title }}</td><td>{{ album }}</td><td>{{ duration }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% endif %}
+
+    {% elif kind == 'feat' %}
+        {% if not tracks %}
+        <p class="muted">{{ t.rules_empty }}</p>
+        {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>{{ t.field_artist }}</th><th>{{ t.field_title }}</th></tr></thead>
+            <tbody>
+            {% for artist, title in tracks %}
+                <tr><td>{{ artist }}</td><td>{{ title }}</td></tr>
             {% endfor %}
             </tbody>
         </table>

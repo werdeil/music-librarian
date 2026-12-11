@@ -4,7 +4,6 @@ collection the last physical pass kept, never Discogs; the answers go to physica
 next pass."""
 import difflib
 import json
-import os
 from pathlib import Path
 
 from flask import abort, redirect, render_template, request, url_for
@@ -12,6 +11,7 @@ from flask import abort, redirect, render_template, request, url_for
 from music_librarian.physical import Track, collection, marks, plan, shown
 from music_librarian.physical.matching import LibraryAlbum, loose, pair_key, words
 from music_librarian.web.common import ByBuild
+from music_librarian.web.library import file_stamp
 
 DISCOGS_RELEASE = "https://www.discogs.com/release/"
 FOUND = 12
@@ -38,14 +38,6 @@ def library_of(catalog):
     for folder, album in albums.items():
         album.compilation = all(t.compilation for t in tracks[folder])
     return list(albums.values()), tracks
-
-
-def stamp_of(path):
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    return st.st_mtime_ns, st.st_size
 
 
 def search(albums, text):
@@ -78,7 +70,7 @@ class Doubts:
     def _worked_out(self, catalog):
         if catalog is None:
             return None
-        stamp = stamp_of(self.ctx.state_dir / collection.FILE), stamp_of(self.ctx.state_dir / marks.FILE)
+        stamp = file_stamp(self.ctx.state_dir / collection.FILE), file_stamp(self.ctx.state_dir / marks.FILE)
         held = self.built.get(catalog)
         if held is None or held[0] != stamp:
             kept = collection.kept(self.ctx.state_dir)

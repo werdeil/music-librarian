@@ -113,6 +113,11 @@ EN = {
     "rules_awaited_link": "Lyrics awaited ({n})",
     "rules_awaited_intro": ("The tracks whose lyrics no provider carries yet, marked from their album's "
                             "page: every tag update looks them up again."),
+    "rules_feat": "Guests kept in the title",
+    "rules_feat_link": "Kept ({n})",
+    "rules_feat_intro": ("The tracks whose title names a guest the artist lacks, kept as they are from "
+                         "their album's page: the list of guests in the title only leaves them out until "
+                         "their artist or title changes."),
     "rules_genres_intro": ("Each validated genre, the names that stand for it and the tracks of the "
                            "library it gathers: the import and the tag update write these genres."),
     "rules_aliases_intro": ("The spellings rewritten as another name, and the artists known to differ: "
@@ -167,6 +172,7 @@ EN = {
     "edit_aliases_unreadable": "expected “VARIANT => NAME” or “NAME != OTHER”.",
     "edit_genres_unreadable": "expected a genre before the colon.",
     "edit_awaited_unreadable": "expected “ARTIST — TITLE — ALBUM — M:SS”, with an artist and a title.",
+    "edit_feat_unreadable": "expected “ARTIST — TITLE”, with an artist and a title.",
     "edit_physical_unreadable": ("expected “RELEASE = ARTIST — TITLE”, “RELEASE != ARTIST — TITLE” or "
                                  "“RELEASE -> FOLDER”."),
     "edit_folder": "“{value}” is no folder of the library.",
@@ -591,8 +597,13 @@ EN = {
     "tile_dates": "Albums with years to fix",
     "tile_feat": "Guests in the title only",
     "feat_page_intro": ("A title names a guest after a feat. that the artist tag lacks: "
-                        "edit artist and title together."),
-    "feat_none": "Every guest a title names is in its artist tag.",
+                        "edit artist and title together, or keep the track as it is."),
+    "feat_missing": "Guest the artist lacks: {names}",
+    "feat_album_button_one": "Keep the marked title as it is",
+    "feat_album_button_many": "Keep the {n} marked titles as they are",
+    "feat_kept_box": "Keep as it is",
+    "feat_kept_failed": "Mark not saved: try again.",
+    "feat_none": "Every guest a title names is in its artist tag, or kept as it is.",
     "feat_tracks_link": "See the tracks",
     "dates_title": "Years to fix",
     "dates_page_intro": "Tracks lack the year of the edition owned, alone (YYYY).",
