@@ -28,6 +28,7 @@ from music_librarian.web.common import paged, when
 from music_librarian.web.library import Refreshed, cache_stamp
 
 PAGE = 50
+KIND = "orphans"
 SUGGESTIONS = 8
 STATES = ("waiting", "settled", "ignored")
 SCAN_ANSWERS = ("started", "running", "unreachable")
@@ -60,8 +61,8 @@ def present(root, rels):
 
 
 class Orphans:
-    def __init__(self, ctx):
-        self.root = ctx.root
+    def __init__(self, ctx, later):
+        self.root, self.later = ctx.root, later
         self.opts = playcounts.Options(root=ctx.root, lyrion=ctx.lyrion, state_dir=ctx.state_dir)
         self.lock = threading.Lock()
         self.tracks = None
@@ -108,13 +109,16 @@ class Orphans:
 
     def state(self, wait=False):
         """(what was built, its orphans by what settles them as [(orphan, its track or None)] under
-        each of STATES); None, None until first built, the second None when persist.db is
-        unreadable. With `wait`, a build that runs is waited for (see Refreshed.awaited)."""
+        each of STATES, those waiting that Later put off last); None, None until first built, the
+        second None when persist.db is unreadable. With `wait`, a build that runs is waited for (see
+        Refreshed.awaited)."""
         built = self.built.awaited() if wait else self.built.get()
         if built is None or built.error:
             return built, None
         found = playcounts.sorted_out(built.orphans, self.opts.matches, built.filed)
-        return built, dict(waiting=[(orphan, None) for orphan in found["waiting"]],
+        waiting = found["waiting"]
+        waiting = [waiting[i] for i in self.later.order(KIND, range(len(waiting)), lambda i: waiting[i].key)]
+        return built, dict(waiting=[(orphan, None) for orphan in waiting],
                            settled=found["journal"] + found["case"] + found["matched"] + found["gone"]
                            + [(orphan, None) for orphan in found["deleted"]],
                            ignored=[(orphan, None) for orphan in found["ignored"]])
@@ -129,11 +133,11 @@ class Orphans:
                     last=when(orphan.last_played) if orphan.last_played else "")
 
 
-def register(app, ctx):
+def register(app, ctx, later):
     """Add the Lyrion pages to the app; return the function that counts the orphans awaiting an
     answer, None until first built or without Lyrion (counted once per request), and the Refreshed
-    values the pages show."""
-    orphans = Orphans(ctx) if ctx.lyrion else None
+    values the pages show. `later` is the reviews.Postponed the orphans put off are kept in."""
+    orphans = Orphans(ctx, later) if ctx.lyrion else None
 
     def waiting():
         if "orphans_waiting" not in g:
@@ -170,13 +174,14 @@ def register(app, ctx):
             state = "settled" if sorted_out["settled"] and not sorted_out["waiting"] else "waiting"
         rows, page, pages = paged(sorted_out[state], PAGE)
         matched, _, deleted = decisions.load(orphans.opts.matches)
+        put_off = later.times(KIND) if state == "waiting" else {}
         return render_template(
             "lyrion.html", state=state, counts={name: len(sorted_out[name]) for name in STATES},
             rows=[dict(orphans.shown(orphan), target=target,
                        gone=target is not None and target not in built.filed,
                        deleted=orphan.key in deleted,
                        why=None if orphan.key in matched or orphan.key in deleted
-                       else built.why[orphan.key])
+                       else built.why[orphan.key], postponed=orphan.key in put_off)
                   for orphan, target in rows],
             page=page, pages=pages, zeroed=built.zeroed, dpsv=built.dpsv, done=recorded(built),
             scan_asked=scan_asked())
@@ -243,5 +248,17 @@ def register(app, ctx):
         if after is None:
             return redirect(url_for("lyrion_page", done=key))
         return redirect(url_for("lyrion_orphan", key=after, done=key))
+
+    @app.post("/lyrion/orphans/<key>/later")
+    def orphan_later(key):
+        """Put the orphan off to the end of those waiting, then open the one now in its place."""
+        if orphans is None:
+            abort(404)
+        built, sorted_out = orphans.state()
+        if sorted_out is None or key not in built.by_key:
+            abort(404)
+        after = following(sorted_out, key)
+        later.put(KIND, key)
+        return redirect(url_for("lyrion_orphan", key=after) if after else url_for("lyrion_page"))
 
     return waiting, ((orphans.built,) if orphans else ())

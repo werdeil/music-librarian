@@ -21,7 +21,7 @@ from music_librarian.web.passes import OPTIONS
 WORK_LISTS = {"repeats": "repeated_values", "mixed": "mixed_albums", "dates": "dated_albums",   # its page
               "lyrics": "missed_lyrics", "feat": "feat_albums",
               "search": "library_page"}
-POSTPONED = ("lyrics", "mixed", "dates", "feat")   # the work lists whose albums Later puts off
+POSTPONED = ("lyrics", "mixed", "dates", "feat", "repeats")   # the work lists whose albums Later puts off
 LASTING = f"max-age={365 * 24 * 3600}, immutable"   # for a URL that changes with what it serves
 COMPRESSED = {"text/html", "text/css", "text/javascript", "text/plain", "application/json",
               "application/manifest+json", "image/svg+xml"}

@@ -24,7 +24,7 @@ from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
 MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
 LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
-          "feat": library.with_feat}
+          "feat": library.with_feat, "repeats": library.with_repeats}
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 
 
@@ -273,9 +273,10 @@ def register(app, ctx, index, later):
         everything = index.get()
         if everything is None:
             return render_template("repeats.html", building=True)
-        albums = library.with_repeats(everything)
+        albums = ordered("repeats", everything)
         shown, page, pages = paged(albums, library.PAGE)
-        return render_template("repeats.html", items=shown, offset=(page - 1) * library.PAGE,
+        return render_template("repeats.html", items=shown, postponed=later.times("repeats"),
+                               offset=(page - 1) * library.PAGE,
                                tracks=sum(a.repeated for a in albums), count=len(albums),
                                page=page, pages=pages)
 

@@ -1,5 +1,6 @@
 """Lyrion's orphan play counts on the dashboard (web/playcounts.py)."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+import re
 import sqlite3
 import time
 
@@ -78,8 +79,7 @@ def test_no_tab_without_lyrion(lib, tmp_path, serve):
 
 def test_tab_tile_and_list(d):
     home = page(d, "/")
-    assert '<span class="count" title="Orphans awaiting an answer">2</span>' in home
-    assert "<b>2</b> orphan Lyrion play counts" in home
+    assert '>Lyrion</a>' in home and "<b>2</b> orphan Lyrion play counts" in home
     text = page(d, "/lyrion")
     assert "Waiting (2)" in text and "Settled (0)" in text and "Ignored (0)" in text
     assert text.index(OLD) < text.index(OTHER)                       # the most played first
@@ -94,7 +94,7 @@ def test_orphan_page_suggests_the_closest_tracks(d):
     assert "Orphans awaiting an answer: 2" in text and "Plays: 7" in text
     assert text.index(f'value="{TRACK}" checked') < text.index("02 Sorry.m4a") < text.index("Mustapha")
     assert '<span class="status note-likely">100 %</span>' in text
-    assert f'/lyrion/orphans/{d.key(OTHER)}"' in text                  # later
+    assert f'formaction="/lyrion/orphans/{d.key(OLD)}/later"' in text
     assert "Mustapha" in page(d, f"/lyrion/orphans/{d.key(OLD)}?q=queen JAZZ")
     assert "Formation.m4a\" checked" not in page(d, f"/lyrion/orphans/{d.key(OLD)}?q=queen")
     assert "No track matches." in page(d, f"/lyrion/orphans/{d.key(OLD)}?q=nothing")
@@ -233,3 +233,30 @@ def test_scan_asked_for_from_the_page(lib, tmp_path, serve, database, server):
 def test_no_scan_without_lyrion_url(d):
     assert "Set LYRION_URL" in page(d, "/lyrion") and "Start a scan" not in page(d, "/lyrion")
     assert post(d, "/lyrion/scan").status_code == 404
+
+
+def badge(text):
+    """The count of the header's Reviews link, 0 for none."""
+    found = re.search(r'title="Questions awaiting an answer">(\d+)</span>', text)
+    return int(found[1]) if found else 0
+
+
+def test_the_orphans_among_the_reviews(d):
+    text = page(d, "/reviews")
+    card = text[text.index("Orphan play counts</h2>"):].split("</section>")[0]
+    assert '<span class="tile-value">2</span> <span>orphans to settle</span>' in card
+    assert 'href="/lyrion">See the list</a>' in card and 'action="/reviews/orphans/switch"' in card
+    counted = badge(page(d, "/"))
+    d.client.post("/reviews/orphans/switch", data={"csrf": d.token, "on": "0"})
+    home = page(d, "/")
+    assert "orphan Lyrion play counts" not in home and badge(home) == counted - 2
+
+
+def test_later_puts_an_orphan_off_to_the_end(d):
+    assert f'class="button primary" href="/lyrion/orphans/{d.key(OLD)}">Review</a>' in page(d, "/lyrion")
+    response = post(d, f"/lyrion/orphans/{d.key(OLD)}/later")
+    assert response.headers["Location"] == f"/lyrion/orphans/{d.key(OTHER)}"
+    text = page(d, "/lyrion")
+    mark = '<span class="badge own-line">later</span>'
+    assert text.index(OTHER) < text.index(OLD) < text.index(mark) and text.count(mark) == 1
+    assert post(d, "/lyrion/orphans/nothing/later").status_code == 404

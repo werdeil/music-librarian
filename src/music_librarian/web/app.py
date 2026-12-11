@@ -135,14 +135,14 @@ def create_app(ctx: Context, build_now=False):
     token = security.register(app, ctx)
     index = library.Index(ctx.root, ctx.state_dir)
     later = reviews.Postponed(ctx.state_dir)
-    waiting, queues = reviews.register(app, ctx, index, later)
+    orphans_waiting, orphans = playcounts.register(app, ctx, later)
+    waiting, queues = reviews.register(app, ctx, index, later, orphans_waiting if ctx.lyrion else None)
     history.register(app, ctx)
     albums.register(app, ctx, index, later)
     uploads.register(app, ctx)
     failed.register(app, ctx)
     deezer.register(app, ctx)
     deezer.register_extension(app, ctx)
-    orphans_waiting, orphans = playcounts.register(app, ctx)
     built_in_background = (index.albums, *queues, *orphans)
     credit_queue, genre_queue = queues
     shows = {"library_page": (index.albums,), "artist_page": (index.albums,),
@@ -161,7 +161,6 @@ def create_app(ctx: Context, build_now=False):
         return dict(lang=lang, t=TRANSLATIONS[lang], ctx=ctx, version=__version__, csrf=token,
                     num=lambda n: f"{n:,}".replace(",", TRANSLATIONS[lang]["thousands"]),
                     waiting_total=lambda: sum(n or 0 for n in waiting().values()), activity=activity(),
-                    orphans_waiting=orphans_waiting,
                     rebuilding=request.endpoint in shows and not settled(request.endpoint),
                     cover_url=cover_url, build_percent=lambda: build_percent(request.endpoint), place=place(),
                     small_cover=artwork.SMALL)
@@ -273,11 +272,9 @@ def create_app(ctx: Context, build_now=False):
     def to_do(inbox):
         """What the Library section shows, `inbox` as inbox_state() returns it: `stats` None until
         the index is first built, `building` while a rebuild runs behind the figures shown."""
-        everything = index.get()
         stats = index.stats()
         downloads = deezer_state(ctx)
-        todo = dict(waiting(), failed=len(inbox or ()), orphans=orphans_waiting(),
-                    repeats=None if everything is None else sum(a.repeated for a in everything),
+        todo = dict(waiting(), failed=len(inbox or ()),
                     deezer_arl=int(bool(downloads and (downloads["refused"] or not downloads["arl"]))))
         return dict(todo=todo, switched_off=set(reviews.KINDS) - set(todo), stats=stats,
                     scanned=library.cache_stamp(ctx.state_dir)[0] is not None,

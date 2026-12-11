@@ -82,7 +82,7 @@ def test_album_put_off_goes_to_the_end_of_the_list(d):
     listed = d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
     assert listed.index("C/D") < listed.index("A/B")
     assert 'href="/library/album?folder=C/D&amp;list=mixed&amp;at=0">Review</a>' in listed
-    assert d.client.post("/library/album/later", data={**later, "list": "repeats"}).status_code == 404
+    assert d.client.post("/library/album/later", data={**later, "list": "search"}).status_code == 404
 
 
 def test_no_album_inconsistent(tmp_path, make_track, serve):
