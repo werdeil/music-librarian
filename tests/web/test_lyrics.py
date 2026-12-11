@@ -231,7 +231,7 @@ def test_track_marked_awaited(d):
     page = d.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
     assert 'data-file="02 T2.m4a"' in page and 'title="See and edit the lyrics">awaited</button>' in page
     assert re.search(r'data-file="02 T2.m4a"[^>]* checked>', page)
-    assert "Lyrics awaited for every track without lyrics" in page
+    assert "every track without lyrics" not in page                       # a box per track only
     assert tile(d) == 1
     lyrics_page = settled(d, "/library/lyrics")
     assert DETAIL + '1 / 3</span>' in lyrics_page and "Answers (1)" in lyrics_page
@@ -243,14 +243,13 @@ def test_track_marked_awaited(d):
 
 
 def test_album_marked_awaited_leaves_the_review(d):
-    response = d.client.post("/library/album/awaited",
-                             data={"csrf": d.token, "folder": "Beyonce/4", "list": "lyrics", "at": "0"})
-    assert response.location.endswith("/library/lyrics")                 # no other album left
+    for name in ("02 T2.m4a", "03 T3.m4a"):
+        assert mark(d, name).get_json() == {"awaited": True}
     assert tile(d) is None
+    gone = d.client.post("/library/album/awaited", data={"csrf": d.token, "folder": "Beyonce/4"})
+    assert gone.status_code == 404
     page = settled(d, "/library/lyrics")
     assert "Every track without lyrics is sorted out." in page and "Answers (2)" in page
-    album = d.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert "Lyrics awaited for every track without lyrics" not in album
 
 
 def test_tracks_without_lyrics_on_the_reviews_page(d):

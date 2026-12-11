@@ -156,13 +156,22 @@ def test_taking_it_replaces_folder_jpg_alone(d, settled, looked_up):
     assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {"A/Small": {"sizes": [200, 1200],
                                                                                    "kept": False}}
     page = d.client.get(answer.location, headers=EN).get_data(as_text=True)
-    assert "replacement queued" in page and "B – Mid" in page and "Question 1 of 1" in page
+    assert "cover replaced" in page and "B – Mid" in page and "Question 1 of 1" in page
+    assert 'action="/reviews/covers/taken/undo"' in page and 'name="request" value="1"' in page
     assert card(d.client.get("/reviews", headers=EN).get_data(as_text=True)) == (1, 500)
     d.requests.tick(Log())
     assert asked.code == 0
     assert artwork.image_size((d.ctx.root / "A/Small/folder.jpg").read_bytes())[1:] == (1200, 1200)
     assert artwork.image_size(tags.read_cover(d.ctx.root / "A/Small/01 T1.flac"))[1:] == (200, 200)
     assert len(looked_up) == 1
+    undone = d.client.post("/reviews/covers/taken/undo",
+                           data={"csrf": d.token, "folder": "A/Small", "request": "1", "from": "0"})
+    assert undone.location.endswith("/reviews/covers?from=0")
+    assert json.loads((d.ctx.state_dir / covers.FILE).read_text()) == {}
+    (back,) = d.requests.pending()
+    assert (back.command, back.apply) == ("undo", True)
+    d.requests.tick(Log())
+    assert artwork.image_size((d.ctx.root / "A/Small/folder.jpg").read_bytes())[1:] == (200, 200)
 
 
 def send(d, data, name="cover.jpg", folder="A/Small", **form):
@@ -266,3 +275,18 @@ def test_the_list_opens_each_album(d, settled):
     text = d.client.get("/reviews/covers/questions", headers=EN).get_data(as_text=True)
     assert re.findall(r'<span class="work-title">([^<]+)</span>', text) == ["Mid", "Small"]
     assert '<span class="badge">later</span>' in text
+
+
+@pytest.mark.usefixtures("looked_up")
+def test_a_cover_taken_then_taken_back_before_its_pass(d, settled):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data={"csrf": d.token, "folder": "A/Small"}).get_data(as_text=True)
+    name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
+    d.client.post("/reviews/covers/take", data={"csrf": d.token, "folder": "A/Small", "image": name})
+    (asked,) = d.requests.pending()
+    taken = {"csrf": d.token, "folder": "A/Small", "request": str(asked.id)}
+    d.client.post("/reviews/covers/taken/undo", data=taken)
+    assert asked.state == "cancelled" and not d.requests.pending()
+    assert "A – Small" in d.client.get("/reviews/covers", headers=EN).get_data(as_text=True)   # asked again
+    assert d.client.post("/reviews/covers/taken/undo", data={**taken, "folder": "B/Mid"}).status_code == 404

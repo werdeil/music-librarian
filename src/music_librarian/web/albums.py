@@ -437,23 +437,6 @@ def register(app, ctx, index, later):
             guests.release(ctx.state_dir, artist, title)
         return jsonify(kept=wanted)
 
-    @app.post("/library/album/feat/kept")
-    def keep_album_guests():
-        """Keep as they are the album's tracks whose title names a guest their artist lacks, read from
-        the files, then step on in the list of guests in the title only when the album was opened from
-        it, else show it again."""
-        rel = request.form.get("folder", "")
-        folder = library.album_folder(ctx.root, rel)
-        if folder is None:
-            abort(404)
-        if ctx.requests is None:
-            abort(403)
-        listed = guests.Kept(ctx.state_dir).listed(library.tracks_of(folder))
-        guests.keep(ctx.state_dir, [(artist, title) for _, artist, title, _, kept in listed if not kept])
-        if place().get("list") == "feat":
-            return step_on(rel, place()["at"], "feat")
-        return redirect(url_for("album_page", folder=rel, **place()))
-
     @app.post("/library/album/later")
     def album_later():
         """Put the album off to the end of its work list of POSTPONED, unless it left the list,
@@ -473,22 +456,6 @@ def register(app, ctx, index, later):
         if following is None:
             return redirect(url_for(WORK_LISTS[name]))
         return redirect(url_for("album_page", folder=folders[following], list=name, at=following))
-
-    @app.post("/library/album/awaited")
-    def await_album_lyrics():
-        """Mark every track of the album the album list holds without lyrics as awaited, then step
-        on in the list of tracks without lyrics when the album was opened from it, else show it again."""
-        rel = request.form.get("folder", "")
-        if library.album_folder(ctx.root, rel) is None:
-            abort(404)
-        if ctx.requests is None:
-            abort(403)
-        catalog = index.catalog()
-        if catalog is not None:
-            awaited.mark(ctx.state_dir, list(catalog.unsorted(rel).values()))
-        if place().get("list") == "lyrics":
-            return step_on(rel, place()["at"])
-        return redirect(url_for("album_page", folder=rel, **place()))
 
     @app.get("/library/cover")
     def album_cover():

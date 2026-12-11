@@ -313,15 +313,6 @@
             </tbody>
         </table>
         </div>
-        {% if ctx.requests and unsorted %}
-        <p><button type="submit" form="awaited-form">{{ t.awaited_album_button }}</button></p>
-        {% endif %}
-        {% if ctx.requests and guests %}
-        {% set guests_left = guests.values() | rejectattr(1) | list | length %}
-        <p data-feat-left{% if not guests_left %} hidden{% endif %}><button type="submit" form="feat-form"
-            data-one="{{ t.feat_album_button_one }}" data-many="{{ t.feat_album_button_many }}">
-            {{- t.feat_album_button_one if guests_left == 1 else t.feat_album_button_many.format(n=guests_left) }}</button></p>
-        {% endif %}
     </section>
 
     {% if ctx.requests %}
@@ -330,17 +321,5 @@
     </div>
     {% endif %}
 </form>
-{% if ctx.requests %}
-<form method="post" action="{{ url_for('await_album_lyrics') }}" id="awaited-form">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="hidden" name="folder" value="{{ folder }}">
-    {{ m.place_fields(place) }}
-</form>
-<form method="post" action="{{ url_for('keep_album_guests') }}" id="feat-form">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="hidden" name="folder" value="{{ folder }}">
-    {{ m.place_fields(place) }}
-</form>
-{% endif %}
 
 {% endblock %}
