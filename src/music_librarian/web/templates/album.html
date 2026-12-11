@@ -44,6 +44,7 @@
 {% else %}
 <p class="back"><a class="button" href="{{ url_for('library_page') }}">{{ m.icon('back') }}{{ t.library }}</a></p>
 {% endif %}
+{% if recorded %}{{ m.album_answer(t, csrf, recorded) }}{% endif %}
 {% if followed %}{{ m.followed_pass(t, ctx, csrf, followed, folder, place) }}{% endif %}
 
 {% if preview %}

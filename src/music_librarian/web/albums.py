@@ -206,7 +206,7 @@ def register(app, ctx, index, later):
                                total=None if total is None else history.duration(total),
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
-                               followed=followed(rel), work=work, physical=owned,
+                               followed=followed(rel), work=work, physical=owned, recorded=recorded(),
                                guests={file: (missing, kept) for file, _, _, missing, kept
                                        in guests.Kept(ctx.state_dir).listed(tracks)},
                                covers=library.album_covers(ctx.state_dir, folder), **shown)
@@ -229,6 +229,7 @@ def register(app, ctx, index, later):
         shown, page, pages = paged(albums, library.PAGE)
         warm(*[a.folder for a in shown[:AHEAD]])
         return render_template("lyrics.html", items=shown, postponed=later.times("lyrics"),
+                               recorded=recorded(),
                                offset=(page - 1) * library.PAGE,
                                tracks=sum(a.without_lyrics for a in albums), count=len(albums),
                                page=page, pages=pages,
@@ -263,7 +264,7 @@ def register(app, ctx, index, later):
             return render_template("feat.html", building=True)
         albums = ordered("feat", everything)
         shown, page, pages = paged(albums, library.PAGE)
-        return render_template("feat.html", items=shown, postponed=later.times("feat"),
+        return render_template("feat.html", items=shown, postponed=later.times("feat"), recorded=recorded(),
                                offset=(page - 1) * library.PAGE,
                                tracks=sum(a.feat for a in albums), count=len(albums), page=page, pages=pages,
                                kept=len(guests.entries(ctx.state_dir)))
@@ -449,10 +450,12 @@ def register(app, ctx, index, later):
         if ctx.requests is None:
             abort(403)
         listed = guests.Kept(ctx.state_dir).listed(library.tracks_of(folder))
-        guests.keep(ctx.state_dir, [(artist, title) for _, artist, title, _, kept in listed if not kept])
+        kept = [(artist, title) for _, artist, title, _, held in listed if not held]
+        guests.keep(ctx.state_dir, kept)
+        done = answered("feat", rel, kept)
         if place().get("list") == "feat":
-            return step_on(rel, place()["at"], "feat")
-        return redirect(url_for("album_page", folder=rel, **place()))
+            return step_on(rel, place()["at"], "feat", done)
+        return redirect(url_for("album_page", folder=rel, done=done, **place()))
 
     @app.post("/library/album/later")
     def album_later():
@@ -465,14 +468,57 @@ def register(app, ctx, index, later):
             later.put(name, rel)
         return step_on(rel, request.form.get("at", 0, type=int), name)
 
-    def step_on(rel, at, name="lyrics"):
+    def step_on(rel, at, name="lyrics", done=None):
         """Open the album of the work list `name` now standing at `at`, where `rel` stood, the first
-        one past the end; the list once none but `rel` is left."""
+        one past the end; the list once none but `rel` is left. `done`, an answered(), shows there."""
         folders = [a.folder for a in work_list(name) or []]
         following = next((i for i in (at, 0) if i < len(folders) and folders[i] != rel), None)
+        shown = {"done": done} if done else {}
         if following is None:
-            return redirect(url_for(WORK_LISTS[name]))
-        return redirect(url_for("album_page", folder=folders[following], list=name, at=following))
+            return redirect(url_for(WORK_LISTS[name], **shown))
+        return redirect(url_for("album_page", folder=folders[following], list=name, at=following, **shown))
+
+    def answered(kind, rel, items):
+        """The answer an album's button gave, `items` the tracks it marked, as the redirect carries it
+        for its undo (see recorded)."""
+        return json.dumps(dict(kind=kind, folder=rel, items=items, **place()), ensure_ascii=False)
+
+    def recorded():
+        """The answer ?done= carries: {kind, name, count, done}, its album's name and the count of
+        tracks it marked; None without one."""
+        try:
+            done = json.loads(request.args.get("done", ""))
+        except ValueError:
+            return None
+        if not isinstance(done, dict) or done.get("kind") not in ("awaited", "feat"):
+            return None
+        rel = done.get("folder")
+        name = next((a.title for a in index.get() or () if a.folder == rel), None) or rel
+        return dict(kind=done["kind"], name=name, count=len(done.get("items") or ()),
+                    done=request.args["done"])
+
+    @app.post("/library/album/answer/undo")
+    def undo_album_answer():
+        """Take back the answer an album's button gave, then open that album again, at its place in
+        its work list."""
+        if ctx.requests is None:
+            abort(403)
+        try:
+            done = json.loads(request.form.get("done", ""))
+            kind, rel, items = done["kind"], done["folder"], done["items"]
+        except (ValueError, KeyError, TypeError):
+            abort(400)
+        if library.album_folder(ctx.root, rel) is None:
+            abort(404)
+        if kind == "awaited":
+            awaited.unmark(ctx.state_dir, [dict(item) for item in items])
+        elif kind == "feat":
+            for artist, title in items:
+                guests.release(ctx.state_dir, artist, title)
+        else:
+            abort(400)
+        back = {key: done[key] for key in ("list", "at") if key in done and done.get("list") in WORK_LISTS}
+        return redirect(url_for("album_page", folder=rel, **back))
 
     @app.post("/library/album/awaited")
     def await_album_lyrics():
@@ -484,11 +530,13 @@ def register(app, ctx, index, later):
         if ctx.requests is None:
             abort(403)
         catalog = index.catalog()
-        if catalog is not None:
-            awaited.mark(ctx.state_dir, list(catalog.unsorted(rel).values()))
+        marked = list(catalog.unsorted(rel).values()) if catalog is not None else []
+        awaited.mark(ctx.state_dir, marked)
+        named = ("artist", "title", "album", "duration")
+        done = answered("awaited", rel, [{key: meta.get(key) for key in named} for meta in marked])
         if place().get("list") == "lyrics":
-            return step_on(rel, place()["at"])
-        return redirect(url_for("album_page", folder=rel, **place()))
+            return step_on(rel, place()["at"], done=done)
+        return redirect(url_for("album_page", folder=rel, done=done, **place()))
 
     @app.get("/library/cover")
     def album_cover():

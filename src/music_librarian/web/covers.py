@@ -11,12 +11,13 @@ from pathlib import Path
 
 from flask import abort, redirect, render_template, request, url_for
 
+from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.editions import album_of, covers
 from music_librarian.media import artwork, tags
-from music_librarian.web import library, thumbs
-from music_librarian.web.common import asked_at, question_list, submit
-from music_librarian.web.passes import keep_upload, upload_path
+from music_librarian.web import history, library, thumbs
+from music_librarian.web.common import asked_at, question_list, refused, submit
+from music_librarian.web.passes import DONE, keep_upload, upload_path
 
 FILE = "cover-review.json"
 
@@ -226,6 +227,25 @@ def register(app, ctx, index, later):
         asked = ctx.requests.submit("cover", options, True)
         done = json.dumps(dict(folder=rel, kind="taken", request=asked.id))
         return redirect(url_for("review_covers", done=done, **asked_at()))
+
+    @app.post("/reviews/covers/taken/undo")
+    def undo_taken():
+        """Take back a cover taken in the review, without confirmation as it was taken: its pass
+        withdrawn while it waits, else the journal it wrote undone, applied; the album then asked
+        about again."""
+        rel = request.form.get("folder", "")
+        asked = ctx.requests.get(request.form.get("request", type=int)) if ctx.requests else None
+        if asked is None or asked.command != "cover" or asked.options.get("folder") != rel:
+            abort(404)
+        if not ctx.requests.cancel(asked.id):
+            if asked.state != DONE:
+                return refused("cover_undo_running", 409)
+            run = runs.get(ctx.state_dir, asked.run_id) if asked.run_id is not None else None
+            journal = history.run_journal(ctx, run)
+            if journal is not None:
+                ctx.requests.submit("undo", {"journal": journal.name}, True)
+        review.answers.put(rel, [])
+        return redirect(url_for("review_covers", **asked_at()))
 
     @app.post("/reviews/covers/keep")
     def keep_cover():

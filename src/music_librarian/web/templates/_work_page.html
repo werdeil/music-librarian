@@ -7,6 +7,7 @@
 {% block content %}
 <p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a></p>
 <section>
+    {% if recorded %}{{ m.album_answer(t, csrf, recorded) }}{% endif %}
     <h2>{{ m.icon(list_name) }}{% block heading %}{% endblock %}</h2>
     <p class="muted">{% block intro %}{% endblock %}</p>
     {% block note %}{% endblock %}

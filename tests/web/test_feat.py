@@ -99,15 +99,23 @@ def test_the_album_button_keeps_its_marked_titles_then_opens_the_next_album(d, b
     built("/library/feat")
     form = {"csrf": d.token, "folder": "A/One"}
     response = d.client.post("/library/album/feat/kept", data={**form, "list": "feat", "at": "0"})
-    assert response.location.endswith("/library/album?folder=C/Two&list=feat&at=0")
-    assert guests.entries(d.state) == [("A", "Song (feat. E)"),
-                                       ("A; Earth, Wind & Fire", "Boogie (feat. Earth, Wind & Fire)")]
+    assert response.location.split("&done=")[0].endswith("/library/album?folder=C/Two&list=feat&at=0")
+    kept = [("A", "Song (feat. E)"), ("A; Earth, Wind & Fire", "Boogie (feat. Earth, Wind & Fire)")]
+    assert guests.entries(d.state) == kept
+    shown = page(d, response.location)
+    assert "Recorded:" in shown and "2 titles kept as they are" in shown
+    done = html.unescape(re.search(r'name="done" value="([^"]+)"', shown)[1])
+    undone = d.client.post("/library/album/answer/undo", data={"csrf": d.token, "done": done})
+    assert undone.location.endswith("/library/album?folder=A/One&list=feat&at=0")
+    assert not guests.entries(d.state)
+    d.client.post("/library/album/feat/kept", data={**form, "list": "feat", "at": "0"})
+    assert guests.entries(d.state) == kept
     listed = page(d, "/library/feat")
     assert "folder=A/One" not in listed and "folder=C/Two" in listed
     text = album(d, list="feat", at=0)
     assert "to-fix" not in text and "data-feat-left hidden" in text
     response = d.client.post("/library/album/feat/kept", data={"csrf": d.token, "folder": "C/Two"})
-    assert response.location.endswith("/library/album?folder=C/Two")
+    assert response.location.split("&done=")[0].endswith("/library/album?folder=C/Two")
     assert "Every guest a title names is in its artist tag, or kept as it is." in page(d, "/library/feat")
 
 

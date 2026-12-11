@@ -245,8 +245,16 @@ def test_track_marked_awaited(d):
 def test_album_marked_awaited_leaves_the_review(d):
     response = d.client.post("/library/album/awaited",
                              data={"csrf": d.token, "folder": "Beyonce/4", "list": "lyrics", "at": "0"})
-    assert response.location.endswith("/library/lyrics")                 # no other album left
+    assert "/library/lyrics?done=" in response.location                  # no other album left
     assert tile(d) is None
+    listed = d.client.get(response.location, headers=EN).get_data(as_text=True)
+    assert "Recorded:" in listed and "2 tracks with lyrics awaited" in listed
+    done = html.unescape(re.search(r'name="done" value="([^"]+)"', listed)[1])
+    undone = d.client.post("/library/album/answer/undo", data={"csrf": d.token, "done": done})
+    assert undone.location.endswith("/library/album?folder=Beyonce/4&list=lyrics&at=0")
+    assert tile(d) == 2
+    d.client.post("/library/album/awaited",
+                  data={"csrf": d.token, "folder": "Beyonce/4", "list": "lyrics", "at": "0"})
     page = settled(d, "/library/lyrics")
     assert "Every track without lyrics is sorted out." in page and "Answers (2)" in page
     album = d.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
