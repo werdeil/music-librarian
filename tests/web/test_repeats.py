@@ -1,5 +1,6 @@
 """The fields holding a value twice or several values, on the dashboard."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+import json
 import html
 import re
 
@@ -68,6 +69,7 @@ def test_repeats_among_the_reviews(d, settled):
     later = {"csrf": d.token, "folder": "A/B", "list": "repeats", "at": "0"}
     assert d.client.post("/library/album/later", data=later).location.endswith("/library/repeats")
     listed = d.client.get("/library/repeats", headers=EN).get_data(as_text=True)
-    assert '<span class="badge">later</span>' in listed
+    assert '<span class="badge">later</span>' not in listed             # all put off: the list starts over
+    assert "repeats" not in json.loads((d.state / "review-later.json").read_text(encoding="utf-8"))
     d.client.post("/reviews/repeats/switch", data={"csrf": d.token, "on": "0"})
     assert 'data-check="repeats"' not in d.client.get("/", headers=EN).get_data(as_text=True)

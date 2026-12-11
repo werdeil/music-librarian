@@ -57,7 +57,7 @@ Five lists of albums to fix, each album opened from them keeping **Previous**, *
 - **guests in the title only**: a title naming a guest after a feat. that none of the track's artist values holds (`split.rules.guests_missing`), artist and title edited together; the track leaves the list once its artist holds the guest or its title drops the feat., or once kept as it is from its album's page, a title at a time, written at once to `state/feat-kept.txt` by its artist and title (`split/guests.py`), until either changes;
 - **tracks without lyrics** to review, neither instrumental nor awaited.
 
-In every list, **Later** takes the place of **Next**: it sends the album to the end of the list, marked as put off there (`state/review-later.json`), and opens the next one.
+In every list, **Later** takes the place of **Next**: it sends the album to the end of the list, marked as put off there (`state/review-later.json`), and opens the next one. Once every album left in a list was put off, the list starts over in its own order, its marks gone (`reviews.Postponed.reset`); so do the reviews' questions and the orphans.
 
 ## Editing an album
 

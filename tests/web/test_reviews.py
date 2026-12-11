@@ -409,3 +409,20 @@ def test_a_question_opened_from_the_list_keeps_its_place(lib, tmp_path, make_tra
                                                           "from": "1"})
     assert response.location.endswith("/reviews/split?from=1")
     assert later_from(page(d, "/reviews/split?from=2")) == "0"           # from the last place: the first
+
+
+def put_off_first(d):
+    """Put off the question the split review asks first."""
+    later = html.unescape(re.search(r'name="later" value="([^"]+)"', page(d, "/reviews/split"))[1])
+    d.client.post("/reviews/split/later", data={"csrf": d.token, "later": later, "from": "0"})
+
+
+def test_a_review_all_put_off_starts_over(d):
+    first, second = titles(page(d, "/reviews/split/questions"))
+    put_off_first(d)
+    listed = page(d, "/reviews/split/questions")
+    assert titles(listed) == [second, first] and listed.count('<span class="badge">later</span>') == 1
+    put_off_first(d)
+    listed = page(d, "/reviews/split/questions")
+    assert titles(listed) == [first, second] and '<span class="badge">later</span>' not in listed
+    assert "split" not in json.loads((d.state / reviews.LATER).read_text(encoding="utf-8"))

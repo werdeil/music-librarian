@@ -120,6 +120,15 @@ class Postponed:
             data.setdefault(review, {})[asked] = time.time()
             self._write(data)
 
+    def reset(self, review):
+        """Forget what the review put off, and its round: once everything it asks was put off, it asks
+        again in its own order."""
+        with self.lock:
+            data = self._read()
+            data.pop(review, None)
+            data.get("rounds", {}).pop(review, None)
+            self._write(data)
+
     def seen(self, review, keys):
         """How many of `keys`, ordered as pick orders them, were put off in the round under way;
         a round ends once the first of them was put off in it, and the next one starts."""
@@ -499,6 +508,8 @@ def register(app, ctx, index, later, orphans=None):
                   covers=cover_review.left)
     if orphans is not None:
         counts["orphans"] = lambda _albums: orphans()
+    listed = dict(split=reviews.credits_listed, dedupe=reviews.groups_listed, genres=genre_review.listed,
+                  physical=doubts.listed, covers=cover_review.listed)
     tallied = ByBuild()   # {album list: album_tally() of it}
     index.followers.append(lambda catalog: tallied.put(catalog.albums, album_tally(catalog.albums)))
 
@@ -553,6 +564,9 @@ def register(app, ctx, index, later, orphans=None):
         if review not in REVIEWS or not asked:
             abort(404)
         later.put(review, asked)
+        rows = listed[review]()
+        if rows and all(row["postponed"] for row in rows):
+            later.reset(review)
         return redirect(url_for(f"review_{review}", **asked_at()))
 
     @app.get("/reviews/genres/list")

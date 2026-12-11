@@ -259,6 +259,8 @@ def register(app, ctx, later):
             abort(404)
         after = following(sorted_out, key)
         later.put(KIND, key)
+        if all(orphan.key in later.times(KIND) for orphan, _ in sorted_out["waiting"]):
+            later.reset(KIND)
         return redirect(url_for("lyrion_orphan", key=after) if after else url_for("lyrion_page"))
 
     return waiting, ((orphans.built,) if orphans else ())

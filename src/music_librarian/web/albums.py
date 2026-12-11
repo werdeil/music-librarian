@@ -446,6 +446,8 @@ def register(app, ctx, index, later):
             abort(404)
         if rel in [a.folder for a in work_list(name) or []]:
             later.put(name, rel)
+            if all(a.folder in later.times(name) for a in work_list(name)):
+                later.reset(name)
         return step_on(rel, request.form.get("at", 0, type=int), name)
 
     def step_on(rel, at, name="lyrics"):
