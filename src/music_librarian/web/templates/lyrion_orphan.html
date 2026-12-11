@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
-{% block title %}{{ t.orphans_title }} · music-librarian{% endblock %}
+{% block title %}{{ t.work_orphans }} · music-librarian{% endblock %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('lyrion_page') }}">{{ m.icon('back') }}Lyrion</a></p>
+<p class="back"><a class="button" href="{{ url_for('lyrion_page') }}">{{ m.icon('back') }}{{ t.work_orphans }}</a></p>
 <section>
-    <h2>{{ m.icon('headphones') }}{{ t.orphans_title }} <code class="aside">playcounts --review</code></h2>
+    <h2>{{ m.icon('headphones') }}{{ t.work_orphans }} <code class="aside">playcounts --review</code></h2>
     {% include "_orphan_recorded.html" %}
     {% if building %}
     {% include "_building.html" %}

@@ -293,7 +293,8 @@ def test_recorded_answers_pages(d):
     decisions.record(d.state / decisions.FILE, "AC/DC", "keep")
     decisions.append_pending(d.state / decisions.FILE, ["A, B"])
     text = page(d, "/reviews")
-    assert "Answers (2)</a>" in text and "Decisions (3)</a>" in text
+    assert 'href="/reviews/dedupe/aliases">Answers (2)</a>' in text
+    assert 'href="/reviews/split/decisions">Answers (3)</a>' in text
     text = page(d, "/reviews/dedupe/aliases")
     assert "<td>Beyonce</td><td>Beyoncé</td>" in text and "<td>Queen</td>" in text and "Queens" in text
     text = page(d, "/reviews/split/decisions")
@@ -324,7 +325,7 @@ def test_a_review_switched_off_leaves_every_count(d, cta):
     badge = '<span class="count" title="Questions awaiting an answer">{n}</span>'
     text = page(d, "/reviews")
     assert badge.format(n=11) in text and 'aria-checked="true"' in text
-    card = r'<section class="review-card review-todo">\s*<header>\s*<h2><svg.*?</svg>Credits holding'
+    card = r'<section class="review-card review-todo">\s*<header>\s*<h2><svg.*?</svg>Credits to split'
     assert re.search(card, text)
     response = d.client.post("/reviews/split/switch", data={"csrf": d.token, "on": "0"})
     assert response.location.endswith("/reviews")
@@ -352,10 +353,9 @@ def test_cards_with_the_most_left_first_and_those_switched_off_last(d):
     def titles():
         return re.findall(r'<section class="review-card[^"]*">\s*<header>\s*<h2><svg.*?</svg>([^<]+)</h2>',
                           page(d, "/reviews"))
-    assert titles()[:3] == ["Tracks without lyrics", "Credits holding several names",
-                            "One artist spelled several ways"]
+    assert titles()[:3] == ["Tracks without lyrics", "Credits to split", "Artists to unify"]
     d.client.post("/reviews/lyrics/switch", data={"csrf": d.token, "on": "0"})
-    assert titles()[0] == "Credits holding several names" and titles()[-1] == "Tracks without lyrics"
+    assert titles()[0] == "Credits to split" and titles()[-1] == "Tracks without lyrics"
 
 
 def titles(text):
@@ -374,7 +374,7 @@ def test_the_split_list_opens_each_question(d):
     assert re.findall(r'<li><a href="([^"]+)">', text) == ["/reviews/split?from=0", "/reviews/split?from=1"]
     assert '<a class="button primary" href="/reviews/split?from=0">Review</a>' in text
     assert "3 tracks" in text and "1 track<" in text and "Composer" in text
-    assert 'href="/reviews/split/decisions">Decisions (0)</a>' in text and 'value="split"' in text
+    assert 'href="/reviews/split/decisions">Answers (0)</a>' in text and 'value="split"' in text
     assert '<a class="button primary" href="/reviews/split/questions">See the list</a>' in page(d, "/reviews")
 
 

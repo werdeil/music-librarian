@@ -5,10 +5,10 @@
 {% import "_macros.html" as m %}
 {% import "_apply_answers.html" as a %}
 {% block content %}
-{% set review = {'genres': ('review_genres', t.genre_review), 'aliases': ('review_dedupe', t.dedupe_review),
-                 'decisions': ('review_split', t.split_review),
-                 'awaited': ('missed_lyrics', t.tracks_without_lyrics_title),
-                 'physical': ('review_physical', t.physical_review), 'feat': ('feat_albums', t.tile_feat)}[kind] %}
+{% set review = {'genres': ('review_genres', t.work_genres), 'aliases': ('review_dedupe', t.work_dedupe),
+                 'decisions': ('review_split', t.work_split),
+                 'awaited': ('missed_lyrics', t.work_lyrics),
+                 'physical': ('review_physical', t.work_physical), 'feat': ('feat_albums', t.work_feat)}[kind] %}
 <p class="back">{% if request.args.get('review') %}<a class="button" href="{{ url_for(review[0]) }}">{{ m.icon('back') }}{{ review[1] }}</a>
 {%- else %}<a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a>{% endif %}</p>
 <section>

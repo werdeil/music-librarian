@@ -1,9 +1,9 @@
 {% extends "_work_page.html" %}
 {% set list_name, endpoint = 'lyrics', 'missed_lyrics' %}
-{% block heading %}{{ t.tracks_without_lyrics_title }}{% endblock %}
+{% block heading %}{{ t.work_lyrics }}{% endblock %}
 {% block intro %}{{ t.lyrics_page_intro }}{% endblock %}
 {% block count %}{{ tracks }}{% endblock %}
 {% block unit %}{{ t.unit_lyrics.format(albums=count) }}{% endblock %}
 {% block empty %}{{ t.lyrics_none_missing }}{% endblock %}
-{% block actions %}{% if awaited %}<a class="button" href="{{ url_for('library_page', c='awaited:yes', view='tracks') }}">{{ t.rules_awaited_link.format(n=awaited) }}</a>{% endif %}{% endblock %}
+{% block actions %}<a class="button" href="{{ url_for('awaited_page') }}">{{ t.answers_link.format(n=awaited) }}</a>{% endblock %}
 {% block detail %}{{ item.without_lyrics }} / {{ item.tracks }}{% endblock %}

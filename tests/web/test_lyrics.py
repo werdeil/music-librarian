@@ -183,7 +183,7 @@ def test_tracks_without_lyrics(d):
     assert 'href="/library?c=lyrics:no">Without lyrics <span class="muted">(1)</span></a>' in library_page
     page = d.client.get("/library/lyrics", headers=EN).get_data(as_text=True)
     assert "/library/album?folder=Beyonce/4" in page and DETAIL + '2 / 3</span>' in page
-    assert "Lyrics awaited (" not in page
+    assert 'href="/reviews/lyrics/awaited">Answers (0)</a>' in page
     assert tile(d) == 2
 
 
@@ -201,7 +201,7 @@ def tile(d):
     """The overview's count of the tracks without lyrics, None when it has no tile."""
     home = settled(d, "/")
     found = re.search(r'data-check="lyrics" href="/library/lyrics">\s*'
-                      r'<span class="what"><b>(\d+)</b> without lyrics, to review</span>', home)
+                      r'<span class="what"><b>(\d+)</b> without lyrics</span>', home)
     return int(found[1]) if found else None
 
 
@@ -234,7 +234,7 @@ def test_track_marked_awaited(d):
     assert "Lyrics awaited for every track without lyrics" in page
     assert tile(d) == 1
     lyrics_page = settled(d, "/library/lyrics")
-    assert DETAIL + '1 / 3</span>' in lyrics_page and "Lyrics awaited (1)" in lyrics_page
+    assert DETAIL + '1 / 3</span>' in lyrics_page and "Answers (1)" in lyrics_page
     tracks = d.client.get("/library?c=awaited:yes&view=tracks", headers=EN).get_data(as_text=True)
     assert "T2" in tracks and "T3" not in tracks
     assert "Lyrics awaited <span" not in settled(d, "/library")            # a condition, not a filter
@@ -248,7 +248,7 @@ def test_album_marked_awaited_leaves_the_review(d):
     assert response.location.endswith("/library/lyrics")                 # no other album left
     assert tile(d) is None
     page = settled(d, "/library/lyrics")
-    assert "Every track without lyrics is sorted out." in page and "Lyrics awaited (2)" in page
+    assert "Every track without lyrics is sorted out." in page and "Answers (2)" in page
     album = d.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
     assert "Lyrics awaited for every track without lyrics" not in album
 
@@ -258,12 +258,12 @@ def test_tracks_without_lyrics_on_the_reviews_page(d):
     card = page[page.index("Tracks without lyrics</h2>"):]
     assert '<span class="tile-value">2</span> <span>tracks to sort out, across 1 albums</span>' in card
     assert 'href="/library/lyrics">See the list</a>' in card
-    assert 'href="/reviews/lyrics/awaited">Lyrics awaited (0)</a>' in card
+    assert 'href="/reviews/lyrics/awaited">Answers (0)</a>' in card
     assert '<span class="count" title="Questions awaiting an answer">3</span>' in page   # and its year
     mark(d, "02 T2.m4a")
     mark(d, "03 T3.m4a")
     card = settled(d, "/reviews")
-    assert "No question left<" in card and "Lyrics awaited (2)" in card and "list=lyrics" not in card
+    assert "No question left<" in card and "Answers (2)" in card and "list=lyrics" not in card
     rules = d.client.get("/reviews/lyrics/awaited", headers=EN).get_data(as_text=True)
     assert "<tr><td>Beyonce</td><td>T3</td><td>4</td><td>0:00</td></tr>" in rules
 
@@ -286,7 +286,7 @@ def test_a_mark_shows_without_rebuilding_the_album_list(d):
     settled(d, "/library/lyrics")
     mark(d, "02 T2.m4a")
     page = d.client.get("/library/lyrics", headers=EN).get_data(as_text=True)
-    assert DETAIL + '1 / 3</span>' in page and "Lyrics awaited (1)" in page
+    assert DETAIL + '1 / 3</span>' in page and "Answers (1)" in page
     assert not any(thread.name == "web-build" for thread in threading.enumerate())
 
 

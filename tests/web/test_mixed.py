@@ -68,7 +68,7 @@ def test_tile_and_list(d, cta, settled):
 
 def test_album_page_in_the_list(d):
     page = d.client.get("/library/album?folder=A/B&list=mixed&at=0", headers=EN).get_data(as_text=True)
-    assert 'href="/library/mixed">' in page and "Inconsistent albums</a>" in page
+    assert 'href="/library/mixed">' in page and "Albums with inconsistent fields</a>" in page
     assert 'action="/library/album/later"' in page and 'name="list" value="mixed"' in page
     assert '<button type="submit" class="primary">Later</button>' in page
     assert 'data-spread="album.albumartist"' in page

@@ -12,7 +12,7 @@
 {% endif %}
 {% if counts is defined %}
 <section class="review-card">
-    <header><h2>{{ m.icon('headphones') }}{{ t.orphans_title }}</h2></header>
+    <header><h2>{{ m.icon('headphones') }}{{ t.work_orphans }}</h2></header>
     <p class="muted">{{ t.orphans_hint }}</p>
     {% include "_orphan_recorded.html" %}
     <p class="filters">
@@ -70,7 +70,7 @@
             <label><input type="checkbox" name="dpsv" value="1"> {{ t.opt_dpsv }} <span class="muted">({{ dpsv }})</span></label>
         </fieldset>
         <div class="actions">
-            <button type="submit" class="primary">{{ m.icon('preview') }}{{ t.start_dry_run }}</button>
+            <button type="submit" class="primary">{{ m.icon('preview') }}{{ t.apply_answers }}</button>
         </div>
     </form>
     {% endif %}

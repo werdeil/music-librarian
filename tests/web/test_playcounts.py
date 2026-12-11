@@ -79,7 +79,7 @@ def test_no_tab_without_lyrion(lib, tmp_path, serve):
 
 def test_tab_tile_and_list(d):
     home = page(d, "/")
-    assert '>Lyrion</a>' in home and "<b>2</b> orphan Lyrion play counts" in home
+    assert '>Lyrion</a>' in home and "<b>2</b> orphan play counts" in home
     text = page(d, "/lyrion")
     assert "Waiting (2)" in text and "Settled (0)" in text and "Ignored (0)" in text
     assert text.index(OLD) < text.index(OTHER)                       # the most played first
@@ -249,7 +249,7 @@ def test_the_orphans_among_the_reviews(d):
     counted = badge(page(d, "/"))
     d.client.post("/reviews/orphans/switch", data={"csrf": d.token, "on": "0"})
     home = page(d, "/")
-    assert "orphan Lyrion play counts" not in home and badge(home) == counted - 2
+    assert "orphan play counts" not in home and badge(home) == counted - 2
 
 
 def test_later_puts_an_orphan_off_to_the_end(d):
@@ -260,3 +260,12 @@ def test_later_puts_an_orphan_off_to_the_end(d):
     mark = '<span class="badge own-line">later</span>'
     assert text.index(OTHER) < text.index(OLD) < text.index(mark) and text.count(mark) == 1
     assert post(d, "/lyrion/orphans/nothing/later").status_code == 404
+
+
+def test_the_orphans_card_applies_the_answers(d):
+    text = page(d, "/reviews")
+    card = text[text.index("Orphan play counts</h2>"):].split("</section>")[0]
+    assert 'name="command" value="playcounts"' in card and 'name="backfill" value="1"' in card
+    assert "Apply the answers…" in card and "Apply the answers…" in page(d, "/lyrion")
+    orphan = page(d, f"/lyrion/orphans/{d.key(OLD)}")
+    assert 'href="/lyrion">' in orphan and "Orphan play counts</a>" in orphan

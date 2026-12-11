@@ -82,7 +82,7 @@ def test_a_title_kept_leaves_the_list_without_a_rebuild(d, built):
     assert (d.state / guests.FILE).read_text(encoding="utf-8").splitlines()[-1] == \
         "A; Earth, Wind & Fire — Boogie (feat. Earth, Wind & Fire)"
     listed = page(d, "/library/feat")
-    assert DETAIL + "1 / 3</span>" in listed and 'href="/reviews/feat/kept">Kept (1)</a>' in listed
+    assert DETAIL + "1 / 3</span>" in listed and 'href="/reviews/feat/kept">Answers (1)</a>' in listed
     assert not any(thread.name == "web-build" for thread in threading.enumerate())
     tracks = page(d, "/library?only=feat&view=tracks")
     assert "Song (feat. E)" in tracks and "Boogie" not in tracks
@@ -120,7 +120,7 @@ def test_later_turns_into_next_once_every_title_is_kept(d, built):
 def test_the_reviews_card_and_the_file_of_the_tracks_kept(d, built):
     card = built("/reviews")
     card = card[card.index("Guests in the title only</h2>"):]
-    assert 'href="/reviews/feat/kept">Kept (0)</a>' in card
+    assert 'href="/reviews/feat/kept">Answers (0)</a>' in card
     keep(d, "01 X.flac", folder="C/Two")
     rules = page(d, "/reviews/feat/kept")
     assert "<tr><td>C</td><td>X (feat. Y)</td></tr>" in rules and "feat-kept.txt" in rules
