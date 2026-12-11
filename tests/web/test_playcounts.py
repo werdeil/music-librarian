@@ -269,3 +269,10 @@ def test_the_orphans_card_applies_the_answers(d):
     assert "Apply the answers…" in card and "Apply the answers…" in page(d, "/lyrion")
     orphan = page(d, f"/lyrion/orphans/{d.key(OLD)}")
     assert 'href="/lyrion">' in orphan and "Orphan play counts</a>" in orphan
+
+
+def test_every_orphan_put_off_starts_over(d):
+    post(d, f"/lyrion/orphans/{d.key(OLD)}/later")
+    post(d, f"/lyrion/orphans/{d.key(OTHER)}/later")
+    text = page(d, "/lyrion")
+    assert "badge own-line" not in text and text.index(OLD) < text.index(OTHER)       # back in its order
