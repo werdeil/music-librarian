@@ -21,13 +21,14 @@
         {% endfor %}
     </p>
     {% if rows %}
+    {% if state == 'waiting' %}<div class="actions"><a class="button primary" href="{{ url_for('lyrion_orphan', key=rows[0].key) }}">{{ t.start_list }}</a></div>{% endif %}
     <div class="table-wrap">
     <table>
         <thead><tr><th>{{ t.orphan_file }}</th><th>{{ t.orphan_plays }}</th><th>{{ t.orphan_rating }}</th><th>{{ t.orphan_last }}</th>{% if state == 'settled' %}<th>{{ t.orphan_target }}</th>{% endif %}</tr></thead>
         <tbody>
         {% for row in rows %}
             <tr>
-                <td><a href="{{ url_for('lyrion_orphan', key=row.key) }}">{{ row.path }}</a></td>
+                <td><a href="{{ url_for('lyrion_orphan', key=row.key) }}">{{ row.path }}</a>{% if row.postponed %}<span class="badge own-line">{{ t.postponed_badge }}</span>{% endif %}</td>
                 <td>{{ row.plays }}</td>
                 <td>{{ '★' * row.stars }}</td>
                 <td>{{ row.last }}</td>

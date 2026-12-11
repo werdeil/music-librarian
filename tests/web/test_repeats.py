@@ -56,3 +56,18 @@ def test_a_title_with_a_separator_refused(d, title):
         "csrf": d.token, "folder": "A/B", "seen": seen, "t2.title": title})
     assert response.status_code == 400 and d.requests.pending() == []
     assert "title takes one value, without &#34;;&#34;" in response.get_data(as_text=True)
+
+
+def test_repeats_among_the_reviews(d, settled):
+    text = settled(lambda: d.client.get("/reviews", headers=EN)).get_data(as_text=True)
+    card = text[text.index("Repeated values</h2>"):].split("</section>")[0]
+    assert '<span class="tile-value">2</span> <span>tracks to fix, across 1 albums</span>' in card
+    assert 'href="/library/repeats">See the list</a>' in card and 'action="/reviews/repeats/switch"' in card
+    page = d.client.get("/library/album?folder=A/B&list=repeats&at=0", headers=EN).get_data(as_text=True)
+    assert '<button type="submit" class="primary">Later</button>' in page
+    later = {"csrf": d.token, "folder": "A/B", "list": "repeats", "at": "0"}
+    assert d.client.post("/library/album/later", data=later).location.endswith("/library/repeats")
+    listed = d.client.get("/library/repeats", headers=EN).get_data(as_text=True)
+    assert '<span class="badge">later</span>' in listed
+    d.client.post("/reviews/repeats/switch", data={"csrf": d.token, "on": "0"})
+    assert 'data-check="repeats"' not in d.client.get("/", headers=EN).get_data(as_text=True)

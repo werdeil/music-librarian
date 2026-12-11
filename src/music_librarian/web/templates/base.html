@@ -27,7 +27,7 @@
                                                                        'physical_questions', 'cover_questions') %} aria-current="page"{% endif %}>{{ t.reviews }}{% set questions = waiting_total() %}{% if questions %} <span class="count" title="{{ t.questions_waiting }}">{{ questions }}</span>{% endif %}</a>
             <a href="{{ url_for('library_page') }}"{% if request.endpoint in ('library_page', 'album_page') %} aria-current="page"{% endif %}>{{ t.library }}</a>
             <a href="{{ url_for('history') }}"{% if request.endpoint in ('history', 'run_page') %} aria-current="page"{% endif %}>{{ t.history }}</a>
-            {% if ctx.lyrion %}<a href="{{ url_for('lyrion_page') }}"{% if request.endpoint in ('lyrion_page', 'lyrion_orphan') %} aria-current="page"{% endif %}>Lyrion{% set orphans = orphans_waiting() %}{% if orphans %} <span class="count" title="{{ t.orphans_awaiting }}">{{ orphans }}</span>{% endif %}</a>{% endif %}
+            {% if ctx.lyrion %}<a href="{{ url_for('lyrion_page') }}"{% if request.endpoint in ('lyrion_page', 'lyrion_orphan') %} aria-current="page"{% endif %}>Lyrion</a>{% endif %}
         </nav>
         {% block header_search %}
         <form class="top-search search-pill" method="get" action="{{ url_for('library_page') }}" role="search">

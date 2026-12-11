@@ -48,7 +48,7 @@
             {% if state != 'ignored' %}<button type="submit" name="choice" value="ignore" formnovalidate>{{ t.orphan_ignore_button }}</button>{% endif %}
             {% if not deleted %}<button type="submit" name="choice" value="delete" formnovalidate>{{ t.orphan_delete_button }}</button>{% endif %}
             {% if answered %}<button type="submit" name="choice" value="forget" formnovalidate>{{ t.undo_answer }}</button>{% endif %}
-            {% if following %}<a class="button" href="{{ url_for('lyrion_orphan', key=following) }}">{{ t.later }}</a>{% endif %}
+            {% if following %}<button type="submit" formaction="{{ url_for('orphan_later', key=item.key) }}" formnovalidate>{{ t.later }}</button>{% endif %}
         </div>
     </form>
     {% endif %}

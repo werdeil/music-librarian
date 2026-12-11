@@ -827,10 +827,12 @@ def with_feat(albums, later=None):
     return sorted((a for a in albums if a.feat), key=lambda a: (later.get(a.folder, 0.0), -a.feat, a.folder))
 
 
-def with_repeats(albums):
+def with_repeats(albums, later=None):
     """The albums with tracks whose fields hold a value twice or several values, the most such
-    tracks first."""
-    return sorted((a for a in albums if a.repeated), key=lambda a: (-a.repeated, a.folder))
+    tracks first, those of `later` last as without_lyrics orders them."""
+    later = later or {}
+    return sorted((a for a in albums if a.repeated),
+                  key=lambda a: (later.get(a.folder, 0.0), -a.repeated, a.folder))
 
 
 def disc_of(values):

@@ -78,10 +78,12 @@
          runs='enrich' if pass_dialogs else none, ticks='replaygain' if pass_dialogs else none),
     dict(check='lyrics', n=todo.lyrics, off='lyrics' in switched_off, label='cta_lyrics',
          href=url_for('missed_lyrics')),
-    dict(check='repeats', n=todo.repeats, label='cta_repeats', href=url_for('repeated_values')),
+    dict(check='repeats', n=todo.repeats, off='repeats' in switched_off, label='cta_repeats',
+         href=url_for('repeated_values')),
     dict(check='feat', n=todo.feat, off='feat' in switched_off, label='cta_feat',
          href=url_for('feat_albums')),
-] + ([dict(check='orphans', n=todo.orphans, label='cta_orphans', href=url_for('lyrion_page'))] if ctx.lyrion else []) %}
+] + ([dict(check='orphans', n=todo.orphans, off='orphans' in switched_off, label='cta_orphans',
+            href=url_for('lyrion_page'))] if ctx.lyrion else []) %}
 {% set c.genres = [
     dict(check='genres', n=todo.genres if genre_list else 1, unset=not genre_list, off='genres' in switched_off,
          label='cta_genres' if genre_list else 'cta_no_genre_list', href=url_for('genre_questions')),

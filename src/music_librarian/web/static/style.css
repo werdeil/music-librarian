@@ -2931,6 +2931,12 @@ table.tracks .lyrics-row input[type="checkbox"] {
     margin: 0 0 0.2rem auto;
 }
 
+.badge.own-line {
+    display: block;
+    width: fit-content;
+    margin: 0.2rem 0 0;
+}
+
 .failed-rows {
     margin: 1rem 0 0;
     padding: 0;

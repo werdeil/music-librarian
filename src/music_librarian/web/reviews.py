@@ -42,7 +42,7 @@ from music_librarian.web.library import (PAGE, Refreshed, cache_stamp, cached_fi
 LATER = "review-later.json"
 SWITCHED_OFF = "reviews-off.json"
 REVIEWS = ("split", "dedupe", "genres", "physical", "covers")
-KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "feat")
+KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "feat", "repeats", "orphans")
 
 
 def quiet(_msg):
@@ -168,12 +168,13 @@ def dedupe_key(names):
 
 
 def album_tally(albums):
-    """{"lyrics", "mixed", "dates", "feat": albums (tracks for the lyrics) to sort out}, each None
-    until `albums` is first built."""
+    """{"lyrics", "mixed", "dates", "feat", "repeats": albums (tracks for the lyrics, the guests and
+    the repeated values) to sort out}, each None until `albums` is first built."""
     if albums is None:
-        return dict.fromkeys(("lyrics", "mixed", "dates", "feat"))
+        return dict.fromkeys(("lyrics", "mixed", "dates", "feat", "repeats"))
     return dict(lyrics=sum(a.without_lyrics for a in albums), mixed=sum(bool(a.mixed) for a in albums),
-                dates=sum(bool(a.dates) for a in albums), feat=sum(a.feat for a in albums))
+                dates=sum(bool(a.dates) for a in albums), feat=sum(a.feat for a in albums),
+                repeats=sum(a.repeated for a in albums))
 
 
 class Reviews:
@@ -477,12 +478,12 @@ class SwitchedOff:
             os.replace(temp, self.path)
 
 
-def register(app, ctx, index, later):
+def register(app, ctx, index, later, orphans=None):
     """Add the review pages to the app; return the function that counts the questions awaiting
-    an answer, {"split": n, "dedupe": n, "genres": n, "lyrics": n, "mixed": n, "dates": n} without the
-    reviews switched off, n None until its queue (for the lyrics, the mixed albums and the years, the
-    album list of `index`, a library.Index) is first built (counted once per request), and the
-    queues, Refreshed values. `later` is the Postponed the questions put off are kept in."""
+    an answer, {kind of KINDS: n} without the reviews switched off, n None until its queue (for the
+    album work lists, the album list of `index`, a library.Index) is first built (counted once per
+    request), and the queues, Refreshed values. `later` is the Postponed the questions put off are
+    kept in; `orphans`, with Lyrion, counts its orphans as playcounts.register's does."""
     reviews = Reviews(ctx.root, ctx.state_dir, later)
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
@@ -494,8 +495,10 @@ def register(app, ctx, index, later):
     counts = dict(split=lambda _albums: reviews.credits_left(), dedupe=lambda _albums: reviews.group()[1],
                   genres=lambda _albums: genre_review.item()[1],
                   physical=lambda _albums: doubts.item()[1],
-                  lyrics=None, mixed=None, dates=None, feat=None,   # album_tally()
+                  lyrics=None, mixed=None, dates=None, feat=None, repeats=None,   # album_tally()
                   covers=cover_review.left)
+    if orphans is not None:
+        counts["orphans"] = lambda _albums: orphans()
     tallied = ByBuild()   # {album list: album_tally() of it}
     index.followers.append(lambda catalog: tallied.put(catalog.albums, album_tally(catalog.albums)))
 
@@ -522,11 +525,12 @@ def register(app, ctx, index, later):
         kept = kept_collection(ctx.state_dir)
         unset = {kind for kind, ready in (("genres", genre_review.mapping() is not None), ("physical", kept))
                  if not ready}
-        order = sorted(KINDS, key=lambda kind: (kind in off, kind in unset, not left.get(kind),
-                                                -(left.get(kind) or 0)))
+        order = sorted((kind for kind in KINDS if kind in left), key=lambda kind: (
+            kind in off, kind in unset, not left.get(kind), -(left.get(kind) or 0)))
         return render_template("reviews.html", left=left, off=off, order=order,
                                genre_list=genre_review.mapping() is not None,
                                lyrics_albums=len(bare), feat_albums=len(featuring),
+                               repeats_albums=sum(1 for a in albums or () if a.repeated),
                                list_path=genre_review.path, physical_kept=kept,
                                rules=dict(decisions=read_kept(reviews.decisions, decision_lines),
                                           aliases=read_kept(reviews.aliases, alias_lines),
