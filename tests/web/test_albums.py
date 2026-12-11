@@ -527,9 +527,9 @@ def test_album_put_off_goes_to_the_end_of_the_lyrics_list(dashboard, settled):
 def test_album_sorted_out_steps_on_in_the_lyrics_list(dashboard, settled):
     settled(lambda: dashboard.client.get("/library/lyrics", headers=EN))
     form = {"csrf": dashboard.token, "folder": "Beyonce/4", "list": "lyrics", "at": "0"}
-    response = dashboard.client.post("/library/album/awaited", data=form)
-    assert response.location.split("&done=")[0].endswith(
-        "/library/album?folder=Compilations/Hits&list=lyrics&at=0")
+    for name in ("01 Run the World.m4a", "02 Best Thing.m4a"):
+        dashboard.client.post("/library/track/lyrics/awaited",
+                              data={**form, "file": name, "awaited": "1"})
     page = dashboard.client.get("/library/album?folder=Beyonce/4&list=lyrics&at=0", headers=EN)
     page = page.get_data(as_text=True)
     assert "Albums left: 1" in page and "<span data-label>Later</span>" not in page

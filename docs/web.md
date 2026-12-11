@@ -54,10 +54,10 @@ Five lists of albums to fix, each album opened from them keeping **Previous**, *
 - **inconsistent albums**: tracks disagreeing on an album field (the genre included on a compilation), or a track without its disc number or number of discs, `1/1` for one disc, or without an album artist unless every track of the album is flagged compilation, since `organize` would otherwise file the tracks by their artist, splitting the album among several folders when their artists differ (`library.mixed_fields`);
 - **years to fix**: a track without a year or with more than one (`dates.py`);
 - **repeated values**: a field holding a value twice, or values that differ;
-- **guests in the title only**: a title naming a guest after a feat. that none of the track's artist values holds (`split.rules.guests_missing`), artist and title edited together; the track leaves the list once its artist holds the guest or its title drops the feat., or once kept as it is from its album's page, a title at a time or every marked title at once, written at once to `state/feat-kept.txt` by its artist and title (`split/guests.py`), until either changes;
+- **guests in the title only**: a title naming a guest after a feat. that none of the track's artist values holds (`split.rules.guests_missing`), artist and title edited together; the track leaves the list once its artist holds the guest or its title drops the feat., or once kept as it is from its album's page, a title at a time, written at once to `state/feat-kept.txt` by its artist and title (`split/guests.py`), until either changes;
 - **tracks without lyrics** to review, neither instrumental nor awaited.
 
-In every list, **Later** takes the place of **Next**: it sends the album to the end of the list, marked as put off there (`state/review-later.json`), and opens the next one. An album's button that answers for every track it lists (the lyrics awaited, the titles kept as they are) writes at once, then shows what it wrote on the page it leads to, with its undo, which takes those lines out and opens the album again at its place (`albums.recorded`).
+In every list, **Later** takes the place of **Next**: it sends the album to the end of the list, marked as put off there (`state/review-later.json`), and opens the next one.
 
 ## Editing an album
 

@@ -24,17 +24,6 @@
 </form>
 {%- endmacro %}
 
-{#- The answer an album's button just gave, from recorded() in web/albums.py, with its undo. -#}
-{% macro album_answer(t, csrf, r) -%}
-<form method="post" action="{{ url_for('undo_album_answer') }}" class="recorded panel panel-done">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="hidden" name="done" value="{{ r.done }}">
-    <span class="muted">{{ t.recorded }}</span>
-    <span class="parts"><span class="part">{{ r.name }}</span><span class="arrow">→</span><span class="part">{{ t['recorded_' ~ r.kind ~ ('_one' if r.count == 1 else '_many')].format(n=r.count) }}</span></span>
-    <button type="submit">{{ t.undo_answer }}</button>
-</form>
-{%- endmacro %}
-
 {% macro mode(t, x) -%}
 {{ t.read_only if x.command == 'scan' else t.apply if x.apply else t.dry_run }}
 {%- endmacro %}
