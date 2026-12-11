@@ -1,11 +1,11 @@
 {% extends "_work_page.html" %}
 {% import "_apply_answers.html" as a %}
 {% set list_name, endpoint = 'genres', 'genre_questions' %}
-{% block heading %}{{ t.genre_review }}{% endblock %}
+{% block heading %}{{ t.work_genres }}{% endblock %}
 {% block intro %}{{ t.genres_list_intro }}{% endblock %}
 {% block note %}{% if unset %}<p class="muted">{{ t.no_genre_list.format(path=list_path) }}</p>{% endif %}{% endblock %}
 {% block unit %}{{ t.unit_genres }}{% endblock %}
-{% block actions %}{{ a.apply_form(t, ctx, csrf, 'genres', review=true) }}<a class="button" href="{{ url_for('genre_list_page') }}">{{ t.rules_genres_link.format(n=rules) }}</a>{% endblock %}
+{% block actions %}{{ a.apply_form(t, ctx, csrf, 'genres', review=true) }}<a class="button" href="{{ url_for('genre_list_page') }}">{{ t.answers_link.format(n=rules) }}</a>{% endblock %}
 {% block row %}<span class="work-album"><span class="work-title">{{ item.genre }}</span>
                 <span class="muted">{{ item.folder }}</span></span>{% endblock %}
 {% block detail %}{{ (t.track_one if item.tracks == 1 else t.track_many).format(n=item.tracks) }}{% endblock %}

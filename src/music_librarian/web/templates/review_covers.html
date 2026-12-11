@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
-{% set heading = t.cover_title if item and item.opened else t.cover_review %}
+{% set heading = t.cover_title if item and item.opened else t.work_covers %}
 {% block title %}{{ heading }} · music-librarian{% endblock %}
 {% macro answer(action, item, label, primary=false, image=none, autofocus=false, skip=()) %}
 <form method="post" action="{{ url_for(action) }}">
@@ -131,7 +131,7 @@
     <p>{{ t.review_done }}</p>
     {% endif %}
     {% if left is not none and not (item and item.opened) %}
-    <div class="actions review-tools"><a class="button" href="{{ url_for('covers_kept_page', review=1) }}">{{ t.rules_covers_link.format(n=kept) }}</a></div>
+    <div class="actions review-tools"><a class="button" href="{{ url_for('covers_kept_page', review=1) }}">{{ t.answers_link.format(n=kept) }}</a></div>
     {% endif %}
 </section>
 {% endblock %}

@@ -1,6 +1,6 @@
 {% extends "_work_page.html" %}
 {% set list_name, endpoint = 'repeats', 'repeated_values' %}
-{% block heading %}{{ t.tracks_repeated_title }}{% endblock %}
+{% block heading %}{{ t.work_repeats }}{% endblock %}
 {% block intro %}{{ t.repeats_page_intro }}{% endblock %}
 {% block count %}{{ tracks }}{% endblock %}
 {% block unit %}{{ t.unit_repeats.format(albums=count) }}{% endblock %}

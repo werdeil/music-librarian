@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "_apply_answers.html" as a %}
 {% from "_macros.html" import icon %}
-{% block title %}{{ t.split_review }} · music-librarian{% endblock %}
+{% block title %}{{ t.work_split }} · music-librarian{% endblock %}
 {% macro hidden(item) %}
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="credit" value="{{ item.credit }}">
@@ -14,7 +14,7 @@
 {% block content %}
 <p class="back"><a class="button" href="{{ url_for('split_questions') }}">{{ icon('back') }}{{ t.work_split }}</a></p>
 <section>
-    <h2>{{ icon('split') }}{{ t.split_review }}</h2>
+    <h2>{{ icon('split') }}{{ t.work_split }}</h2>
     {% if done %}
     <form method="post" action="{{ url_for('undo_split') }}" class="recorded panel panel-done">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -89,6 +89,6 @@
     {% else %}
     <p>{{ t.review_done }}</p>
     {% endif %}
-    {% if left is not none %}{{ a.tools(t, ctx, csrf, 'split', url_for('decisions_page', review=1), t.rules_decisions_link.format(n=rules)) }}{% endif %}
+    {% if left is not none %}{{ a.tools(t, ctx, csrf, 'split', url_for('decisions_page', review=1), t.answers_link.format(n=rules)) }}{% endif %}
 </section>
 {% endblock %}

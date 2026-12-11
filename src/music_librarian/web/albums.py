@@ -232,7 +232,7 @@ def register(app, ctx, index, later):
                                offset=(page - 1) * library.PAGE,
                                tracks=sum(a.without_lyrics for a in albums), count=len(albums),
                                page=page, pages=pages,
-                               awaited=sum(a.awaited for a in everything))
+                               awaited=len(awaited.entries(ctx.state_dir)))
 
     @app.get("/library/mixed")
     def mixed_albums():

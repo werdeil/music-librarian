@@ -86,7 +86,7 @@ def test_without_a_collection_the_review_says_so(d, settled):
     text = page(d, "/reviews")
     assert text.count("The Discogs collection has not been read yet.") == 1
     assert 'name="command" value="physical"' in text and "Read the Discogs collection</button>" in text
-    assert text.index("One artist spelled several ways") < text.index("Discogs releases to match to an album")
+    assert text.index("Artists to unify") < text.index("Discogs releases to match")
 
 
 def test_a_compilation_is_shown_as_one(d, settled, make_track):

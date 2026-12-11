@@ -489,7 +489,7 @@ def test_album_opened_from_a_work_list_steps_through_it(dashboard, settled):
     assert 'href="/library/album?folder=Compilations/Hits&amp;list=lyrics&amp;at=1"' in page
     first = dashboard.client.get("/library/album?folder=Beyonce/4&list=lyrics&at=0", headers=EN)
     page = first.get_data(as_text=True)
-    assert f'href="/library/lyrics">{BACK}Without lyrics</a>' in page and "Album 1 of 2" in page
+    assert f'href="/library/lyrics">{BACK}Tracks without lyrics</a>' in page and "Album 1 of 2" in page
     assert "<span data-label>Later</span>" in page and "Next" + NEXT + "</a>" not in page
     assert PREVIOUS + "Previous" not in page and f"{BACK}Library" not in page
     assert '<input type="hidden" name="list" value="lyrics">' in page          # kept by the album's form

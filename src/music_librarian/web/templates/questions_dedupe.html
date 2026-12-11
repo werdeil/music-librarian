@@ -1,10 +1,10 @@
 {% extends "_work_page.html" %}
 {% import "_apply_answers.html" as a %}
 {% set list_name, endpoint = 'dedupe', 'dedupe_questions' %}
-{% block heading %}{{ t.dedupe_review }}{% endblock %}
+{% block heading %}{{ t.work_dedupe }}{% endblock %}
 {% block intro %}{{ t.dedupe_list_intro }}{% endblock %}
 {% block unit %}{{ t.unit_dedupe }}{% endblock %}
-{% block actions %}{{ a.apply_form(t, ctx, csrf, 'dedupe', review=true) }}<a class="button" href="{{ url_for('aliases_page') }}">{{ t.rules_aliases_link.format(n=rules) }}</a>{% endblock %}
+{% block actions %}{{ a.apply_form(t, ctx, csrf, 'dedupe', review=true) }}<a class="button" href="{{ url_for('aliases_page') }}">{{ t.answers_link.format(n=rules) }}</a>{% endblock %}
 {% block row %}<span class="work-album"><span class="work-title">{{ item.names | join(' / ') }}</span>
                 <span class="muted">{% for reason in item.reasons %}{{ t.reasons.get(reason, reason) }}{{ ', ' if not loop.last }}{% endfor %}</span></span>{% endblock %}
 {% block detail %}{{ t.tag_count.format(n=item.tags) }}{% endblock %}

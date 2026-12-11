@@ -1,10 +1,10 @@
 {% extends "_work_page.html" %}
 {% import "_apply_answers.html" as a %}
 {% set list_name, endpoint = 'split', 'split_questions' %}
-{% block heading %}{{ t.split_review }}{% endblock %}
+{% block heading %}{{ t.work_split }}{% endblock %}
 {% block intro %}{{ t.split_list_intro }}{% endblock %}
 {% block unit %}{{ t.unit_split }}{% endblock %}
-{% block actions %}{{ a.apply_form(t, ctx, csrf, 'split', review=true) }}<a class="button" href="{{ url_for('decisions_page') }}">{{ t.rules_decisions_link.format(n=rules) }}</a>{% endblock %}
+{% block actions %}{{ a.apply_form(t, ctx, csrf, 'split', review=true) }}<a class="button" href="{{ url_for('decisions_page') }}">{{ t.answers_link.format(n=rules) }}</a>{% endblock %}
 {% block row %}<span class="work-album"><span class="work-title">{{ item.credit }}</span>
                 <span class="muted">{% for name in item.fields %}{{ t['field_' ~ name] }}{{ ', ' if not loop.last }}{% endfor %}</span></span>{% endblock %}
 {% block detail %}{{ (t.track_one if item.tracks == 1 else t.track_many).format(n=item.tracks) }}{% endblock %}

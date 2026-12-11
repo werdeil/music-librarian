@@ -224,9 +224,9 @@ def test_the_kept_covers_listed_and_put_back(d, settled):
     d.client.post("/reviews/covers/keep", data={"csrf": d.token, "folder": "B/Mid"})
     covers.Answers(d.ctx.state_dir).put("A/Small", [200, 1200])
     reviews = d.client.get("/reviews", headers=EN).get_data(as_text=True)
-    assert '<a class="button" href="/reviews/covers/kept">Kept (1)</a>' in reviews
+    assert '<a class="button" href="/reviews/covers/kept">Answers (1)</a>' in reviews
     review = d.client.get("/reviews/covers", headers=EN).get_data(as_text=True)
-    assert 'href="/reviews/covers/kept?review=1">Kept (1)</a>' in review
+    assert 'href="/reviews/covers/kept?review=1">Answers (1)</a>' in review
     page = d.client.get("/reviews/covers/kept?review=1", headers=EN).get_data(as_text=True)
     assert '<a href="/library/album?folder=B/Mid">B – Mid</a>' in page and "400\u00a0px" in page
     assert "A/Small" not in page and 'href="/reviews/covers">' in page
@@ -260,7 +260,7 @@ def test_the_list_opens_each_album(d, settled):
     text = settled(lambda: d.client.get("/reviews/covers/questions", headers=EN)).get_data(as_text=True)
     assert re.findall(r'<span class="work-title">([^<]+)</span>', text) == ["Small", "Mid"]
     assert re.findall(r'<li><a href="([^"]+)">', text) == ["/reviews/covers?from=0", "/reviews/covers?from=1"]
-    assert "200\u00a0px" in text and 'href="/reviews/covers/kept">Kept (0)</a>' in text
+    assert "200\u00a0px" in text and 'href="/reviews/covers/kept">Answers (0)</a>' in text
     later = {"csrf": d.token, "later": "A/Small", "from": "0"}
     assert d.client.post("/reviews/covers/later", data=later).location.endswith("/reviews/covers?from=0")
     text = d.client.get("/reviews/covers/questions", headers=EN).get_data(as_text=True)

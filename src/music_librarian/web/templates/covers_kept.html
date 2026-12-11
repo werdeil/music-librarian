@@ -3,7 +3,7 @@
 {% block title %}{{ t.covers_kept_title }} · music-librarian{% endblock %}
 {% block content %}
 {% set review = request.args.get('review') %}
-<p class="back">{% if review %}<a class="button" href="{{ url_for('review_covers') }}">{{ m.icon('back') }}{{ t.cover_review }}</a>
+<p class="back">{% if review %}<a class="button" href="{{ url_for('review_covers') }}">{{ m.icon('back') }}{{ t.work_covers }}</a>
 {%- else %}<a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a>{% endif %}</p>
 <section>
     <h2>{{ m.icon('covers') }}{{ t.covers_kept_title }}</h2>
