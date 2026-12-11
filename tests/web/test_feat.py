@@ -64,7 +64,7 @@ def row(text, file):
 
 def test_the_album_page_marks_the_titles_naming_a_guest_the_artist_lacks(d):
     text = album(d)
-    assert "The titles marked below name a guest after a feat. that the artist tag lacks" in text
+    assert "class=\"warning\"" not in text
     song = row(text, "01 Song.flac")
     assert song.startswith('<tr class="to-sort to-fix"') or song.startswith('<tr class="to-fix"')
     assert 'class="guest-missing" title="Guest the artist lacks: E"' in song
@@ -105,7 +105,7 @@ def test_the_album_button_keeps_its_marked_titles_then_opens_the_next_album(d, b
     listed = page(d, "/library/feat")
     assert "folder=A/One" not in listed and "folder=C/Two" in listed
     text = album(d, list="feat", at=0)
-    assert "to-fix" not in text and "data-feat-warning hidden" in text and "data-feat-left hidden" in text
+    assert "to-fix" not in text and "data-feat-left hidden" in text
     response = d.client.post("/library/album/feat/kept", data={"csrf": d.token, "folder": "C/Two"})
     assert response.location.endswith("/library/album?folder=C/Two")
     assert "Every guest a title names is in its artist tag, or kept as it is." in page(d, "/library/feat")

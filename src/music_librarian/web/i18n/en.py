@@ -598,8 +598,6 @@ EN = {
     "tile_feat": "Guests in the title only",
     "feat_page_intro": ("A title names a guest after a feat. that the artist tag lacks: "
                         "edit artist and title together, or keep the track as it is."),
-    "feat_warning": ("The titles marked below name a guest after a feat. that the artist tag lacks: "
-                     "add the guest to the artist, or keep these tracks as they are."),
     "feat_missing": "Guest the artist lacks: {names}",
     "feat_album_button_one": "Keep the marked title as it is",
     "feat_album_button_many": "Keep the {n} marked titles as they are",

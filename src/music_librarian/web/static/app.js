@@ -507,15 +507,14 @@
     });
 }());
 
-// A guest box keeps its title as it is at once, apart from the form; the row, the field, the warning, the album's
-// button and Later follow what is left to fix. A mark refused leaves the box as it was.
+// A guest box keeps its title as it is at once, apart from the form; the row, the field, the album's button and
+// Later follow what is left to fix. A mark refused leaves the box as it was.
 (function () {
     "use strict";
 
     var form = document.getElementById("album-form");
     var boxes = Array.prototype.slice.call(document.querySelectorAll("[data-feat-kept]"));
     var left = document.querySelector("[data-feat-left]");
-    var warning = document.querySelector("[data-feat-warning]");
     var later = document.querySelector("[data-later][data-list='feat']");
 
     function update() {
@@ -524,9 +523,6 @@
             var button = left.querySelector("button");
             left.hidden = !n;
             button.textContent = (n === 1 ? button.dataset.one : button.dataset.many).replace("{n}", n);
-        }
-        if (warning) {
-            warning.hidden = !n;
         }
         if (later) {
             later.querySelector("[data-label]").textContent = n ? later.dataset.later : later.dataset.sortedOut;
