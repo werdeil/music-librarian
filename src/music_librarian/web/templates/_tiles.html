@@ -65,13 +65,13 @@
 {% set c.albums = [
     dict(check='cover', n=stats.without_cover, href=url_for('library_page', only='cover'), label='cta_cover'),
     dict(check='smallcover', n=todo.covers, off='covers' in switched_off, label='cta_smallcover',
-         href=url_for('review_covers')),
+         href=url_for('cover_questions')),
     dict(check='mixed', n=todo.mixed, off='mixed' in switched_off, label='cta_mixed',
          href=url_for('mixed_albums')),
     dict(check='dates', n=todo.dates, off='dates' in switched_off, label='cta_dates',
          href=url_for('dated_albums')),
 ] + ([dict(check='physical', n=todo.physical, off='physical' in switched_off, label='cta_physical',
-           href=url_for('review_physical'))] if physical_kept else []) %}
+           href=url_for('physical_questions'))] if physical_kept else []) %}
 {% set c.tracks = [
     dict(check='replaygain', n=stats.without_replaygain, label='cta_replaygain',
          href=url_for('library_page', only='replaygain', view='tracks'),
@@ -84,12 +84,12 @@
 ] + ([dict(check='orphans', n=todo.orphans, label='cta_orphans', href=url_for('lyrion_page'))] if ctx.lyrion else []) %}
 {% set c.genres = [
     dict(check='genres', n=todo.genres if genre_list else 1, unset=not genre_list, off='genres' in switched_off,
-         label='cta_genres' if genre_list else 'cta_no_genre_list', href=url_for('review_genres')),
+         label='cta_genres' if genre_list else 'cta_no_genre_list', href=url_for('genre_questions')),
     dict(check='genre', n=stats.without_genre, label='cta_genre', href=url_for('library_page', only='genre', view='tracks')),
 ] %}
 {% set c.artists = [
-    dict(check='split', n=todo.split, off='split' in switched_off, label='cta_split', href=url_for('review_split')),
-    dict(check='dedupe', n=todo.dedupe, off='dedupe' in switched_off, label='cta_dedupe', href=url_for('review_dedupe')),
+    dict(check='split', n=todo.split, off='split' in switched_off, label='cta_split', href=url_for('split_questions')),
+    dict(check='dedupe', n=todo.dedupe, off='dedupe' in switched_off, label='cta_dedupe', href=url_for('dedupe_questions')),
 ] %}
 {% endif %}
 

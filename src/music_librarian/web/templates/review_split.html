@@ -5,13 +5,14 @@
 {% macro hidden(item) %}
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="credit" value="{{ item.credit }}">
+        <input type="hidden" name="from" value="{{ item.start }}">
 {%- endmacro %}
 {% macro badge(item, choice) %}{% if item.suggested == choice %} <span class="badge">{{ t.suggested }}</span>{% endif %}{% endmacro %}
 {% macro submit(item, choice, label, value=none) -%}
 <button type="submit" name="choice" value="{{ value or choice }}"{% if item.suggested == choice %} class="primary" autofocus{% endif %}>{{ label }}</button>
 {%- endmacro %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a></p>
+<p class="back"><a class="button" href="{{ url_for('split_questions') }}">{{ icon('back') }}{{ t.work_split }}</a></p>
 <section>
     <h2>{{ icon('split') }}{{ t.split_review }}</h2>
     {% if done %}
@@ -19,6 +20,7 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="credit" value="{{ done.credit }}">
         <input type="hidden" name="before" value="{{ done.before or '' }}">
+        <input type="hidden" name="from" value="{{ request.args.get('from', 0) | int }}">
         <span class="muted">{{ t.recorded }}</span>
         <span class="parts" title="{{ done.credit }} =&gt; {{ done.decision }}"><span class="part">{{ done.credit }}</span><span class="arrow">→</span>{% for name in done.names %}<span class="part known">{{ name }}</span>{% endfor %}</span>
         <button type="submit">{{ t.undo_answer }}</button>
@@ -81,6 +83,7 @@
     <form method="post" action="{{ url_for('review_later', review='split') }}" class="review-later">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="later" value="{{ item.later }}">
+        <input type="hidden" name="from" value="{{ 0 if item.start + 1 >= left else item.start }}">
         <button type="submit">{{ t.later }}</button>
     </form>
     {% else %}

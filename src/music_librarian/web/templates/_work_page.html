@@ -1,31 +1,38 @@
-{#- A work list's page: its pages extend it, naming `list_name` and `endpoint` and filling the blocks. -#}
+{#- A review's list: its pages extend it, naming `list_name` and `endpoint` and filling the blocks. Its
+    rows are `items`, albums opened from their work list unless the `row` and `href` blocks say otherwise;
+    `start`, where Start leads, defaults to the first of the page. -#}
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 {% block title %}{{ self.heading() }} · music-librarian{% endblock %}
 {% block content %}
+<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a></p>
 <section>
     <h2>{{ m.icon(list_name) }}{% block heading %}{% endblock %}</h2>
     <p class="muted">{% block intro %}{% endblock %}</p>
+    {% block note %}{% endblock %}
     {% if building %}
     {% include "_building.html" %}
+    {% elif items is defined %}
+    {% if items %}
+    <p class="review-count"><span class="tile-value">{% block count %}{{ count }}{% endblock %}</span> <span>{% block unit %}{% endblock %}</span></p>
     {% else %}
-    {% if albums %}
-    <p class="review-count"><span class="tile-value">{% block count %}{% endblock %}</span> <span>{% block unit %}{% endblock %}</span></p>
-    {% else %}
-    <p class="review-clear"><span aria-hidden="true">✓</span> {% block empty %}{% endblock %}</p>
+    <p class="review-clear"><span aria-hidden="true">✓</span> {% block empty %}{{ t.review_done }}{% endblock %}</p>
     {% endif %}
     <div class="actions">
-        {% if albums %}<a class="button primary" href="{{ url_for('album_page', folder=albums[0].folder, list=list_name, at=offset) }}">{{ t.start_fixing }}</a>{% endif %}
+        {% if items %}<a class="button primary" href="{{ start if start is defined else url_for('album_page', folder=items[0].folder, list=list_name, at=offset) }}">{{ t.start_list }}</a>{% endif %}
         {% block actions %}{% endblock %}
     </div>
-    {% if albums %}
+    {% if items %}
     <ul class="work-rows">
-    {% for album in albums %}
-        <li><a href="{{ url_for('album_page', folder=album.folder, list=list_name, at=offset + loop.index0) }}">
-            <img src="{{ cover_url(album.folder, small=True) }}" alt="" width="44" height="44" loading="lazy">
-            <span class="work-album"><span class="work-title">{{ album.title or album.folder }}</span>
-                <span class="muted">{{ t.field_compilation if album.compilation else album.artist }}</span></span>
-            <span class="work-detail muted">{% block detail scoped %}{% endblock %}</span>
+    {% for item in items %}
+        {% set put_off = item.postponed if item.postponed is defined else postponed is defined and item.folder in postponed %}
+        <li><a href="{% block href scoped %}{{ item.href or url_for('album_page', folder=item.folder, list=list_name, at=offset + loop.index0) }}{% endblock %}">
+            {%- block row scoped %}
+            <img src="{{ cover_url(item.folder, small=True) }}" alt="" width="44" height="44" loading="lazy">
+            <span class="work-album"><span class="work-title">{{ item.title or item.folder }}</span>
+                <span class="muted">{{ t.field_compilation if item.compilation else item.artist }}</span></span>
+            {%- endblock %}
+            <span class="work-detail muted">{% if put_off %}<span class="badge">{{ t.postponed_badge }}</span> {% endif %}{% block detail scoped %}{% endblock %}</span>
         </a></li>
     {% endfor %}
     </ul>

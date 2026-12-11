@@ -1,0 +1,12 @@
+{% extends "_work_page.html" %}
+{% import "_apply_answers.html" as a %}
+{% set list_name, endpoint = 'physical', 'physical_questions' %}
+{% block heading %}{{ t.physical_review }}{% endblock %}
+{% block intro %}{{ t.physical_list_intro }}{% endblock %}
+{% block note %}{% if unset %}<p class="muted">{{ t.physical_no_collection }}</p>
+<div class="actions">{{ a.apply_form(t, ctx, csrf, 'physical', label=t.physical_first_run) }}</div>{% endif %}{% endblock %}
+{% block unit %}{{ t.unit_physical }}{% endblock %}
+{% block actions %}{{ a.apply_form(t, ctx, csrf, 'physical', review=true) }}<a class="button" href="{{ url_for('physical_answers_page') }}">{{ t.rules_physical_link.format(n=rules) }}</a>{% endblock %}
+{% block row %}<span class="work-album"><span class="work-title">{{ item.release.artist }} – {{ item.release.title }}</span>
+                <span class="muted">{% if item.album %}{{ t.physical_row_same.format(album=(t.field_compilation if item.album.compilation else item.album.artist) ~ ' – ' ~ item.album.title) }}{% else %}{{ t.physical_row_link }}{% endif %}</span></span>{% endblock %}
+{% block detail %}{{ item.release.year }}{% endblock %}

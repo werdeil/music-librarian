@@ -511,8 +511,9 @@ def test_album_put_off_goes_to_the_end_of_the_lyrics_list(dashboard, settled):
     assert "Album 2 of 2" in dashboard.client.get(response.location, headers=EN).get_data(as_text=True)
     page = dashboard.client.get("/library/lyrics", headers=EN).get_data(as_text=True)
     assert page.index("Compilations/Hits") < page.index("Beyonce/4")
-    reviews = dashboard.client.get("/reviews", headers=EN).get_data(as_text=True)
-    assert "/library/album?folder=Compilations/Hits&amp;list=lyrics&amp;at=0" in reviews
+    assert 'href="/library/album?folder=Compilations/Hits&amp;list=lyrics&amp;at=0">Review</a>' in page
+    assert page.count('<span class="badge">later</span>') == 1
+    assert page.index('<span class="badge">later</span>') > page.index("Beyonce/4")
     response = dashboard.client.post("/library/album/later",
                                      data={**later, "folder": "Compilations/Hits", "at": "0"})
     assert response.location.endswith("/library/album?folder=Beyonce/4&list=lyrics&at=0")

@@ -67,7 +67,7 @@ def card(page):
 @pytest.mark.usefixtures("offline")
 def test_card_counts_the_albums_under_the_threshold(d, settled, monkeypatch):
     page = settled(lambda: d.client.get("/reviews", headers=EN)).get_data(as_text=True)
-    assert card(page) == (2, 500) and 'href="/reviews/covers"' in page
+    assert card(page) == (2, 500) and 'href="/reviews/covers/questions">See the list</a>' in page
     monkeypatch.setattr(artwork, "SMALL", 300)
     assert card(d.client.get("/reviews", headers=EN).get_data(as_text=True)) == (1, 300)
 
@@ -254,3 +254,15 @@ def test_a_cover_pass_whose_image_is_gone(d):
     asked = d.requests.submit("cover", {"folder": "A/Small", "image": "0" * 32 + ".jpg"}, True)
     d.requests.tick(Log())
     assert asked.code == 2
+
+
+def test_the_list_opens_each_album(d, settled):
+    text = settled(lambda: d.client.get("/reviews/covers/questions", headers=EN)).get_data(as_text=True)
+    assert re.findall(r'<span class="work-title">([^<]+)</span>', text) == ["Small", "Mid"]
+    assert re.findall(r'<li><a href="([^"]+)">', text) == ["/reviews/covers?from=0", "/reviews/covers?from=1"]
+    assert "200\u00a0px" in text and 'href="/reviews/covers/kept">Kept (0)</a>' in text
+    later = {"csrf": d.token, "later": "A/Small", "from": "0"}
+    assert d.client.post("/reviews/covers/later", data=later).location.endswith("/reviews/covers?from=0")
+    text = d.client.get("/reviews/covers/questions", headers=EN).get_data(as_text=True)
+    assert re.findall(r'<span class="work-title">([^<]+)</span>', text) == ["Mid", "Small"]
+    assert '<span class="badge">later</span>' in text

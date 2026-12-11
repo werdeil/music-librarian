@@ -15,7 +15,7 @@ from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.editions import album_of, covers
 from music_librarian.media import artwork, tags
 from music_librarian.web import library, thumbs
-from music_librarian.web.common import submit
+from music_librarian.web.common import asked_at, question_list, submit
 from music_librarian.web.passes import keep_upload, upload_path
 
 FILE = "cover-review.json"
@@ -84,6 +84,18 @@ class CoverReview:
     def left(self, albums):
         return None if albums is None else len(awaiting(albums, self.answers.get()))
 
+    def listed(self):
+        """[{folder, title, artist, compilation, side, postponed}] of the albums still awaiting an
+        answer, in the order the review asks them; None until the album list is built."""
+        albums = self.index.get()
+        if albums is None:
+            return None
+        left = awaiting(albums, self.answers.get())
+        put_off = self.later.times("covers")
+        ordered = self.later.order("covers", range(len(left)), lambda i: left[i].folder)
+        return [dict(folder=a.folder, title=a.title, artist=a.artist, compilation=a.compilation,
+                     side=a.cover_side, postponed=a.folder in put_off) for a in (left[i] for i in ordered)]
+
     def item(self, start=0, folder=None):
         """The album `start` places after the first still awaiting an answer, or the album `folder` of
         the library whatever its cover and its answer, its number among those awaiting one, None outside
@@ -97,6 +109,7 @@ class CoverReview:
             album = next((a for a in albums if a.folder == folder), None)
             number = next((i + 1 for i, a in enumerate(left) if a.folder == folder), None)
         else:
+            start = start if start < len(left) else 0
             key = lambda i: left[i].folder
             i, number = self.later.pick("covers", range(len(left)), key, start, len(left))
             album = left[i] if i is not None else None
@@ -148,6 +161,11 @@ def register(app, ctx, index, later):
         if album is None or library.album_folder(ctx.root, rel) is None:
             abort(404)
         return rel, album
+
+    @app.get("/reviews/covers/questions")
+    def cover_questions():
+        return question_list("questions_covers.html", review.listed(), "review_covers", library.PAGE,
+                             rules=len(review.answers.kept()))
 
     @app.get("/reviews/covers")
     def review_covers():
@@ -207,7 +225,7 @@ def register(app, ctx, index, later):
             return submit(ctx, "cover", options, True, rel)
         asked = ctx.requests.submit("cover", options, True)
         done = json.dumps(dict(folder=rel, kind="taken", request=asked.id))
-        return redirect(url_for("review_covers", done=done))
+        return redirect(url_for("review_covers", done=done, **asked_at()))
 
     @app.post("/reviews/covers/keep")
     def keep_cover():
@@ -215,7 +233,8 @@ def register(app, ctx, index, later):
         review.answers.put(rel, [*review.answers.get().get(rel, ()), album.cover_side], kept=True)
         if request.form.get("opened"):
             return redirect(url_for("album_page", folder=rel))
-        return redirect(url_for("review_covers", done=json.dumps(dict(folder=rel, kind="kept"))))
+        done = json.dumps(dict(folder=rel, kind="kept"))
+        return redirect(url_for("review_covers", done=done, **asked_at()))
 
     @app.post("/reviews/covers/undo")
     def undo_cover():
@@ -226,7 +245,7 @@ def register(app, ctx, index, later):
         if request.form.get("back") == "kept":
             back = {"review": 1} if request.form.get("review") else {}
             return redirect(url_for("covers_kept_page", **back))
-        return redirect(url_for("review_covers"))
+        return redirect(url_for("review_covers", **asked_at()))
 
     @app.get("/reviews/covers/kept")
     def covers_kept_page():

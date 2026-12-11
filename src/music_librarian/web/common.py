@@ -140,6 +140,26 @@ def paged(items, size):
     return items[(page - 1) * size:page * size], page, pages
 
 
+def question_list(template, items, question, size, **shown):
+    """A review's list page from `items`, the rows of its questions in the order it asks them, None
+    while its queue is built: a page of them, each with `href`, its question at the endpoint
+    `question`, and `start`, where Start leads."""
+    if items is None:
+        return render_template(template, building=True, **shown)
+    rows, page, pages = paged(items, size)
+    offset = (page - 1) * size
+    asked = lambda n: url_for(question, **{"from": n})
+    return render_template(template, items=[dict(row, href=asked(offset + i)) for i, row in enumerate(rows)],
+                           count=len(items), offset=offset, page=page, pages=pages, start=asked(offset),
+                           **shown)
+
+
+def asked_at():
+    """{"from": the place in its review of the question a form answered}, for the redirect that shows
+    the question now standing there."""
+    return {"from": max(request.form.get("from", 0, type=int), 0)}
+
+
 def refused(key, status=400, **values):
     """The page that tells why a request was refused, from the string `key`."""
     return render_template("not_found.html", message=texts()[key].format(**values)), status

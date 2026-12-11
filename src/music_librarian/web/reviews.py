@@ -34,9 +34,9 @@ from music_librarian.split import decisions, guests
 from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT, awaits_answer, decided_names,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import artists, covers, editor, physical
-from music_librarian.web.common import ByBuild, kept_collection, read_kept, timed
-from music_librarian.web.library import (WARMER, Refreshed, cache_stamp, cached_files, part, with_dates,
-                                         with_feat, with_mixed, without_lyrics)
+from music_librarian.web.common import ByBuild, asked_at, kept_collection, question_list, read_kept, timed
+from music_librarian.web.library import (PAGE, Refreshed, cache_stamp, cached_files, part, with_feat,
+                                         without_lyrics)
 
 
 LATER = "review-later.json"
@@ -135,12 +135,17 @@ class Postponed:
                 self._write(data)
         return sum(1 for k in keys if times.get(k, 0.0) > started)
 
+    def order(self, review, left, key_of):
+        """`left`, the positions still awaiting an answer, those put off moved to the end, the
+        longest put off first: the order the review's list shows and pick() counts in."""
+        times = self.times(review)
+        return sorted(left, key=lambda i: times.get(key_of(i), 0.0))
+
     def pick(self, review, left, key_of, start, total):
         """Of `left`, the positions still awaiting an answer, the one `start` places after the first
         once those put off are moved to the end, and its number among `total` questions, counted
         from the first not put off in the round under way; None, None past the end."""
-        times = self.times(review)
-        ordered = sorted(left, key=lambda i: times.get(key_of(i), 0.0))
+        ordered = self.order(review, left, key_of)
         if start >= len(ordered):
             return None, None
         seen = self.seen(review, [key_of(i) for i in ordered])
@@ -238,13 +243,14 @@ class Reviews:
             return None, None
         with self.lock:
             left, decided, current = self._credits_left(queues)
+            start = start if start < len(left) else 0
             nxt, number = self.later.pick("split", left, lambda i: key(queues.credits[i][0]), start,
                                           len(queues.credits))
             if nxt is None:
                 return None, len(left)
             credit, tracks, example, status, proposal = queues.credits[nxt]
-            shown = dict(number=number, total=len(queues.credits), later=key(credit), credit=credit,
-                         tracks=tracks, example=example, folder=str(Path(example).parent))
+            shown = dict(number=number, total=len(queues.credits), start=start, later=key(credit),
+                         credit=credit, tracks=tracks, example=example, folder=str(Path(example).parent))
             if status == ORDER:
                 return dict(shown, order=True, parts=names_of(proposal), fields=["artist"],
                             suggested="order"), len(left)
@@ -255,6 +261,20 @@ class Reviews:
                         fields=queues.fields.get(key(credit), []),
                         known=[p for p in parts if key(p) in current],
                         suggested=suggest(credit, current, status == PROTECTED)), len(left)
+
+    def credits_listed(self):
+        """[{credit, fields, tracks, postponed}] of the credits still awaiting an answer, in the order
+        the review asks them; None until the queue is first built."""
+        queues = self.queues.get()
+        if queues is None:
+            return None
+        with self.lock:
+            left = self._credits_left(queues)[0]
+            ordered = self.later.order("split", left, lambda i: key(queues.credits[i][0]))
+            put_off = self.later.times("split")
+        return [dict(credit=credit, tracks=tracks, postponed=key(credit) in put_off,
+                     fields=["artist"] if status == ORDER else queues.fields.get(key(credit), []))
+                for credit, tracks, _, status, _ in (queues.credits[i] for i in ordered)]
 
     def known(self, names):
         """Those of `names` the library or a decision already holds, as the split's choice marks
@@ -273,6 +293,27 @@ class Reviews:
             decisions.record(self.decisions, credit, decision)
             return before
 
+    def _groups_left(self, queues):
+        """{position: the names of the group still to settle} of the groups the aliases file does not
+        settle yet."""
+        aliases, different = read_kept(self.aliases, aliases_of)
+        return {i: names for i, (group, _) in enumerate(queues.groups)
+                if len(names := pending(group, aliases, different)) >= 2}
+
+    def groups_listed(self):
+        """[{names, reasons, tags, postponed}] of the groups still awaiting an answer, in the order the
+        review asks them; None until the queue is first built."""
+        queues = self.queues.get()
+        if queues is None:
+            return None
+        with self.lock:
+            left = self._groups_left(queues)
+            ordered = self.later.order("dedupe", list(left), lambda i: dedupe_key(left[i]))
+            put_off = self.later.times("dedupe")
+        return [dict(names=left[i], reasons=sorted(queues.groups[i][1]),
+                     postponed=dedupe_key(left[i]) in put_off,
+                     tags=sum(queues.names.get(n, (0, None))[0] for n in left[i])) for i in ordered]
+
     def group(self, start=0):
         """The group of likely duplicates `start` places after the first the aliases file does not
         settle yet, as a dict for the page, or None; and the count of those left, None until the
@@ -281,17 +322,16 @@ class Reviews:
         if queues is None:
             return None, None
         with self.lock:
-            aliases, different = read_kept(self.aliases, aliases_of)
-            left = {i: names for i, (group, _) in enumerate(queues.groups)
-                    if len(names := pending(group, aliases, different)) >= 2}
+            left = self._groups_left(queues)
+            start = start if start < len(left) else 0
             i, number = self.later.pick("dedupe", list(left), lambda i: dedupe_key(left[i]), start,
                                         len(queues.groups))
             if i is None:
                 return None, len(left)
             names = left[i]
             reasons = queues.groups[i][1]
-            return dict(number=number, total=len(queues.groups), later=dedupe_key(names), names=names,
-                        reasons=sorted(reasons),
+            return dict(number=number, total=len(queues.groups), start=start, later=dedupe_key(names),
+                        names=names, reasons=sorted(reasons),
                         counts={n: queues.names.get(n, (0, None))[0] for n in names},
                         examples={n: queues.names.get(n, (0, None))[1] for n in names},
                         suggested=suggestion(names, reasons)), len(left)
@@ -381,13 +421,31 @@ class GenreReview:
                 return None, None
             left = [i for i, (_, entry) in enumerate(items)
                     if genres.resolve(entry["values"], mapping) is None]
+            start = start if start < len(left) else 0
             nxt, number = self.later.pick("genres", left, lambda i: items[i][0], start, len(items))
             if nxt is None:
                 return None, len(left)
             shown, entry = items[nxt]
-            return dict(number=number, total=len(items), later=shown, genre=shown, tracks=entry["tracks"],
-                        example=entry["example"], folder=str(Path(entry["example"]).parent),
+            return dict(number=number, total=len(items), start=start, later=shown, genre=shown,
+                        tracks=entry["tracks"], example=entry["example"],
+                        folder=str(Path(entry["example"]).parent),
                         validated=sorted(set(mapping.values()), key=str.casefold)), len(left)
+
+    def listed(self):
+        """[{genre, tracks, folder, postponed}] of the genres the list still does not know, in the
+        order the review asks them; None until the queue is first built or without a list."""
+        built = self.queue.get()
+        mapping = self.mapping()
+        if built is None or mapping is None:
+            return None
+        items = built.unknown
+        with self.lock:
+            left = [i for i, (_, entry) in enumerate(items)
+                    if genres.resolve(entry["values"], mapping) is None]
+            ordered = self.later.order("genres", left, lambda i: items[i][0])
+            put_off = self.later.times("genres")
+        return [dict(genre=items[i][0], tracks=items[i][1]["tracks"], postponed=items[i][0] in put_off,
+                     folder=str(Path(items[i][1]["example"]).parent)) for i in ordered]
 
     def add(self, genre, alias=None):
         with self.lock:
@@ -459,10 +517,7 @@ def register(app, ctx, index, later):
         left = everything()
         albums = index.get()
         bare = without_lyrics(albums, later.times("lyrics")) if albums else []
-        mixed = with_mixed(albums, later.times("mixed")) if albums else []
-        dated = with_dates(albums, later.times("dates")) if albums else []
         featuring = with_feat(albums, later.times("feat")) if albums else []
-        WARMER.ask(*[ctx.root / a.folder for a in bare[:2] if (ctx.root / a.folder).is_dir()])
         off = switched_off.get()
         kept = kept_collection(ctx.state_dir)
         unset = {kind for kind, ready in (("genres", genre_review.mapping() is not None), ("physical", kept))
@@ -471,11 +526,7 @@ def register(app, ctx, index, later):
                                                 -(left.get(kind) or 0)))
         return render_template("reviews.html", left=left, off=off, order=order,
                                genre_list=genre_review.mapping() is not None,
-                               lyrics_albums=len(bare), first_bare=bare[0].folder if bare else None,
-                               mixed_albums=len(mixed), first_mixed=mixed[0].folder if mixed else None,
-                               dated_albums=len(dated), first_dated=dated[0].folder if dated else None,
-                               feat_albums=len(featuring),
-                               first_feat=featuring[0].folder if featuring else None,
+                               lyrics_albums=len(bare), feat_albums=len(featuring),
                                list_path=genre_review.path, physical_kept=kept,
                                rules=dict(decisions=read_kept(reviews.decisions, decision_lines),
                                           aliases=read_kept(reviews.aliases, alias_lines),
@@ -498,7 +549,7 @@ def register(app, ctx, index, later):
         if review not in REVIEWS or not asked:
             abort(404)
         later.put(review, asked)
-        return redirect(url_for(f"review_{review}"))
+        return redirect(url_for(f"review_{review}", **asked_at()))
 
     @app.get("/reviews/genres/list")
     def genre_list_page():
@@ -536,6 +587,23 @@ def register(app, ctx, index, later):
                                edit=edit("decisions"),
                                decided=decisions.entries(reviews.decisions))
 
+    @app.get("/reviews/split/questions")
+    def split_questions():
+        return question_list("questions_split.html", reviews.credits_listed(), "review_split", PAGE,
+                             rules=read_kept(reviews.decisions, decision_lines))
+
+    @app.get("/reviews/dedupe/questions")
+    def dedupe_questions():
+        return question_list("questions_dedupe.html", reviews.groups_listed(), "review_dedupe", PAGE,
+                             rules=read_kept(reviews.aliases, alias_lines))
+
+    @app.get("/reviews/genres/questions")
+    def genre_questions():
+        if genre_review.mapping() is None:
+            return render_template("questions_genres.html", list_path=genre_review.path, unset=True)
+        return question_list("questions_genres.html", genre_review.listed(), "review_genres", PAGE,
+                             rules=read_kept(genre_review.path, genre_lines))
+
     @app.get("/reviews/genres")
     def review_genres():
         item, left = genre_review.item(request.args.get("from", 0, type=int))
@@ -559,7 +627,7 @@ def register(app, ctx, index, later):
                 abort(400)
         genre_review.add(genre, alias)
         done = json.dumps(dict(genre=genre, alias=alias))
-        return redirect(url_for("review_genres", done=done))
+        return redirect(url_for("review_genres", done=done, **asked_at()))
 
     @app.post("/reviews/genres/undo")
     def undo_genre():
@@ -567,7 +635,7 @@ def register(app, ctx, index, later):
         if not genre:
             abort(400)
         genre_review.remove(genre, request.form.get("alias") or None)
-        return redirect(url_for("review_genres"))
+        return redirect(url_for("review_genres", **asked_at()))
 
     @app.get("/reviews/split")
     def review_split():
@@ -595,7 +663,7 @@ def register(app, ctx, index, later):
             abort(400)
         before = reviews.decide(credit, decision)
         done = dict(credit=credit, decision=decision, before=before)
-        return redirect(url_for("review_split", done=json.dumps(done)))
+        return redirect(url_for("review_split", done=json.dumps(done), **asked_at()))
 
     @app.post("/reviews/split/undo")
     def undo_split():
@@ -603,7 +671,7 @@ def register(app, ctx, index, later):
         if not credit:
             abort(400)
         reviews.decide(credit, request.form.get("before") or None)
-        return redirect(url_for("review_split"))
+        return redirect(url_for("review_split", **asked_at()))
 
     @app.get("/reviews/dedupe")
     def review_dedupe():
@@ -613,13 +681,13 @@ def register(app, ctx, index, later):
 
     @app.post("/reviews/dedupe")
     def answer_dedupe():
-        item, _ = reviews.group()
+        item, _ = reviews.group(asked_at()["from"])
         try:
             shown = json.loads(request.form.get("names", ""))
         except ValueError:
             abort(400)
         if item is None or item["names"] != shown:
-            return redirect(url_for("review_dedupe"))
+            return redirect(url_for("review_dedupe", **asked_at()))
         names = item["names"]
         if request.form.get("choice") == "different":
             entries = [(a, "!=", b) for i, a in enumerate(names) for b in names[i + 1:]]
@@ -630,7 +698,7 @@ def register(app, ctx, index, later):
             entries = [(n, "=>", target) for n in names if n != target]
         reviews.write_aliases(add=entries)
         done = json.dumps(dict(entries=entries))
-        return redirect(url_for("review_dedupe", done=done))
+        return redirect(url_for("review_dedupe", done=done, **asked_at()))
 
     @app.post("/reviews/dedupe/undo")
     def undo_dedupe():
@@ -639,7 +707,7 @@ def register(app, ctx, index, later):
         except (ValueError, TypeError):
             abort(400)
         reviews.write_aliases(drop=[aliases_file.identity(e) for e in entries])
-        return redirect(url_for("review_dedupe"))
+        return redirect(url_for("review_dedupe", **asked_at()))
 
     return waiting, (reviews.queues, genre_review.queue)
 

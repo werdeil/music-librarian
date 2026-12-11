@@ -28,7 +28,7 @@
     {% endif %}
     {% if unit is not none or note %}
     <div class="actions">
-        {% if n and start %}<a class="button primary" href="{{ start }}">{{ start_label or t.start_review }}</a>{% endif %}
+        {% if n and start %}<a class="button primary" href="{{ start }}">{{ start_label or t.open_list }}</a>{% endif %}
         {% if command %}{{ a.apply_form(t, ctx, csrf, command, label=command_label) }}{% endif %}
         {% for href, label in links %}<a class="button" href="{{ href }}">{{ label }}</a>{% endfor %}
     </div>
@@ -41,39 +41,32 @@
 <div class="review-grid">
 {% for kind in order %}
 {% if kind == 'split' %}
-{{ card('split', t.split_review, t.unit_split, url_for('review_split'), command='split',
+{{ card('split', t.split_review, t.unit_split, url_for('split_questions'), command='split',
         links=[(url_for('decisions_page'), t.rules_decisions_link.format(n=rules.decisions))]) }}
 {% elif kind == 'dedupe' %}
-{{ card('dedupe', t.dedupe_review, t.unit_dedupe, url_for('review_dedupe'), command='dedupe',
+{{ card('dedupe', t.dedupe_review, t.unit_dedupe, url_for('dedupe_questions'), command='dedupe',
         links=[(url_for('aliases_page'), t.rules_aliases_link.format(n=rules.aliases))]) }}
 {% elif kind == 'genres' %}
-{{ card('genres', t.genre_review, t.unit_genres if genre_list else none, url_for('review_genres'),
+{{ card('genres', t.genre_review, t.unit_genres if genre_list else none, url_for('genre_questions'),
         command='genres', links=[(url_for('genre_list_page'), t.rules_genres_link.format(n=rules.genres))]) }}
 {% elif kind == 'physical' %}
-{{ card('physical', t.physical_review, t.unit_physical if physical_kept else none, url_for('review_physical'),
+{{ card('physical', t.physical_review, t.unit_physical if physical_kept else none, url_for('physical_questions'),
         command='physical', note=none if physical_kept else t.physical_no_collection,
         command_label=none if physical_kept else t.physical_first_run,
         links=[(url_for('physical_answers_page'), t.rules_physical_link.format(n=rules.physical))]) }}
 {% elif kind == 'lyrics' %}
 {{ card('lyrics', t.tracks_without_lyrics_title, t.unit_lyrics.format(albums=lyrics_albums),
-        url_for('album_page', folder=first_bare, list='lyrics', at=0) if first_bare else none, t.start_fixing,
-        links=[(url_for('awaited_page'), t.rules_awaited_link.format(n=rules.awaited))]) }}
+        url_for('missed_lyrics'), links=[(url_for('awaited_page'), t.rules_awaited_link.format(n=rules.awaited))]) }}
 {% elif kind == 'mixed' %}
-{{ card('mixed', t.tile_mixed, t.unit_mixed,
-        url_for('album_page', folder=first_mixed, list='mixed', at=0) if first_mixed else none, t.start_fixing,
-        links=[(url_for('mixed_albums'), t.mixed_list_link)] if first_mixed else []) }}
+{{ card('mixed', t.tile_mixed, t.unit_mixed, url_for('mixed_albums')) }}
 {% elif kind == 'feat' %}
 {{ card('feat', t.tile_feat, t.unit_feat.format(albums=feat_albums),
-        url_for('album_page', folder=first_feat, list='feat', at=0) if first_feat else none, t.start_fixing,
-        links=([(url_for('feat_albums'), t.mixed_list_link)] if first_feat else [])
-              + [(url_for('feat_kept_page'), t.rules_feat_link.format(n=rules.feat))]) }}
+        url_for('feat_albums'), links=[(url_for('feat_kept_page'), t.rules_feat_link.format(n=rules.feat))]) }}
 {% elif kind == 'covers' %}
-{{ card('covers', t.cover_review, t.unit_covers.format(px=small_cover), url_for('review_covers'),
+{{ card('covers', t.cover_review, t.unit_covers.format(px=small_cover), url_for('cover_questions'),
         links=[(url_for('covers_kept_page'), t.rules_covers_link.format(n=rules.covers))]) }}
 {% elif kind == 'dates' %}
-{{ card('dates', t.tile_dates, t.unit_dates,
-        url_for('album_page', folder=first_dated, list='dates', at=0) if first_dated else none, t.start_fixing,
-        links=[(url_for('dated_albums'), t.mixed_list_link)] if first_dated else []) }}
+{{ card('dates', t.tile_dates, t.unit_dates, url_for('dated_albums')) }}
 {% endif %}
 {% endfor %}
 </div>

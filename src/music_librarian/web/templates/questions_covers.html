@@ -1,0 +1,7 @@
+{% extends "_work_page.html" %}
+{% set list_name, endpoint = 'covers', 'cover_questions' %}
+{% block heading %}{{ t.cover_review }}{% endblock %}
+{% block intro %}{{ t.covers_list_intro.format(px=small_cover) }}{% endblock %}
+{% block unit %}{{ t.unit_covers.format(px=small_cover) }}{% endblock %}
+{% block actions %}<a class="button" href="{{ url_for('covers_kept_page') }}">{{ t.rules_covers_link.format(n=rules) }}</a>{% endblock %}
+{% block detail %}{{ t.cover_side.format(n=item.side) }}{% endblock %}

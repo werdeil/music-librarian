@@ -64,8 +64,8 @@ def test_overview(d):
 
 def test_home_counts_the_same_questions(d, cta):
     text = page(d, "/")
-    assert cta(text, "split") == (2, "/reviews/split") and "<b>2</b> credits to split" in text
-    assert cta(text, "dedupe") == (1, "/reviews/dedupe") and "<b>1</b> artist to unify" in text
+    assert cta(text, "split") == (2, "/reviews/split/questions") and "<b>2</b> credits to split" in text
+    assert cta(text, "dedupe") == (1, "/reviews/dedupe/questions") and "<b>1</b> artist to unify" in text
     assert "Import the Inbox" in text and "Split the credits" not in text        # four passes only
     badge = '<span class="count" title="Questions awaiting an answer">11</span>'   # 8 tracks without lyrics
     assert badge in page(d, "/library")
@@ -166,7 +166,7 @@ def test_split_answer_with_names_then_undo(d):
 def test_split_later_skips(d):
     text = page(d, "/reviews/split?from=1")
     assert "Question 2 of 2" in text and "Brian May, Roger Taylor, Freddie Mercury" in text
-    assert "No question left<" in page(d, "/reviews/split?from=2")
+    assert "Question 1 of 2" in page(d, "/reviews/split?from=2")             # past the end, the first
 
 
 def test_split_answer_refused_without_a_decision(d):
@@ -227,7 +227,7 @@ def test_apply_the_answers_as_a_dry_run(d):
 @pytest.mark.parametrize("review", ["split", "dedupe"])
 def test_a_review_leads_back_and_previews_its_answers(d, review):
     text = page(d, f"/reviews/{review}")
-    assert '<a class="button" href="/reviews">' in text
+    assert f'<a class="button" href="/reviews/{review}/questions">' in text
     assert f'name="command" value="{review}"' in text and 'name="review" value="1"' in text
     rules = {"split": "/reviews/split/decisions", "dedupe": "/reviews/dedupe/aliases"}[review]
     assert f'href="{rules}?review=1"' in text
@@ -334,7 +334,7 @@ def test_a_review_switched_off_leaves_every_count(d, cta):
     assert 'action="/reviews/split/switch"' in text and 'name="on" value="1"' in text
     home = page(d, "/")
     artists = home[home.index('data-card="artists"'):]
-    assert cta(artists, "split") is None and cta(artists, "dedupe") == (1, "/reviews/dedupe")
+    assert cta(artists, "split") is None and cta(artists, "dedupe") == (1, "/reviews/dedupe/questions")
     assert '<span class="score" title="0 of 1 check with nothing left · 1 review switched off"' in artists
     assert ">0/1</span>" in artists
     d.client.post("/reviews/dedupe/switch", data={"csrf": d.token, "on": "0"})
@@ -344,7 +344,7 @@ def test_a_review_switched_off_leaves_every_count(d, cta):
     for kind in ("split", "dedupe"):
         d.client.post(f"/reviews/{kind}/switch", data={"csrf": d.token, "on": "1"})
     assert badge.format(n=11) in page(d, "/reviews")
-    assert cta(page(d, "/"), "split") == (2, "/reviews/split")
+    assert cta(page(d, "/"), "split") == (2, "/reviews/split/questions")
     assert d.client.post("/reviews/nothing/switch", data={"csrf": d.token, "on": "0"}).status_code == 404
 
 
@@ -356,3 +356,56 @@ def test_cards_with_the_most_left_first_and_those_switched_off_last(d):
                             "One artist spelled several ways"]
     d.client.post("/reviews/lyrics/switch", data={"csrf": d.token, "on": "0"})
     assert titles()[0] == "Credits holding several names" and titles()[-1] == "Tracks without lyrics"
+
+
+def titles(text):
+    return [html.unescape(name) for name in re.findall(r'<span class="work-title">([^<]+)</span>', text)]
+
+
+def later_from(text):
+    """The place the Later form of a question's page goes on from."""
+    return re.search(r'class="review-later">.*?name="from" value="(\d+)"', text, re.S)[1]
+
+
+def test_the_split_list_opens_each_question(d):
+    text = page(d, "/reviews/split/questions")
+    assert '<span class="tile-value">2</span> <span>credits to settle</span>' in text
+    assert titles(text) == ["Brian May/Roger Taylor", "Brian May, Roger Taylor, Freddie Mercury"]
+    assert re.findall(r'<li><a href="([^"]+)">', text) == ["/reviews/split?from=0", "/reviews/split?from=1"]
+    assert '<a class="button primary" href="/reviews/split?from=0">Review</a>' in text
+    assert "3 tracks" in text and "1 track<" in text and "Composer" in text
+    assert 'href="/reviews/split/decisions">Decisions (0)</a>' in text and 'value="split"' in text
+    assert '<a class="button primary" href="/reviews/split/questions">See the list</a>' in page(d, "/reviews")
+
+
+def test_the_dedupe_list_opens_each_question(d):
+    text = page(d, "/reviews/dedupe/questions")
+    assert titles(text) == ["Beyoncé / Beyonce"] and "same name once normalized" in text
+    assert '<li><a href="/reviews/dedupe?from=0">' in text
+    assert "tags: 6" in text                                                 # artist and album artist
+    assert '<a class="button" href="/reviews/dedupe/questions">' in page(d, "/reviews/dedupe")
+
+
+def test_a_question_opened_from_the_list_keeps_its_place(lib, tmp_path, make_track, serve):
+    make_track(lib / "Queen/News/01 Spread.m4a", title="Spread", artist="Queen", albumartist="Queen",
+               composer="Freddie Mercury & Brian May", disc=1, disctotal=1)
+    scan.run(lib, tmp_path / "state", Log())
+    d = serve(lib, tmp_path / "state", tmp_path / "Inbox")
+    first, second, third = titles(page(d, "/reviews/split/questions"))
+    text = page(d, "/reviews/split?from=1")
+    assert second in html.unescape(text) and later_from(text) == "1"
+    later = html.unescape(re.search(r'name="later" value="([^"]+)"', text)[1])
+    response = d.client.post("/reviews/split/later", data={"csrf": d.token, "later": later, "from": "1"})
+    assert response.location.endswith("/reviews/split?from=1")
+    assert third in html.unescape(page(d, response.location))
+    listed = page(d, "/reviews/split/questions")
+    assert titles(listed) == [first, third, second] and listed.count('<span class="badge">later</span>') == 1
+    assert listed.index('<span class="badge">later</span>') > listed.index(html.escape(second))
+    response = d.client.post("/reviews/split", data={"csrf": d.token, "credit": third, "choice": "keep",
+                                                     "from": "1"})
+    assert "from=1" in response.location
+    assert second in html.unescape(page(d, response.location))           # the one now in its place
+    response = d.client.post("/reviews/split/undo", data={"csrf": d.token, "credit": third, "before": "",
+                                                          "from": "1"})
+    assert response.location.endswith("/reviews/split?from=1")
+    assert later_from(page(d, "/reviews/split?from=2")) == "0"           # from the last place: the first

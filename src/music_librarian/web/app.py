@@ -146,9 +146,12 @@ def create_app(ctx: Context, build_now=False):
     built_in_background = (index.albums, *queues, *orphans)
     credit_queue, genre_queue = queues
     shows = {"library_page": (index.albums,), "artist_page": (index.albums,),
-             "missed_lyrics": (index.albums,),
+             "missed_lyrics": (index.albums,), "physical_questions": (index.albums,),
+             "cover_questions": (index.albums,),
              "reviews_page": (*queues, index.albums),
              "review_split": (credit_queue,), "review_dedupe": (credit_queue,),
+             "split_questions": (credit_queue,), "dedupe_questions": (credit_queue,),
+             "genre_questions": (genre_queue,),
              "review_genres": (genre_queue,), "genre_list_page": (genre_queue,),
              "lyrion_page": orphans, "lyrion_orphan": orphans}
 

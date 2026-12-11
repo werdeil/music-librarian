@@ -81,8 +81,7 @@ def test_album_put_off_goes_to_the_end_of_the_list(d):
     assert "Album 2 of 3" in d.client.get(response.location, headers=EN).get_data(as_text=True)
     listed = d.client.get("/library/mixed", headers=EN).get_data(as_text=True)
     assert listed.index("C/D") < listed.index("A/B")
-    reviews = d.client.get("/reviews", headers=EN).get_data(as_text=True)
-    assert 'href="/library/album?folder=C/D&amp;list=mixed&amp;at=0">Review next</a>' in reviews
+    assert 'href="/library/album?folder=C/D&amp;list=mixed&amp;at=0">Review</a>' in listed
     assert d.client.post("/library/album/later", data={**later, "list": "repeats"}).status_code == 404
 
 
@@ -101,8 +100,7 @@ def test_card_on_the_reviews_page(d):
     card = page[at:]
     assert page.index("Tracks without lyrics</h2>") < at
     assert '<span class="tile-value">3</span> <span>albums to fix</span>' in card
-    assert 'href="/library/mixed">See the list</a>' in card
-    assert 'href="/library/album?folder=A/B&amp;list=mixed&amp;at=0">Review next</a>' in card
+    assert 'href="/library/mixed">See the list</a>' in card and "Review next" not in card
 
 
 def test_an_album_without_its_disc_numbers(tmp_path, make_track, serve):

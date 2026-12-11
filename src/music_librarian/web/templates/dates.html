@@ -5,4 +5,4 @@
 {% block count %}{{ count }}{% endblock %}
 {% block unit %}{{ t.unit_dates }}{% endblock %}
 {% block empty %}{{ t.dates_none }}{% endblock %}
-{% block detail %}{% for name in album.dates %}{{ t['dates_' ~ name] }}{{ ', ' if not loop.last }}{% endfor %}{% endblock %}
+{% block detail %}{% for name in item.dates %}{{ t['dates_' ~ name] }}{{ ', ' if not loop.last }}{% endfor %}{% endblock %}
