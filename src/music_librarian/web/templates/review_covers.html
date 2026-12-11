@@ -24,7 +24,7 @@
 {%- endmacro %}
 {% block content %}
 <p class="back">{% if item and item.opened %}<a class="button" href="{{ url_for('album_page', folder=item.album.folder) }}">{{ icon('back') }}{{ t.back_to_album }}</a>
-{% else %}<a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a>{% endif %}</p>
+{% else %}<a class="button" href="{{ url_for('cover_questions') }}">{{ icon('back') }}{{ t.work_covers }}</a>{% endif %}</p>
 <section>
     <h2>{{ icon('covers') }}{{ heading }}</h2>
     {% if done %}
@@ -32,6 +32,7 @@
     <form method="post" action="{{ url_for('undo_cover') }}" class="recorded panel panel-done">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="folder" value="{{ done.folder }}">
+        <input type="hidden" name="from" value="{{ request.args.get('from', 0) | int }}">
         <span class="muted">{{ t.recorded }}</span>
         <span class="parts"><span class="part"><code>{{ done.folder }}</code></span><span class="arrow">→</span><span class="part">{{ t.cover_kept }}</span></span>
         <button type="submit">{{ t.undo_answer }}</button>
@@ -122,6 +123,7 @@
     <form method="post" action="{{ url_for('review_later', review='covers') }}" class="review-later">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="later" value="{{ album.folder }}">
+        <input type="hidden" name="from" value="{{ 0 if item.start + 1 >= left else item.start }}">
         <button type="submit">{{ t.later }}</button>
     </form>
     {% endif %}

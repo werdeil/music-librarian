@@ -542,7 +542,7 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert 'aria-label="Albums by decade: 1970s 1, 1980s 0, 1990s 2"' in albums
     assert '<div class="mini-axis"><span>1970</span><span>1990</span></div>' in albums
     assert cta(albums, "cover") == (1, "/library?only=cover") and "<b>1</b> without cover" in albums
-    assert cta(albums, "smallcover") == (1, "/reviews/covers")
+    assert cta(albums, "smallcover") == (1, "/reviews/covers/questions")
     assert "<b>1</b> with a cover under 500\u00a0px" in albums
     assert '<span class="score" title="2 of 4 checks with nothing left"' in albums and ">2/4</span>" in albums
     tracks = card(page, "tracks")
@@ -587,14 +587,15 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
     assert 'href="/library?only=feat&amp;view=tracks">See the tracks</a>' in albums
     reviews = client.get("/reviews", headers=EN).get_data(as_text=True)
     assert "Guests in the title only</h2>" in reviews
-    assert 'href="/library/album?folder=A/One&amp;list=feat&amp;at=0">Review next</a>' in reviews
+    assert 'href="/library/feat">See the list</a>' in reviews
 
 
 def test_library_cards_with_a_genre_list(figures, tmp_path, serve, settled, cta):
     (tmp_path / "state" / "genres.txt").write_text("Rock\n", encoding="utf-8")
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
     genres = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "genres")
-    assert cta(genres, "genres") == (1, "/reviews/genres") and "<b>1</b> genre outside the list" in genres
+    assert cta(genres, "genres") == (1, "/reviews/genres/questions")
+    assert "<b>1</b> genre outside the list" in genres
     assert genres.index('data-check="genres"') < genres.index('data-check="genre"')
     assert ">0/2</span>" in genres and "No genre list yet" not in genres
 
@@ -603,7 +604,7 @@ def test_library_cards_before_the_genre_list(figures, tmp_path, serve, settled, 
     (tmp_path / "state" / "genres.txt").unlink()
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
     genres = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "genres")
-    assert cta(genres, "genres") == (None, "/reviews/genres") and "No genre list yet" in genres
+    assert cta(genres, "genres") == (None, "/reviews/genres/questions") and "No genre list yet" in genres
     assert ">0/1</span>" in genres                              # the genre list missing leaves the count
 
 

@@ -2925,6 +2925,12 @@ table.tracks .lyrics-row input[type="checkbox"] {
     font-variant-numeric: tabular-nums;
 }
 
+.work-detail .badge {
+    display: block;
+    width: fit-content;
+    margin: 0 0 0.2rem auto;
+}
+
 .failed-rows {
     margin: 1rem 0 0;
     padding: 0;

@@ -5,4 +5,4 @@
 {% block count %}{{ count }}{% endblock %}
 {% block unit %}{{ t.unit_mixed }}{% endblock %}
 {% block empty %}{{ t.mixed_none }}{% endblock %}
-{% block detail %}{% for name in album.mixed %}{{ t['field_' ~ name] }}{{ ', ' if not loop.last }}{% endfor %}{% endblock %}
+{% block detail %}{% for name in item.mixed %}{{ t['field_' ~ name] }}{{ ', ' if not loop.last }}{% endfor %}{% endblock %}

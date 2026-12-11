@@ -7,4 +7,4 @@
 {% block empty %}{{ t.feat_none }}{% endblock %}
 {% block actions %}<a class="button" href="{{ url_for('library_page', only='feat', view='tracks') }}">{{ t.feat_tracks_link }}</a>
 {%- if kept %}<a class="button" href="{{ url_for('feat_kept_page') }}">{{ t.rules_feat_link.format(n=kept) }}</a>{% endif %}{% endblock %}
-{% block detail %}{{ album.feat }} / {{ album.tracks }}{% endblock %}
+{% block detail %}{{ item.feat }} / {{ item.tracks }}{% endblock %}

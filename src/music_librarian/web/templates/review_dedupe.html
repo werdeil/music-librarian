@@ -5,15 +5,17 @@
 {% macro hidden(item) %}
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="names" value="{{ item.names | tojson | forceescape }}">
+        <input type="hidden" name="from" value="{{ item.start }}">
 {%- endmacro %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a></p>
+<p class="back"><a class="button" href="{{ url_for('dedupe_questions') }}">{{ icon('back') }}{{ t.work_dedupe }}</a></p>
 <section>
     <h2>{{ icon('dedupe') }}{{ t.dedupe_review }}</h2>
     {% if done %}
     <form method="post" action="{{ url_for('undo_dedupe') }}" class="recorded panel panel-done">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="entries" value="{{ done.entries | tojson | forceescape }}">
+        <input type="hidden" name="from" value="{{ request.args.get('from', 0) | int }}">
         <span class="muted">{{ t.recorded }}</span>
         {% for variant, kind, other in done.entries %}<span class="parts"><span class="part">{{ variant }}</span><span class="arrow" title="{{ variant }} {{ kind }} {{ other }}">{{ '→' if kind == '=>' else '≠' }}</span><span class="part">{{ other }}</span></span>{% endfor %}
         <button type="submit">{{ t.undo_answer }}</button>
@@ -65,6 +67,7 @@
     <form method="post" action="{{ url_for('review_later', review='dedupe') }}" class="review-later">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="later" value="{{ item.later }}">
+        <input type="hidden" name="from" value="{{ 0 if item.start + 1 >= left else item.start }}">
         <button type="submit">{{ t.later }}</button>
     </form>
     {% else %}

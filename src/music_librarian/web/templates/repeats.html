@@ -5,4 +5,4 @@
 {% block count %}{{ tracks }}{% endblock %}
 {% block unit %}{{ t.unit_repeats.format(albums=count) }}{% endblock %}
 {% block empty %}{{ t.repeats_none }}{% endblock %}
-{% block detail %}{{ album.repeated }} / {{ album.tracks }}{% endblock %}
+{% block detail %}{{ item.repeated }} / {{ item.tracks }}{% endblock %}

@@ -5,9 +5,10 @@
 {% macro hidden(item) %}
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="genre" value="{{ item.genre }}">
+        <input type="hidden" name="from" value="{{ item.start }}">
 {%- endmacro %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a></p>
+<p class="back"><a class="button" href="{{ url_for('genre_questions') }}">{{ icon('back') }}{{ t.work_genres }}</a></p>
 <section>
     <h2>{{ icon('genres') }}{{ t.genre_review }}</h2>
     {% if done %}
@@ -15,6 +16,7 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="genre" value="{{ done.genre }}">
         <input type="hidden" name="alias" value="{{ done.alias or '' }}">
+        <input type="hidden" name="from" value="{{ request.args.get('from', 0) | int }}">
         <span class="muted">{{ t.recorded }}</span>
         <span class="parts">{% if done.alias %}<span class="part">{{ done.alias }}</span><span class="arrow">→</span>{% endif %}<span class="part known">{{ done.genre }}</span></span>
         <button type="submit">{{ t.undo_answer }}</button>
@@ -57,6 +59,7 @@
     <form method="post" action="{{ url_for('review_later', review='genres') }}" class="review-later">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="later" value="{{ item.later }}">
+        <input type="hidden" name="from" value="{{ 0 if item.start + 1 >= left else item.start }}">
         <button type="submit">{{ t.later }}</button>
     </form>
     {% else %}

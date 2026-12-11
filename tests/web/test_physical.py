@@ -63,7 +63,7 @@ def test_the_review_asks_about_the_close_release_then_undoes(d, settled):
     text = page(d, "/reviews")
     assert '<span class="tile-value">1</span> <span>releases to match</span>' in text
     home = page(d, "/")
-    assert 'data-check="physical" href="/reviews/physical">' in home
+    assert 'data-check="physical" href="/reviews/physical/questions">' in home
     assert "<b>1</b> Discogs release to match" in home
     assert "<b>1</b> physical · <b>0</b> compilations" in home
     text = page(d, "/reviews/physical")
@@ -161,3 +161,18 @@ def test_the_answers_edited_as_text(d, settled):
     back = re.search(r'name="read" value="([^"]+)"', text)[1]
     d.client.post("/reviews/edit/physical/back", data={"csrf": d.token, "read": back})
     assert marks.load(d.state) == {"answers": {key: True}, "links": {}}
+
+
+def test_the_list_opens_each_release(d, settled):
+    settled(lambda: page(d, "/reviews/physical"))
+    text = page(d, "/reviews/physical/questions")
+    assert "Radiohead – OK Computer" in text
+    assert "same album as Radiohead – OK Computer OKNOTOK 1997 2017?" in text
+    assert '<li><a href="/reviews/physical?from=0">' in text and "1997" in text
+    assert '<a class="button" href="/reviews/physical/questions">' in page(d, "/reviews/physical")
+
+
+def test_the_list_without_a_collection(d):
+    (d.state / collection.FILE).unlink()
+    text = page(d, "/reviews/physical/questions")
+    assert "The Discogs collection has not been read yet." in text and "Read the Discogs collection" in text

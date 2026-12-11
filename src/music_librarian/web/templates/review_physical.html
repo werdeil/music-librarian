@@ -7,13 +7,14 @@
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="key" value="{{ item.key }}">
             <input type="hidden" name="album" value="{{ item.album.folder }}">
+            <input type="hidden" name="from" value="{{ item.start }}">
             <h3>{{ title }}</h3>
             <p class="muted">{{ note }}</p>
             <button type="submit" name="choice" value="{{ value }}"{% if primary %} class="primary" autofocus{% endif %}>{{ title }}</button>
         </form>
 {%- endmacro %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ icon('back') }}{{ t.reviews }}</a></p>
+<p class="back"><a class="button" href="{{ url_for('physical_questions') }}">{{ icon('back') }}{{ t.work_physical }}</a></p>
 <section>
     <h2>{{ icon('physical') }}{{ t.physical_review }}</h2>
     {% if done %}
@@ -21,6 +22,7 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="key" value="{{ done.key }}">
         <input type="hidden" name="kind" value="{{ done.kind }}">
+        <input type="hidden" name="from" value="{{ request.args.get('from', 0) | int }}">
         <span class="muted">{{ t.recorded }}</span>
         {% if done.kind == 'links' %}
         <span class="parts"><span class="part">{{ done.album }}</span><span class="arrow">→</span><span class="part">{% if done.folder %}<code>{{ done.folder }}</code>{% else %}{{ t.physical_none }}{% endif %}</span></span>
@@ -53,6 +55,7 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="key" value="{{ item.key }}">
         <input type="hidden" name="release" value="{{ item.release.artist }} – {{ item.release.title }}">
+        <input type="hidden" name="from" value="{{ item.start }}">
         {% if item.found %}
         <fieldset class="names-choice">
         {% for album in item.found %}
@@ -87,6 +90,7 @@
     <form method="post" action="{{ url_for('review_later', review='physical') }}" class="review-later">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="later" value="{{ item.later }}">
+        <input type="hidden" name="from" value="{{ 0 if item.start + 1 >= left else item.start }}">
         <button type="submit">{{ t.later }}</button>
     </form>
     {% else %}

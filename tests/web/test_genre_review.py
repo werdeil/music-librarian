@@ -120,3 +120,18 @@ def test_later_puts_the_genre_last(d):
     text = page(d, "/reviews/genres")
     assert "Zydeco" in text and "Question 2 of 2" in text
     assert "Hip Hop" in page(d, "/reviews/genres?from=1")
+
+
+def test_the_list_opens_each_genre(d):
+    text = page(d, "/reviews/genres/questions")
+    assert re.findall(r'<span class="work-title">([^<]+)</span>', text) == ["Hip Hop", "Zydeco"]
+    assert '<li><a href="/reviews/genres?from=1">' in text
+    assert "Jay-Z/Blueprint" in text and "2 tracks" in text
+    assert 'href="/reviews/genres/list">Validated genres (2)</a>' in text
+    assert '<a class="button" href="/reviews/genres/questions">' in page(d, "/reviews/genres")
+
+
+def test_the_list_waits_for_the_genre_list(d):
+    (d.state / "genres.txt").unlink()
+    text = page(d, "/reviews/genres/questions")
+    assert "No genre list yet" in text and "work-rows" not in text

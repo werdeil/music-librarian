@@ -228,7 +228,8 @@ def register(app, ctx, index, later):
         albums = ordered("lyrics", everything)
         shown, page, pages = paged(albums, library.PAGE)
         warm(*[a.folder for a in shown[:AHEAD]])
-        return render_template("lyrics.html", albums=shown, offset=(page - 1) * library.PAGE,
+        return render_template("lyrics.html", items=shown, postponed=later.times("lyrics"),
+                               offset=(page - 1) * library.PAGE,
                                tracks=sum(a.without_lyrics for a in albums), count=len(albums),
                                page=page, pages=pages,
                                awaited=sum(a.awaited for a in everything))
@@ -240,7 +241,8 @@ def register(app, ctx, index, later):
             return render_template("mixed.html", building=True)
         albums = ordered("mixed", everything)
         shown, page, pages = paged(albums, library.PAGE)
-        return render_template("mixed.html", albums=shown, offset=(page - 1) * library.PAGE,
+        return render_template("mixed.html", items=shown, postponed=later.times("mixed"),
+                               offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
 
     @app.get("/library/dates")
@@ -250,7 +252,8 @@ def register(app, ctx, index, later):
             return render_template("dates.html", building=True)
         albums = ordered("dates", everything)
         shown, page, pages = paged(albums, library.PAGE)
-        return render_template("dates.html", albums=shown, offset=(page - 1) * library.PAGE,
+        return render_template("dates.html", items=shown, postponed=later.times("dates"),
+                               offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
 
     @app.get("/library/feat")
@@ -260,7 +263,8 @@ def register(app, ctx, index, later):
             return render_template("feat.html", building=True)
         albums = ordered("feat", everything)
         shown, page, pages = paged(albums, library.PAGE)
-        return render_template("feat.html", albums=shown, offset=(page - 1) * library.PAGE,
+        return render_template("feat.html", items=shown, postponed=later.times("feat"),
+                               offset=(page - 1) * library.PAGE,
                                tracks=sum(a.feat for a in albums), count=len(albums), page=page, pages=pages,
                                kept=len(guests.entries(ctx.state_dir)))
 
@@ -271,7 +275,7 @@ def register(app, ctx, index, later):
             return render_template("repeats.html", building=True)
         albums = library.with_repeats(everything)
         shown, page, pages = paged(albums, library.PAGE)
-        return render_template("repeats.html", albums=shown, offset=(page - 1) * library.PAGE,
+        return render_template("repeats.html", items=shown, offset=(page - 1) * library.PAGE,
                                tracks=sum(a.repeated for a in albums), count=len(albums),
                                page=page, pages=pages)
 

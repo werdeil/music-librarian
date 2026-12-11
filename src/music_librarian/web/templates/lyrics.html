@@ -6,4 +6,4 @@
 {% block unit %}{{ t.unit_lyrics.format(albums=count) }}{% endblock %}
 {% block empty %}{{ t.lyrics_none_missing }}{% endblock %}
 {% block actions %}{% if awaited %}<a class="button" href="{{ url_for('library_page', c='awaited:yes', view='tracks') }}">{{ t.rules_awaited_link.format(n=awaited) }}</a>{% endif %}{% endblock %}
-{% block detail %}{{ album.without_lyrics }} / {{ album.tracks }}{% endblock %}
+{% block detail %}{{ item.without_lyrics }} / {{ item.tracks }}{% endblock %}

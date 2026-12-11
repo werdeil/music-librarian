@@ -10,8 +10,8 @@ from flask import abort, redirect, render_template, request, url_for
 
 from music_librarian.physical import Track, collection, marks, plan, shown
 from music_librarian.physical.matching import LibraryAlbum, loose, pair_key, words
-from music_librarian.web.common import ByBuild
-from music_librarian.web.library import file_stamp
+from music_librarian.web.common import ByBuild, asked_at, question_list
+from music_librarian.web.library import PAGE, file_stamp
 
 DISCOGS_RELEASE = "https://www.discogs.com/release/"
 FOUND = 12
@@ -85,6 +85,27 @@ class Doubts:
             held = self.built.put(catalog, (stamp, albums, found, matched))
         return held
 
+    def _left(self, albums, queue):
+        """(the key of each question of `queue`, the positions of those still awaiting an answer)."""
+        held = marks.load(self.ctx.state_dir)
+        folders = {a.folder for a in albums}
+        keys = [pair_key(r["id"], a.key) if a else r["id"] for r, a in queue]
+        answered = lambda i: (keys[i] in held["answers"] if queue[i][1] else
+                              held["links"].get(keys[i]) in folders | {""})
+        return keys, [i for i in range(len(queue)) if not answered(i)]
+
+    def listed(self):
+        """[{release, album, postponed}] of the questions still awaiting an answer, in the order the
+        review asks them, album None for a release to link; None until the album list is built."""
+        built = self._worked_out(self.index.catalog())
+        if built is None:
+            return None
+        _, albums, queue, _ = built
+        keys, left = self._left(albums, queue)
+        put_off = self.later.times("physical")
+        return [dict(release=queue[i][0], album=queue[i][1], postponed=keys[i] in put_off)
+                for i in self.later.order("physical", left, lambda i: keys[i])]
+
     def item(self, start=0, text=None):
         """The question `start` places after the first still awaiting an answer, as a dict for the
         page, or None; and the count of those left, None until the album list is built. A release
@@ -93,12 +114,8 @@ class Doubts:
         if built is None:
             return None, None
         _, albums, queue, matched = built
-        held = marks.load(self.ctx.state_dir)
-        folders = {a.folder for a in albums}
-        keys = [pair_key(r["id"], a.key) if a else r["id"] for r, a in queue]
-        answered = lambda i: (keys[i] in held["answers"] if queue[i][1] else
-                              held["links"].get(keys[i]) in folders | {""})
-        left = [i for i in range(len(queue)) if not answered(i)]
+        keys, left = self._left(albums, queue)
+        start = start if start < len(left) else 0
         i, number = self.later.pick("physical", left, lambda i: keys[i], start, len(queue))
         if i is None:
             return None, len(left)
@@ -136,6 +153,13 @@ def register(app, ctx, index, later):
     reviews.Postponed the questions put off are kept in."""
     doubts = Doubts(ctx, index, later)
 
+    @app.get("/reviews/physical/questions")
+    def physical_questions():
+        if not collection.kept(ctx.state_dir):
+            return render_template("questions_physical.html", unset=True)
+        return question_list("questions_physical.html", doubts.listed(), "review_physical", PAGE,
+                             rules=sum(map(len, marks.load(ctx.state_dir).values())))
+
     @app.get("/reviews/physical")
     def review_physical():
         item, left = doubts.item(request.args.get("from", 0, type=int), request.args.get("q"))
@@ -153,7 +177,7 @@ def register(app, ctx, index, later):
             abort(400)
         marks.update(ctx.state_dir, "answers", {key: choice == "yes"})
         done = json.dumps(dict(key=key, kind="answers", choice=choice, album=request.form.get("album", "")))
-        return redirect(url_for("review_physical", done=done))
+        return redirect(url_for("review_physical", done=done, **asked_at()))
 
     @app.post("/reviews/physical/link")
     def link_physical():
@@ -164,7 +188,7 @@ def register(app, ctx, index, later):
             abort(400)
         marks.update(ctx.state_dir, "links", {key: folder})
         done = json.dumps(dict(key=key, kind="links", album=request.form.get("release", ""), folder=folder))
-        return redirect(url_for("review_physical", done=done))
+        return redirect(url_for("review_physical", done=done, **asked_at()))
 
     @app.post("/reviews/physical/undo")
     def undo_physical():
@@ -172,6 +196,6 @@ def register(app, ctx, index, later):
         if not key or kind not in marks.KINDS:
             abort(400)
         marks.update(ctx.state_dir, kind, {key: None})
-        return redirect(url_for("review_physical"))
+        return redirect(url_for("review_physical", **asked_at()))
 
     return doubts
