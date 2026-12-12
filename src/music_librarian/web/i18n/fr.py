@@ -78,8 +78,8 @@ FR = {
     "cta_split_many": "crédits à découper",
     "cta_dedupe_one": "artiste à unifier",
     "cta_dedupe_many": "artistes à unifier",
-    "cta_feat_one": "avec un invité dans le titre seulement",
-    "cta_feat_many": "avec un invité dans le titre seulement",
+    "cta_feat_one": "avec un feat. dans le titre",
+    "cta_feat_many": "avec un feat. dans le titre",
     "tile_building": "calcul en cours",
     "environment": "Environnement",
     "env_rescans": "scan après chaque passe",
@@ -109,10 +109,10 @@ FR = {
     "rules_awaited": "Paroles attendues",
     "rules_awaited_intro": ("Les morceaux dont aucun fournisseur n'a encore les paroles, marqués depuis "
                             "la page de leur album : chaque mise à jour des tags les cherche encore."),
-    "rules_feat": "Invités gardés dans le titre",
-    "rules_feat_intro": ("Les morceaux dont le titre nomme un invité absent de l'artiste, gardés tels quels "
-                         "depuis la page de leur album : la liste des invités dans le titre seulement les "
-                         "laisse de côté tant que leur artiste et leur titre ne changent pas."),
+    "rules_feat": "Feat. gardés dans le titre",
+    "rules_feat_intro": ("Les morceaux dont le titre nomme un invité après un feat., gardés tels quels "
+                         "depuis la page de leur album : la liste des feat. dans le titre les laisse de "
+                         "côté tant que leur artiste et leur titre ne changent pas."),
     "rules_genres_intro": ("Chaque genre validé, les noms qui le désignent et les pistes de la "
                            "bibliothèque qu'il regroupe : l'import et la mise à jour des tags écrivent ces "
                            "genres."),
@@ -443,7 +443,7 @@ FR = {
     "q_repeated": "Valeur répétée",
     "q_compilation": "Compilation",
     "q_physical": "Physique (PHYSICAL dans le commentaire)",
-    "q_feat": "Invité dans le titre seulement (feat.)",
+    "q_feat": "Feat. dans le titre",
     "op_contains": "contient",
     "op_lacks": "ne contient pas",
     "op_is": "est",
@@ -507,7 +507,7 @@ FR = {
     "work_repeats": "Valeurs répétées",
     "work_mixed": "Albums aux champs incohérents",
     "work_dates": "Albums aux années à revoir",
-    "work_feat": "Invités dans le titre seulement",
+    "work_feat": "Feat. dans le titre",
     "work_lyrics": "Morceaux sans paroles",
     "work_orphans": "Lectures orphelines",
     "work_split": "Crédits à découper",
@@ -596,12 +596,15 @@ FR = {
     "mixed_page_intro": "Des morceaux d'un même album ne s'accordent pas sur un de ses champs, "
                         "ou il leur en manque un : l'artiste de l'album, sauf pour une compilation.",
     "mixed_none": "Les morceaux de chaque album s'accordent sur ses champs.",
-    "feat_page_intro": ("Un titre nomme après un feat. un invité absent du tag artiste : "
-                        "éditer l'artiste et le titre ensemble, ou garder le morceau tel quel."),
-    "feat_missing": "Invité absent de l'artiste : {names}",
+    "feat_page_intro": ("Un titre nomme un invité après un feat. : éditer l'artiste et le titre "
+                        "ensemble, ou garder le morceau tel quel."),
+    "feat_guests": "Invité dans le titre : {names}",
     "feat_kept_box": "Garder tel quel",
+    "feat_move": "Passer dans l'artiste",
+    "feat_move_title": "Ajoute {names} à l'artiste et retire le feat. du titre",
+    "feat_move_title_only": "Retire le feat. du titre : l'artiste a déjà ses invités",
     "feat_kept_failed": "Marque non enregistrée : réessayez.",
-    "feat_none": "Chaque invité nommé dans un titre est dans son tag artiste, ou gardé tel quel.",
+    "feat_none": "Aucun titre ne nomme d'invité après un feat., hormis ceux gardés tels quels.",
     "feat_tracks_link": "Voir les morceaux",
     "dates_page_intro": "Des morceaux n'ont pas pour année celle de l'édition possédée, seule (AAAA).",
     "dates_missing": "année absente",

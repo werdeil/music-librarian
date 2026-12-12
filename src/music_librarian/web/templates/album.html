@@ -212,12 +212,16 @@
                     {% for name in ('title', 'artist', 'composer', 'grouping') %}
                     {% set flag = repeated.get(file, {}).get(name) %}
                     {% set guest = guests.get(file) if name == 'title' %}
-                    {% set missing = guest and not guest[1] %}
+                    {% set named = guest and not guest[1] %}
                     {% set input = 't' ~ ns.i ~ '.' ~ name %}
-                    <td class="t-{{ name }}" data-label="{{ t['field_' ~ name] }}"><input name="{{ input }}" value="{{ form.get(input, '') if form else values[name] | join('; ') }}" aria-label="{{ t['field_' ~ name] }}"
-                               {%- if flag is not none or missing %} class="{{ ['repeated' if flag is not none, 'guest-missing' if missing] | select | join(' ') }}"{% endif %}
-                               {%- if flag is not none or guest %} title="{{ [t.feat_missing.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
-                        {%- if guest and ctx.requests %}
+                    {% set moves = guest and ctx.requests %}
+                    <td class="t-{{ name }}" data-label="{{ t['field_' ~ name] }}">{% if moves %}<div class="title-field"><input class="title-sizer" tabindex="-1" aria-hidden="true" disabled>{% endif %}<input name="{{ input }}" value="{{ form.get(input, '') if form else values[name] | join('; ') }}" aria-label="{{ t['field_' ~ name] }}"{% if moves %} size="1"{% endif %}
+                               {%- if flag is not none or named %} class="{{ ['repeated' if flag is not none, 'guest-named' if named] | select | join(' ') }}"{% endif %}
+                               {%- if flag is not none or guest %} title="{{ [t.feat_guests.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
+                        {%- if moves %}
+                        <button type="button" class="guest-move" data-feat-move data-title="{{ input }}" data-artist="t{{ ns.i }}.artist"
+                                data-title-value="{{ guest[3] }}" data-guests="{{ guest[2] | tojson | forceescape }}"
+                                title="{{ t.feat_move_title.format(names=guest[2] | join(', ')) if guest[2] else t.feat_move_title_only }}" aria-label="{{ t.feat_move }}"{% if guest[1] %} hidden{% endif %}>{{ m.icon('next') }}</button></div>
                         <label class="guest-keep"><input type="checkbox" data-feat-kept="{{ url_for('keep_guests') }}" data-file="{{ file }}" data-title="{{ input }}"
                                                          data-failed="{{ t.feat_kept_failed }}"{% if guest[1] %} checked{% endif %}> {{ t.feat_kept_box }}</label>
                         {%- endif %}</td>

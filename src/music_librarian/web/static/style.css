@@ -1631,7 +1631,7 @@ table.tracks tr.to-sort .t-lyrics button {
 }
 
 input.repeated,
-input.guest-missing {
+input.guest-named {
     border-color: var(--warning);
 }
 
@@ -1642,6 +1642,45 @@ input.guest-missing {
     margin-top: 0.3rem;
     color: var(--text-muted);
     font-size: var(--fs-sm);
+}
+
+/* the hidden twin gives the column its usual width, so the room kept for the button never widens it */
+table.tracks .title-field {
+    display: grid;
+}
+
+table.tracks .title-field > * {
+    grid-area: 1 / 1;
+}
+
+.title-sizer {
+    visibility: hidden;
+}
+
+table.tracks .title-field:has(.guest-move:not([hidden])) input:not(.title-sizer) {
+    padding-right: 2.6rem;
+}
+
+.guest-move {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: end;
+    align-self: center;
+    width: 1.9rem;
+    height: 1.6rem;
+    margin-right: 0.3rem;
+    padding: 0;
+}
+
+.guest-move[hidden] {
+    display: none;
+}
+
+.guest-move .icon {
+    width: 1em;
+    height: 1em;
+    margin: 0;
 }
 
 table.tracks .guest-keep input {

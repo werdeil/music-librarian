@@ -23,7 +23,7 @@ from music_librarian.media import artwork, fields, metadata_cache
 from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.physical import marks
 from music_librarian.split import guests
-from music_librarian.split.rules import guests_missing, names_of
+from music_librarian.split.rules import names_of, title_guests
 from music_librarian.web import query
 from music_librarian.web.common import ByBuild
 from music_librarian.web.query import fold
@@ -651,8 +651,7 @@ def track_read(rel, name, snap, folder_cover):
                                      ("replaygain", snap.get("replaygain")), ("repeated", twice),
                                      ("compilation", first(easy, "compilation") == "1"),
                                      ("physical", owned),
-                                     ("feat", guests_missing(first(easy, "title"),
-                                                             snap["tags"].get("artist", []))))
+                                     ("feat", title_guests(first(easy, "title"))))
              if held]
     bare = not snap.get("lyrics")
     track = query.track_of(rel, name, snap, flags, folder_cover)

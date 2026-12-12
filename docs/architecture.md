@@ -33,7 +33,7 @@ src/music_librarian/
 │   ├── review.py    --review: one credit at a time
 │   ├── library.py   reading (through the metadata cache) and rewriting credits, the command frame
 │   ├── decisions.py the decisions file
-│   └── guests.py    the tracks kept as they are with a guest in the title only (feat-kept.txt)
+│   └── guests.py    the tracks kept as they are with a feat. in the title (feat-kept.txt)
 ├── dedupe/          dedupe: one artist spelled several ways, see dedupe.md
 │   ├── similar.py   which names are grouped
 │   ├── aliases.py   the aliases file

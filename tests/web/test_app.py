@@ -579,14 +579,14 @@ def test_feat_titles_counted_and_listed(figures, tmp_path, make_track, serve, se
     scan.run(figures, tmp_path / "state", Log())
     client = serve(figures, tmp_path / "state", tmp_path / "Inbox").client
     tracks = card(settled(lambda: client.get("/tiles", headers=EN)).get_data(as_text=True), "tracks")
-    assert cta(tracks, "feat") == (1, "/library/feat")
+    assert cta(tracks, "feat") == (2, "/library/feat")
     listed = settled(lambda: client.get("/library?only=feat&view=tracks", headers=EN)).get_data(as_text=True)
-    assert "Song (feat. E)" in listed and "Duet (feat. B)" not in listed
+    assert "Song (feat. E)" in listed and "Duet (feat. B)" in listed
     albums = client.get("/library/feat", headers=EN).get_data(as_text=True)
-    assert "tracks to fix, across 1 albums" in albums and "1 / 4" in albums
+    assert "tracks to fix, across 1 albums" in albums and "2 / 4" in albums
     assert 'href="/library?only=feat&amp;view=tracks">See the tracks</a>' in albums
     reviews = client.get("/reviews", headers=EN).get_data(as_text=True)
-    assert "Guests in the title only</h2>" in reviews
+    assert "Feat. in the title</h2>" in reviews
     assert 'href="/library/feat">See the list</a>' in reviews
 
 

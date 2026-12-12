@@ -2,8 +2,9 @@
 import pytest
 
 from music_librarian.split.rules import (KEEP, PENDING, PROTECTED, SPLIT, decided_names, fragments, grouped,
-                                         guests_missing, key, known_names, ordered, reordered, resolve,
-                                         rewrite, split_answer, suggest)
+                                         key, known_names, ordered, reordered, resolve,
+                                         guests_to_add, rewrite, split_answer, suggest,
+                                         title_guests, title_without_feat)
 
 KNOWN = known_names(["AC/DC", "Earth, Wind & Fire", "The Beatles", "John Lennon, Malcolm Young",
                      "Calexico Feat. Iron & Wine"],
@@ -158,13 +159,27 @@ def test_ordered(decision, written, asked):
     assert ordered("Big Pun; Jennifer Lopez", "Jennifer Lopez", decided) == (written, asked)
 
 
-@pytest.mark.parametrize("title, artists, missing", [
-    ("I'll Still Kill (feat. Akon)", ["50 Cent"], ["Akon"]),
-    ("Tempo (Feat. Missy Elliott)", ["Lizzo; Missy Elliott"], []),
-    ("Ma Meilleure Ennemie ft. Coldplay", ["Pomme", "Stromae"], ["Coldplay"]),
-    ("Fire [feat. Young Buck & Nicole Scherzinger] (Remix)", ["50 Cent; Young Buck"], ["Nicole Scherzinger"]),
-    ("Defeat", ["X"], []),
-    ("Song featuring", ["X"], []),
+@pytest.mark.parametrize("title, named", [
+    ("I'll Still Kill (feat. Akon)", ["Akon"]),
+    ("Tempo (Feat. Missy Elliott)", ["Missy Elliott"]),
+    ("Ma Meilleure Ennemie ft. Coldplay", ["Coldplay"]),
+    ("Fire [feat. Young Buck & Nicole Scherzinger] (Remix)", ["Young Buck", "Nicole Scherzinger"]),
+    ("Defeat", []),
+    ("Song featuring", []),
 ])
-def test_guests_missing(title, artists, missing):
-    assert guests_missing(title, artists) == missing
+def test_title_guests(title, named):
+    assert title_guests(title) == named
+
+
+@pytest.mark.parametrize("title, artists, added, cleaned", [
+    ("I'll Still Kill (feat. Akon)", ["50 Cent"], ["Akon"], "I'll Still Kill"),
+    ("Tempo (Feat. Missy Elliott)", ["Lizzo; Missy Elliott"], [], "Tempo"),
+    ("Fire [feat. Young Buck & Nicole Scherzinger] (Remix)", ["50 Cent; Young Buck"], ["Nicole Scherzinger"],
+     "Fire (Remix)"),
+    ("Boogie (feat. Earth, Wind & Fire)", ["A; Earth, Wind & Fire"], [], "Boogie"),
+    ("Song ft. Iron & Wine, B (Live)", ["A; Iron & Wine"], ["B"], "Song (Live)"),
+    ("Defeat", ["X"], [], "Defeat"),
+])
+def test_the_guests_moved_to_the_artist(title, artists, added, cleaned):
+    assert guests_to_add(title, artists) == added
+    assert title_without_feat(title) == cleaned

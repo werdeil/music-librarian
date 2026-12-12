@@ -32,11 +32,13 @@ def test_lines_written_by_hand(tmp_path):
         (2, "unreadable", {}), (4, "unreadable", {}), (5, "unreadable", {})]
 
 
-def test_the_tracks_of_a_page_whose_title_names_a_guest_the_artist_lacks(tmp_path):
+def test_the_tracks_of_a_page_whose_title_names_a_guest_after_a_feat(tmp_path):
     guests.keep(tmp_path, [("A", "Two (feat. C)")])
     tracks = [("1.flac", {"title": ["One (feat. B & C)"], "artist": ["A; B"]}),
               ("2.flac", {"title": ["Two (feat. C)"], "artist": ["A"]}),
               ("3.flac", {"title": ["Three (feat. B)"], "artist": ["A", "B"]}),
               ("4.flac", None)]
-    assert guests.Kept(tmp_path).listed(tracks) == [("1.flac", "A; B", "One (feat. B & C)", ["C"], False),
-                                                    ("2.flac", "A", "Two (feat. C)", ["C"], True)]
+    assert guests.Kept(tmp_path).listed(tracks) == [
+        ("1.flac", "A; B", "One (feat. B & C)", ["B", "C"], False),
+        ("2.flac", "A", "Two (feat. C)", ["C"], True),
+        ("3.flac", "A; B", "Three (feat. B)", ["B"], False)]

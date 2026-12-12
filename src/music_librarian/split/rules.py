@@ -125,13 +125,28 @@ def rewrite(value, known, decisions):
     return (new if new != value else None), pending
 
 
-def guests_missing(title, artists):
-    """The guests a title names after a feat. that none of the artist values holds."""
+def title_guests(title):
+    """The guests a title names after a feat., whether the artist holds them or not."""
+    found = _TITLE_FEAT.search(" ".join(title.split()))
+    return fragments(found[1] or found[2]) if found else []
+
+
+def guests_to_add(title, artists):
+    """The guests a title names after a feat. that none of the artist values holds, fragments in a
+    row that read as one of their names kept whole."""
     found = _TITLE_FEAT.search(" ".join(title.split()))
     if not found:
         return []
+    named = (found[1] or found[2]).strip()
     held = {key(n) for value in artists for n in names_of(value)}
-    return [g for g in fragments(found[1] or found[2]) if key(g) not in held]
+    if key(named) in held:
+        return []
+    return [g for g in grouped_names(named, held) if key(g) not in held]
+
+
+def title_without_feat(title):
+    """The title with its feat. and the guests named after it taken out."""
+    return " ".join(_TITLE_FEAT.sub(" ", " ".join(title.split())).split())
 
 
 def reordered(value, albumartist):
