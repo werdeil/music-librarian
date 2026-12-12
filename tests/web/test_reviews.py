@@ -146,6 +146,9 @@ def test_split_question_about_the_order(lib, tmp_path, serve, make_track):
     assert "The album artist is among these artists, but not first." in text
     assert 'name="names" value="Lizzo; Missy Elliott"' in text
     assert 'value="names" class="primary"' in text
+    assert ('<span class="part">Missy Elliott</span><span class="part">Lizzo</span></p>\n'
+            '            <p class="muted">Names: 2</p>') in text
+    assert ">Keep this order</button>" in text and "Keep whole" not in text
     d.client.post("/reviews/split", data={"csrf": d.token, "credit": "Missy Elliott; Lizzo",
                                           "choice": "names", "names": "Lizzo; Missy Elliott",
                                           "position": "0"})

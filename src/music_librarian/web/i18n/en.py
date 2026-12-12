@@ -744,6 +744,7 @@ EN = {
     "order_button": "Album artist first",
     "split_button": "Split",
     "keep_button": "Keep whole",
+    "keep_order_button": "Keep this order",
     "names_button": "Write these names",
     "names_placeholder": "Name A; Name B",
     "later": "Later",

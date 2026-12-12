@@ -262,7 +262,8 @@ class Reviews:
             shown = dict(number=number, total=len(queues.credits), start=start, later=key(credit),
                          credit=credit, tracks=tracks, example=example, folder=str(Path(example).parent))
             if status == ORDER:
-                return dict(shown, order=True, parts=names_of(proposal), fields=["artist"],
+                return dict(shown, order=True, parts=names_of(proposal), kept=names_of(credit),
+                            fields=["artist"],
                             suggested="order"), len(left)
             status = resolve(credit, current, decided)[1]
             parts = grouped_names(credit, current)
