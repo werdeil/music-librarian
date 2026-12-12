@@ -1635,20 +1635,43 @@ input.guest-named {
     border-color: var(--warning);
 }
 
-.guest-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.2rem 0.9rem;
-    margin-top: 0.3rem;
-    font-size: var(--fs-sm);
-}
-
 .guest-keep {
     display: flex;
     align-items: center;
     gap: 0.35rem;
+    margin-top: 0.3rem;
     color: var(--text-muted);
+    font-size: var(--fs-sm);
+}
+
+.title-field {
+    position: relative;
+}
+
+table.tracks .title-field:has(.guest-move:not([hidden])) input {
+    padding-right: 6.5rem;
+}
+
+.guest-move {
+    position: absolute;
+    top: 50%;
+    right: 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.55rem;
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+    transform: translateY(-50%);
+}
+
+.guest-move[hidden] {
+    display: none;
+}
+
+.guest-move .icon {
+    width: 1em;
+    height: 1em;
+    margin-right: 0.3em;
 }
 
 table.tracks .guest-keep input {

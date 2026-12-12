@@ -539,6 +539,10 @@
                     }
                     box.defaultChecked = box.checked;
                     form.elements.namedItem(box.dataset.title).classList.toggle("guest-named", !box.checked);
+                    var move = box.closest("td").querySelector("[data-feat-move]");
+                    if (move && !move.dataset.moved) {
+                        move.hidden = box.checked;
+                    }
                     box.closest("tr").classList.toggle("to-fix", !box.checked);
                     update();
                 })
@@ -552,7 +556,7 @@
 }());
 
 // A guest's button moves the title's guests into the artist field, those it lacks added after its names,
-// and takes the feat. out of the title unless it was edited; the album's preview then applies them.
+// and takes the feat. out of the title unless it was edited, then goes; the album's preview applies them.
 (function () {
     "use strict";
 
@@ -578,7 +582,8 @@
             [title, artist].forEach(function (field) {
                 field.dispatchEvent(new window.Event("input", { bubbles: true }));
             });
-            button.disabled = true;
+            button.dataset.moved = "1";
+            button.hidden = true;
         });
     });
 }());

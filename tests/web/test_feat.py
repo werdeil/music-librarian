@@ -73,8 +73,8 @@ def test_the_album_page_marks_every_title_naming_a_guest_after_a_feat(d):
     assert text.count("data-feat-kept=") == 3
     assert ('data-feat-move data-title="t0.title" data-artist="t0.artist"\n'
             '                                data-title-value="Song" data-guests="[\"E\"]"') in song
-    assert 'title="Adds E to the artist and takes the feat. out of the title">Move to the artist</button>' \
-        in song
+    assert 'title="Adds E to the artist and takes the feat. out of the title">' in song
+    assert re.search(r'Artist</button></div>\s*<label class="guest-keep">', song)
     boogie = row(text, "03 Boogie.flac")
     assert 'data-guests="[]"' in boogie and "the artist holds its guests already" in boogie
     assert " checked> Keep as it is" not in text and "marked title" not in text      # a box per title only
@@ -97,6 +97,8 @@ def test_a_title_kept_leaves_the_list_without_a_rebuild(d, built):
     text = album(d)
     boogie = row(text, "03 Boogie.flac")
     assert "to-fix" not in boogie and "guest-named" not in boogie and " checked> Keep as it is" in boogie
+    assert re.search(r'data-feat-move[^>]*hidden>', boogie)
+    assert not re.search(r'data-feat-move[^>]*hidden>', row(text, "01 Song.flac"))
     assert keep(d, "03 Boogie.flac", "0").get_json() == {"kept": False}
     assert DETAIL + "3 / 3</span>" in page(d, "/library/feat")
 
