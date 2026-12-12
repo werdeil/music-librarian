@@ -2596,19 +2596,30 @@ table.found-tracks td.number {
         border-radius: 8px;
     }
 
-    table.tracks tr:has(+ .lyrics-row:not([hidden])) {
+    table.tracks tr:is(:has(+ .track-album-row:not([hidden])), :has(+ .lyrics-row:not([hidden])),
+                       :has(+ .track-album-row[hidden] + .lyrics-row:not([hidden]))) {
         border-bottom: 0;
+        border-radius: 0;
+    }
+
+    table.tracks tr:not(.track-album-row, .lyrics-row):is(:has(+ .track-album-row:not([hidden])),
+                       :has(+ .lyrics-row:not([hidden])), :has(+ .track-album-row[hidden] + .lyrics-row:not([hidden]))) {
         border-radius: 8px 8px 0 0;
     }
 
-    table.tracks tr.lyrics-row {
+    table.tracks tr:is(.track-album-row, .lyrics-row) {
         margin-top: -0.6rem;
         padding-top: 0;
         border-top: 0;
+    }
+
+    table.tracks tr:is(.track-album-row, .lyrics-row):not(:has(+ .lyrics-row:not([hidden]))) {
         border-radius: 0 0 8px 8px;
     }
 
-    table.tracks tr.to-sort + tr.lyrics-row {
+    table.tracks tr:is(.to-sort, .to-fix) + tr.track-album-row,
+    table.tracks tr:is(.to-sort, .to-fix) + tr.track-album-row + tr.lyrics-row,
+    table.tracks tr:is(.to-sort, .to-fix) + tr.lyrics-row {
         border-color: color-mix(in srgb, var(--warning) 45%, transparent);
         box-shadow: inset 3px 0 0 var(--warning);
     }
