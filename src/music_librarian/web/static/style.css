@@ -1658,18 +1658,19 @@ table.tracks .title-field > * {
 }
 
 table.tracks .title-field:has(.guest-move:not([hidden])) input:not(.title-sizer) {
-    padding-right: 6.5rem;
+    padding-right: 2.6rem;
 }
 
 .guest-move {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     justify-self: end;
     align-self: center;
+    width: 1.9rem;
+    height: 1.6rem;
     margin-right: 0.3rem;
-    padding: 0.1rem 0.55rem;
-    font-size: var(--fs-sm);
-    white-space: nowrap;
+    padding: 0;
 }
 
 .guest-move[hidden] {
@@ -1679,7 +1680,7 @@ table.tracks .title-field:has(.guest-move:not([hidden])) input:not(.title-sizer)
 .guest-move .icon {
     width: 1em;
     height: 1em;
-    margin-right: 0.3em;
+    margin: 0;
 }
 
 table.tracks .guest-keep input {

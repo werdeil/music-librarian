@@ -221,7 +221,7 @@
                         {%- if moves %}
                         <button type="button" class="guest-move" data-feat-move data-title="{{ input }}" data-artist="t{{ ns.i }}.artist"
                                 data-title-value="{{ guest[3] }}" data-guests="{{ guest[2] | tojson | forceescape }}"
-                                title="{{ t.feat_move_title.format(names=guest[2] | join(', ')) if guest[2] else t.feat_move_title_only }}"{% if guest[1] %} hidden{% endif %}>{{ m.icon('next') }}{{ t.feat_move }}</button></div>
+                                title="{{ t.feat_move_title.format(names=guest[2] | join(', ')) if guest[2] else t.feat_move_title_only }}" aria-label="{{ t.feat_move }}"{% if guest[1] %} hidden{% endif %}>{{ m.icon('next') }}</button></div>
                         <label class="guest-keep"><input type="checkbox" data-feat-kept="{{ url_for('keep_guests') }}" data-file="{{ file }}" data-title="{{ input }}"
                                                          data-failed="{{ t.feat_kept_failed }}"{% if guest[1] %} checked{% endif %}> {{ t.feat_kept_box }}</label>
                         {%- endif %}</td>

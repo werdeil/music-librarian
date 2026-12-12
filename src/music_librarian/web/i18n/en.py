@@ -592,7 +592,7 @@ EN = {
                         "or keep the track as it is."),
     "feat_guests": "Guest in the title: {names}",
     "feat_kept_box": "Keep as it is",
-    "feat_move": "Artist",
+    "feat_move": "Move to the artist",
     "feat_move_title": "Adds {names} to the artist and takes the feat. out of the title",
     "feat_move_title_only": "Takes the feat. out of the title: the artist holds its guests already",
     "feat_kept_failed": "Mark not saved: try again.",
