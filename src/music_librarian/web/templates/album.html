@@ -215,7 +215,7 @@
                     {% set named = guest and not guest[1] %}
                     {% set input = 't' ~ ns.i ~ '.' ~ name %}
                     {% set moves = guest and ctx.requests %}
-                    <td class="t-{{ name }}" data-label="{{ t['field_' ~ name] }}">{% if moves %}<div class="title-field">{% endif %}<input name="{{ input }}" value="{{ form.get(input, '') if form else values[name] | join('; ') }}" aria-label="{{ t['field_' ~ name] }}"
+                    <td class="t-{{ name }}" data-label="{{ t['field_' ~ name] }}">{% if moves %}<div class="title-field"><input class="title-sizer" tabindex="-1" aria-hidden="true" disabled>{% endif %}<input name="{{ input }}" value="{{ form.get(input, '') if form else values[name] | join('; ') }}" aria-label="{{ t['field_' ~ name] }}"{% if moves %} size="1"{% endif %}
                                {%- if flag is not none or named %} class="{{ ['repeated' if flag is not none, 'guest-named' if named] | select | join(' ') }}"{% endif %}
                                {%- if flag is not none or guest %} title="{{ [t.feat_guests.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
                         {%- if moves %}
