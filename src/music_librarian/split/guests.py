@@ -1,4 +1,4 @@
-"""The tracks whose title names a guest the artist lacks, kept as they are in feat-kept.txt in the
+"""The tracks whose title names a guest after a feat., kept as they are in feat-kept.txt in the
 state folder.
 
 A line names a track by its artist and title, ARTIST — TITLE, the artist's names joined with "; ".
@@ -9,12 +9,12 @@ import os
 import unicodedata
 from pathlib import Path
 
-from music_librarian.split.rules import LYRION_SEPARATOR, guests_missing, names_of
+from music_librarian.split.rules import LYRION_SEPARATOR, names_of, title_guests
 
 FILE = "feat-kept.txt"
 SEPARATOR = "—"
 HEADER = """\
-# Tracks whose title names a guest the artist lacks, kept as they are, one per line:
+# Tracks whose title names a guest after a feat., kept as they are, one per line:
 # ARTIST — TITLE
 """
 
@@ -67,16 +67,16 @@ class Kept:
         return _key(artist, title) in self.keys
 
     def listed(self, tracks):
-        """[(file name, artist as artist_of gives it, title, the guests its title names that its artist
-        lacks, whether it is kept)] of `tracks`, [(file name, {"title": [..], "artist": [..]} or None
-        when unreadable)], whose title names such a guest."""
+        """[(file name, artist as artist_of gives it, title, the guests its title names after a feat.,
+        whether it is kept)] of `tracks`, [(file name, {"title": [..], "artist": [..]} or None when
+        unreadable)], whose title names a guest after a feat."""
         out = []
         for name, values in tracks:
             title = next(iter(values["title"]), "") if values else ""
-            missing = guests_missing(title, values["artist"]) if values else []
-            if missing:
+            named = title_guests(title) if values else []
+            if named:
                 artist = artist_of(values["artist"])
-                out.append((name, artist, title, missing, self.holds(artist, title)))
+                out.append((name, artist, title, named, self.holds(artist, title)))
         return out
 
 

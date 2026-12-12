@@ -1631,7 +1631,7 @@ table.tracks tr.to-sort .t-lyrics button {
 }
 
 input.repeated,
-input.guest-missing {
+input.guest-named {
     border-color: var(--warning);
 }
 

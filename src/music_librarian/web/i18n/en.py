@@ -78,8 +78,8 @@ EN = {
     "cta_split_many": "credits to split",
     "cta_dedupe_one": "artist to unify",
     "cta_dedupe_many": "artists to unify",
-    "cta_feat_one": "with a guest in the title only",
-    "cta_feat_many": "with a guest in the title only",
+    "cta_feat_one": "with a feat. in the title",
+    "cta_feat_many": "with a feat. in the title",
     "tile_building": "being worked out",
     "environment": "Environment",
     "env_rescans": "scan after each pass",
@@ -109,10 +109,10 @@ EN = {
     "rules_awaited": "Lyrics awaited",
     "rules_awaited_intro": ("The tracks whose lyrics no provider carries yet, marked from their album's "
                             "page: every tag update looks them up again."),
-    "rules_feat": "Guests kept in the title",
-    "rules_feat_intro": ("The tracks whose title names a guest the artist lacks, kept as they are from "
-                         "their album's page: the list of guests in the title only leaves them out until "
-                         "their artist or title changes."),
+    "rules_feat": "Feat. kept in the title",
+    "rules_feat_intro": ("The tracks whose title names a guest after a feat., kept as they are from "
+                         "their album's page: the list of feat. in the title leaves them out until their "
+                         "artist or title changes."),
     "rules_genres_intro": ("Each validated genre, the names that stand for it and the tracks of the "
                            "library it gathers: the import and the tag update write these genres."),
     "rules_aliases_intro": ("The spellings rewritten as another name, and the artists known to differ: "
@@ -435,7 +435,7 @@ EN = {
     "q_repeated": "Repeated value",
     "q_compilation": "Compilation",
     "q_physical": "Physical (PHYSICAL in the comment)",
-    "q_feat": "Guest in the title only (feat.)",
+    "q_feat": "Feat. in the title",
     "op_contains": "contains",
     "op_lacks": "does not contain",
     "op_is": "is",
@@ -499,7 +499,7 @@ EN = {
     "work_repeats": "Repeated values",
     "work_mixed": "Albums with inconsistent fields",
     "work_dates": "Albums with years to fix",
-    "work_feat": "Guests in the title only",
+    "work_feat": "Feat. in the title",
     "work_lyrics": "Tracks without lyrics",
     "work_orphans": "Orphan play counts",
     "work_split": "Credits to split",
@@ -588,12 +588,12 @@ EN = {
     "mixed_page_intro": "Tracks of one album disagree on one of its fields, or lack one it needs: "
                         "an album artist, unless it is a compilation.",
     "mixed_none": "The tracks of every album agree on its fields.",
-    "feat_page_intro": ("A title names a guest after a feat. that the artist tag lacks: "
-                        "edit artist and title together, or keep the track as it is."),
-    "feat_missing": "Guest the artist lacks: {names}",
+    "feat_page_intro": ("A title names a guest after a feat.: edit artist and title together, "
+                        "or keep the track as it is."),
+    "feat_guests": "Guest in the title: {names}",
     "feat_kept_box": "Keep as it is",
     "feat_kept_failed": "Mark not saved: try again.",
-    "feat_none": "Every guest a title names is in its artist tag, or kept as it is.",
+    "feat_none": "No title names a guest after a feat., but those kept as they are.",
     "feat_tracks_link": "See the tracks",
     "dates_page_intro": "Tracks lack the year of the edition owned, alone (YYYY).",
     "dates_missing": "year missing",

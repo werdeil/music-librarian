@@ -212,11 +212,11 @@
                     {% for name in ('title', 'artist', 'composer', 'grouping') %}
                     {% set flag = repeated.get(file, {}).get(name) %}
                     {% set guest = guests.get(file) if name == 'title' %}
-                    {% set missing = guest and not guest[1] %}
+                    {% set named = guest and not guest[1] %}
                     {% set input = 't' ~ ns.i ~ '.' ~ name %}
                     <td class="t-{{ name }}" data-label="{{ t['field_' ~ name] }}"><input name="{{ input }}" value="{{ form.get(input, '') if form else values[name] | join('; ') }}" aria-label="{{ t['field_' ~ name] }}"
-                               {%- if flag is not none or missing %} class="{{ ['repeated' if flag is not none, 'guest-missing' if missing] | select | join(' ') }}"{% endif %}
-                               {%- if flag is not none or guest %} title="{{ [t.feat_missing.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
+                               {%- if flag is not none or named %} class="{{ ['repeated' if flag is not none, 'guest-named' if named] | select | join(' ') }}"{% endif %}
+                               {%- if flag is not none or guest %} title="{{ [t.feat_guests.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
                         {%- if guest and ctx.requests %}
                         <label class="guest-keep"><input type="checkbox" data-feat-kept="{{ url_for('keep_guests') }}" data-file="{{ file }}" data-title="{{ input }}"
                                                          data-failed="{{ t.feat_kept_failed }}"{% if guest[1] %} checked{% endif %}> {{ t.feat_kept_box }}</label>

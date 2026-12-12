@@ -1,4 +1,4 @@
-"""The guests in the title only on the dashboard: the titles marked on an album's page, kept as they
+"""The feat. in the title on the dashboard: the titles marked on an album's page, kept as they
 are one by one or the whole album at once, the list and the counts leaving them out, the file of
 the tracks kept shown and edited."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
@@ -62,37 +62,37 @@ def row(text, file):
                      + r'"(?:(?!</tr>).)*</tr>', text, re.S)[0]
 
 
-def test_the_album_page_marks_the_titles_naming_a_guest_the_artist_lacks(d):
+def test_the_album_page_marks_every_title_naming_a_guest_after_a_feat(d):
     text = album(d)
     assert "class=\"warning\"" not in text
     song = row(text, "01 Song.flac")
     assert song.startswith('<tr class="to-sort to-fix"') or song.startswith('<tr class="to-fix"')
-    assert 'class="guest-missing" title="Guest the artist lacks: E"' in song
-    assert 'title="Guest the artist lacks: Earth, Wind, Fire"' in row(text, "03 Boogie.flac")
-    assert 'data-feat-kept="/library/track/feat/kept" data-file="02 Duet.flac"' not in text
-    assert text.count("data-feat-kept=") == 2
+    assert 'class="guest-named" title="Guest in the title: E"' in song
+    assert 'title="Guest in the title: B"' in row(text, "02 Duet.flac")         # the artist holds B
+    assert 'title="Guest in the title: Earth, Wind, Fire"' in row(text, "03 Boogie.flac")
+    assert text.count("data-feat-kept=") == 3
     assert " checked> Keep as it is" not in text and "marked title" not in text      # a box per title only
     gone = d.client.post("/library/album/feat/kept", data={"csrf": d.token, "folder": "A/One"})
     assert gone.status_code == 404
 
 
 def test_a_title_kept_leaves_the_list_without_a_rebuild(d, built):
-    assert DETAIL + "2 / 3</span>" in built("/library/feat")
-    assert 'Feat. to review <span class="muted">(3)</span>' in page(d, "/library?view=tracks")
+    assert DETAIL + "3 / 3</span>" in built("/library/feat")
+    assert 'Feat. to review <span class="muted">(4)</span>' in page(d, "/library?view=tracks")
     assert keep(d, "03 Boogie.flac").get_json() == {"kept": True}
     assert (d.state / guests.FILE).read_text(encoding="utf-8").splitlines()[-1] == \
         "A; Earth, Wind & Fire — Boogie (feat. Earth, Wind & Fire)"
     listed = page(d, "/library/feat")
-    assert DETAIL + "1 / 3</span>" in listed and 'href="/reviews/feat/kept">Answers (1)</a>' in listed
+    assert DETAIL + "2 / 3</span>" in listed and 'href="/reviews/feat/kept">Answers (1)</a>' in listed
     assert not any(thread.name == "web-build" for thread in threading.enumerate())
     tracks = page(d, "/library?only=feat&view=tracks")
     assert "Song (feat. E)" in tracks and "Boogie" not in tracks
-    assert 'Feat. to review <span class="muted">(2)</span>' in page(d, "/library?view=tracks")
+    assert 'Feat. to review <span class="muted">(3)</span>' in page(d, "/library?view=tracks")
     text = album(d)
     boogie = row(text, "03 Boogie.flac")
-    assert "to-fix" not in boogie and "guest-missing" not in boogie and " checked> Keep as it is" in boogie
+    assert "to-fix" not in boogie and "guest-named" not in boogie and " checked> Keep as it is" in boogie
     assert keep(d, "03 Boogie.flac", "0").get_json() == {"kept": False}
-    assert DETAIL + "2 / 3</span>" in page(d, "/library/feat")
+    assert DETAIL + "3 / 3</span>" in page(d, "/library/feat")
 
 
 
@@ -104,7 +104,7 @@ def test_later_turns_into_next_once_every_title_is_kept(d, built):
 
 def test_the_reviews_card_and_the_file_of_the_tracks_kept(d, built):
     card = built("/reviews")
-    card = card[card.index("Guests in the title only</h2>"):]
+    card = card[card.index("Feat. in the title</h2>"):]
     assert 'href="/reviews/feat/kept">Answers (0)</a>' in card
     keep(d, "01 X.flac", folder="C/Two")
     rules = page(d, "/reviews/feat/kept")
@@ -120,7 +120,7 @@ def test_the_reviews_card_and_the_file_of_the_tracks_kept(d, built):
                                                          "read": read})
     assert response.status_code == 302 and response.location.startswith("/reviews/feat/kept?saved=")
     listed = page(d, "/library/feat")                     # X is no longer kept, Song is
-    assert DETAIL + "1 / 3</span>" in listed and "folder=C/Two" in listed
+    assert DETAIL + "2 / 3</span>" in listed and "folder=C/Two" in listed
 
 
 @pytest.mark.parametrize("folder, file", [("A/One", "../One/01 Song.flac"), ("../", "x"),

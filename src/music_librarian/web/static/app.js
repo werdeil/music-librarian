@@ -538,7 +538,7 @@
                         throw new Error(response.statusText);
                     }
                     box.defaultChecked = box.checked;
-                    form.elements.namedItem(box.dataset.title).classList.toggle("guest-missing", !box.checked);
+                    form.elements.namedItem(box.dataset.title).classList.toggle("guest-named", !box.checked);
                     box.closest("tr").classList.toggle("to-fix", !box.checked);
                     update();
                 })
