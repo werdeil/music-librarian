@@ -37,7 +37,7 @@ Goffin/King, Spector => Gerry Goffin; Carole King; Phil Spector
 Holland-Dozier-Holland, Smokey Robinson => ?
 ```
 
-- `split` cuts the credit on its commas and slashes;
+- `split` cuts the credit at every separator: its commas, its slashes, its `&` between spaces and its feat. (to keep `Bigflo & Oli` whole in `Amir, Bigflo & Oli`, write the names);
 - `keep` leaves it as is, even when its fragments are known names;
 - anything else is the names to write, separated by `;`;
 - `?` waits for a decision.
