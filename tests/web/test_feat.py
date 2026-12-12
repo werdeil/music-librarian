@@ -74,8 +74,8 @@ def test_the_album_page_marks_every_title_naming_a_guest_after_a_feat(d):
     assert ('data-feat-move data-title="t0.title" data-artist="t0.artist"\n'
             '                                data-title-value="Song" data-guests="[\"E\"]"') in song
     assert 'title="Adds E to the artist and takes the feat. out of the title" ' in song
-    assert re.search(r'aria-label="Move to the artist"><svg[^>]*>.*?</svg></button></div>\s*<label class="guest-keep">',
-                     song, re.S)
+    moved = r'aria-label="Move to the artist"><svg[^>]*>.*?</svg></button></div>\s*<label class="guest-keep">'
+    assert re.search(moved, song, re.S)
     boogie = row(text, "03 Boogie.flac")
     assert 'data-guests="[]"' in boogie and "the artist holds its guests already" in boogie
     assert " checked> Keep as it is" not in text and "marked title" not in text      # a box per title only
