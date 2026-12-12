@@ -1635,13 +1635,20 @@ input.guest-named {
     border-color: var(--warning);
 }
 
+.guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.9rem;
+    margin-top: 0.3rem;
+    font-size: var(--fs-sm);
+}
+
 .guest-keep {
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    margin-top: 0.3rem;
     color: var(--text-muted);
-    font-size: var(--fs-sm);
 }
 
 table.tracks .guest-keep input {

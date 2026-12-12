@@ -71,6 +71,12 @@ def test_the_album_page_marks_every_title_naming_a_guest_after_a_feat(d):
     assert 'title="Guest in the title: B"' in row(text, "02 Duet.flac")         # the artist holds B
     assert 'title="Guest in the title: Earth, Wind, Fire"' in row(text, "03 Boogie.flac")
     assert text.count("data-feat-kept=") == 3
+    assert ('data-feat-move data-title="t0.title" data-artist="t0.artist"\n'
+            '                                data-title-value="Song" data-guests="[\"E\"]"') in song
+    assert 'title="Adds E to the artist and takes the feat. out of the title">Move to the artist</button>' \
+        in song
+    boogie = row(text, "03 Boogie.flac")
+    assert 'data-guests="[]"' in boogie and "the artist holds its guests already" in boogie
     assert " checked> Keep as it is" not in text and "marked title" not in text      # a box per title only
     gone = d.client.post("/library/album/feat/kept", data={"csrf": d.token, "folder": "A/One"})
     assert gone.status_code == 404

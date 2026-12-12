@@ -218,8 +218,13 @@
                                {%- if flag is not none or named %} class="{{ ['repeated' if flag is not none, 'guest-named' if named] | select | join(' ') }}"{% endif %}
                                {%- if flag is not none or guest %} title="{{ [t.feat_guests.format(names=guest[0] | join(', ')) if guest, (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | join(' · ') }}"{% endif %}>
                         {%- if guest and ctx.requests %}
+                        <div class="guest-actions">
                         <label class="guest-keep"><input type="checkbox" data-feat-kept="{{ url_for('keep_guests') }}" data-file="{{ file }}" data-title="{{ input }}"
                                                          data-failed="{{ t.feat_kept_failed }}"{% if guest[1] %} checked{% endif %}> {{ t.feat_kept_box }}</label>
+                        <button type="button" class="link guest-move" data-feat-move data-title="{{ input }}" data-artist="t{{ ns.i }}.artist"
+                                data-title-value="{{ guest[3] }}" data-guests="{{ guest[2] | tojson | forceescape }}"
+                                title="{{ t.feat_move_title.format(names=guest[2] | join(', ')) if guest[2] else t.feat_move_title_only }}">{{ t.feat_move }}</button>
+                        </div>
                         {%- endif %}</td>
                     {% endfor %}
                     {% set ns.i = ns.i + 1 %}

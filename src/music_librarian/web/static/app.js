@@ -551,6 +551,38 @@
     });
 }());
 
+// A guest's button moves the title's guests into the artist field, those it lacks added after its names,
+// and takes the feat. out of the title unless it was edited; the album's preview then applies them.
+(function () {
+    "use strict";
+
+    var form = document.getElementById("album-form");
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-feat-move]"), function (button) {
+        button.addEventListener("click", function () {
+            var title = form.elements.namedItem(button.dataset.title);
+            var artist = form.elements.namedItem(button.dataset.artist);
+            var names = artist.value.split(";").map(function (name) { return name.trim(); })
+                .filter(Boolean);
+            var held = names.map(function (name) { return name.toLowerCase(); });
+            JSON.parse(button.dataset.guests).forEach(function (guest) {
+                if (held.indexOf(guest.toLowerCase()) < 0) {
+                    names.push(guest);
+                    held.push(guest.toLowerCase());
+                }
+            });
+            artist.value = names.join("; ");
+            if (title.value === title.defaultValue) {
+                title.value = button.dataset.titleValue;
+            }
+            [title, artist].forEach(function (field) {
+                field.dispatchEvent(new window.Event("input", { bubbles: true }));
+            });
+            button.disabled = true;
+        });
+    });
+}());
+
 // A page following a pass asks every few seconds whether it ended, then goes to the page the server
 // names (the album where the pass left it), else reloads.
 (function () {

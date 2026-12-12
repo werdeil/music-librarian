@@ -15,7 +15,7 @@ from music_librarian.enrich import genres, lyrics as enrich_lyrics
 from music_librarian.lyrics import INSTRUMENTAL, awaited
 from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.split import guests
-from music_librarian.split.rules import names_of
+from music_librarian.split.rules import guests_to_add, names_of, title_without_feat
 from music_librarian.web import history, library, physical, query, thumbs
 from music_librarian.web.common import (LASTING, POSTPONED, WORK_LISTS, paged, place, refused, submit, texts,
                                         timed, validated_genres)
@@ -207,7 +207,9 @@ def register(app, ctx, index, later):
                                gains={n: fields.track_gain(v) or ("?" if v else None)
                                       for n, v in gains.items()},
                                followed=followed(rel), work=work, physical=owned,
-                               guests={file: (named, kept) for file, _, _, named, kept
+                               guests={file: (named, kept, guests_to_add(title, [artist]),
+                                              title_without_feat(title))
+                                       for file, artist, title, named, kept
                                        in guests.Kept(ctx.state_dir).listed(tracks)},
                                covers=library.album_covers(ctx.state_dir, folder), **shown)
         return page, status
@@ -418,7 +420,7 @@ def register(app, ctx, index, later):
 
     @app.post("/library/track/feat/kept")
     def keep_guests():
-        """Keep one track of an album's page as it is in the list of guests in the title only, or with
+        """Keep one track of an album's page as it is in the list of feat. in the title, or with
         kept=0 no longer; {"kept": its state}."""
         path = library.track_file(ctx.root, request.form.get("folder", ""), request.form.get("file", ""))
         if path is None:
