@@ -538,7 +538,11 @@
                         throw new Error(response.statusText);
                     }
                     box.defaultChecked = box.checked;
-                    form.elements.namedItem(box.dataset.title).classList.toggle("guest-missing", !box.checked);
+                    form.elements.namedItem(box.dataset.title).classList.toggle("guest-named", !box.checked);
+                    var move = box.closest("td").querySelector("[data-feat-move]");
+                    if (move && !move.dataset.moved) {
+                        move.hidden = box.checked;
+                    }
                     box.closest("tr").classList.toggle("to-fix", !box.checked);
                     update();
                 })
@@ -547,6 +551,39 @@
                     window.alert(box.dataset.failed);
                 })
                 .then(function () { box.disabled = false; });
+        });
+    });
+}());
+
+// A guest's button moves the title's guests into the artist field, those it lacks added after its names,
+// and takes the feat. out of the title unless it was edited, then goes; the album's preview applies them.
+(function () {
+    "use strict";
+
+    var form = document.getElementById("album-form");
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-feat-move]"), function (button) {
+        button.addEventListener("click", function () {
+            var title = form.elements.namedItem(button.dataset.title);
+            var artist = form.elements.namedItem(button.dataset.artist);
+            var names = artist.value.split(";").map(function (name) { return name.trim(); })
+                .filter(Boolean);
+            var held = names.map(function (name) { return name.toLowerCase(); });
+            JSON.parse(button.dataset.guests).forEach(function (guest) {
+                if (held.indexOf(guest.toLowerCase()) < 0) {
+                    names.push(guest);
+                    held.push(guest.toLowerCase());
+                }
+            });
+            artist.value = names.join("; ");
+            if (title.value === title.defaultValue) {
+                title.value = button.dataset.titleValue;
+            }
+            [title, artist].forEach(function (field) {
+                field.dispatchEvent(new window.Event("input", { bubbles: true }));
+            });
+            button.dataset.moved = "1";
+            button.hidden = true;
         });
     });
 }());
