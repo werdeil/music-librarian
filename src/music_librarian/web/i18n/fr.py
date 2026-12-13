@@ -622,7 +622,9 @@ FR = {
     "untyped_page_intro": ("Des morceaux n'ont pas de type de sortie : Lyrion range leur album parmi "
                            "les albums."),
     "untyped_none": "Chaque morceau a un type de sortie.",
-    "untyped_field": "Des morceaux n'ont pas de type de sortie",
+    "mark_differ": "Les morceaux n'ont pas tous la même valeur",
+    "mark_missing": "Des morceaux n'en ont pas",
+    "mark_format": "Une année seule est attendue (AAAA)",
     "release_outside": "{value} (hors de la liste)",
     "release_outside_list": "Hors de la liste des types de sortie",
     "feat_page_intro": ("Un titre nomme un invité après un feat. : éditer l'artiste et le titre "

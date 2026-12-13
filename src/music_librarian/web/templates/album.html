@@ -2,9 +2,9 @@
 {% import "_macros.html" as m %}
 {% block title %}{{ common.album or folder }} · music-librarian{% endblock %}
 {% block content %}
-{% macro release_select(name, kind, mixed=False, held=(), lacking=False) %}
+{% macro release_select(name, kind, mixed=False, held=(), mark=none) %}
 {% set known = release_types %}
-<select name="{{ name }}"{% if lacking %} class="lacking" title="{{ t.untyped_field }}"{% endif %}>
+<select name="{{ name }}"{% if mark %} class="marked" title="{{ t['mark_' ~ mark] }}"{% endif %}>
     <option value=""{% if not kind %} selected{% endif %}>{{ t.mixed if mixed else t.release_none }}</option>
     {% for value in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t.get('release_' ~ value, value) }}</option>{% endfor %}
     {% for value in ((held | list) + [kind]) | unique if value and value not in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t.release_outside.format(value=value) }}</option>{% endfor %}
@@ -143,13 +143,16 @@
         <div class="album-fields">
         {% for name in ('albumartist', 'album', 'year', 'genre', 'disctotal') %}
             {% set flag = repeated_album.get(name) %}
+            {% set classes = ['repeated' if flag is not none, 'marked' if marks[name], 'number' if name == 'disctotal'] | select | list %}
+            {% set why = [t['mark_' ~ marks[name]] if marks[name], (t.repeated_differ if flag else t.repeated_same) if flag is not none] | select | list %}
             <div class="album-field">
             <label>{{ t['field_' ~ name] }}
                 <input name="album.{{ name }}" value="{{ form.get('album.' ~ name, '') if form else common[name] or '' }}"
-                       {% if flag is not none %}class="repeated" title="{{ t.repeated_differ if flag else t.repeated_same }}"{% endif %}
+                       {%- if classes %} class="{{ classes | join(' ') }}"{% endif %}
+                       {%- if why %} title="{{ why | join(' · ') }}"{% endif %}
                        {% if common[name] is none %}placeholder="{{ t.mixed }}"{% endif %}
                        {% if name == 'genre' and genres %}list="genres"{% endif %}
-                       {% if name == 'disctotal' %}inputmode="numeric" class="number"{% endif %}>
+                       {% if name == 'disctotal' %}inputmode="numeric"{% endif %}>
             </label>
             {{ spread_list(name) }}
             </div>
@@ -158,7 +161,7 @@
             <label>{{ t.field_compilation }}
                 {% set compilation = form.get('album.compilation') if form
                                      else '' if common.compilation is none else common.compilation or '0' %}
-                <select name="album.compilation">
+                <select name="album.compilation"{% if marks.compilation %} class="marked" title="{{ t['mark_' ~ marks.compilation] }}"{% endif %}>
                     {% if common.compilation is none %}<option value=""{% if compilation == '' %} selected{% endif %}>{{ t.mixed }}</option>{% endif %}
                     <option value="1"{% if compilation == '1' %} selected{% endif %}>{{ t.yes }}</option>
                     <option value="0"{% if compilation == '0' %} selected{% endif %}>{{ t.no }}</option>
@@ -170,8 +173,7 @@
             <label>{{ t.field_releasetype }}
                 {% set kind = form.get('album.releasetype') if form else common.releasetype %}
                 {{ release_select('album.releasetype', kind, common.releasetype is none,
-                                  spread.releasetype | map('first') if spread.releasetype else (),
-                                  tracks | selectattr(1) | rejectattr('1.releasetype') | list | length > 0) }}
+                                  spread.releasetype | map('first') if spread.releasetype else (), marks.releasetype) }}
             </label>
             {{ spread_list('releasetype') }}
             </div>
