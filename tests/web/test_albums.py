@@ -36,6 +36,8 @@ def album_form(d, folder, **changes):
             form[name] = value                                                            # sends them
     form["seen"] = html.unescape(re.search(r'name="seen" value="([^"]*)"', page)[1])
     form["album.compilation"] = re.search(r'<option value="([^"]*)"[^>]* selected', page)[1]
+    kind = re.search(r'<select name="album.releasetype">.*?<option value="([^"]*)"[^>]* selected', page, re.S)
+    form["album.releasetype"] = kind[1]
     form.update(changes)
     return form
 
@@ -223,6 +225,31 @@ def test_album_field_edits_every_track(dashboard):
         ["Beyonce/4/02 Best Thing.m4a", "albumartist", "Beyoncé", ["Beyonce"]],
         ["Beyonce/4/02 Best Thing.m4a", "title", "Best Thing I Never Had", ["Best Thing"]],
     ]
+
+
+def test_release_type_chosen_for_every_track(dashboard):
+    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
+    assert "Release type" in page and '<option value="" selected>Not set</option>' in page
+    assert '<option value="ep">EP</option>' in page
+    form = album_form(dashboard, "Beyonce/4", **{"album.releasetype": "ep", "apply": "1"})
+    dashboard.client.post("/library/album", data=form)
+    [asked] = dashboard.requests.pending()
+    assert asked.options["edits"] == [
+        ["Beyonce/4/01 Run the World.m4a", "releasetype", "ep", []],
+        ["Beyonce/4/02 Best Thing.m4a", "releasetype", "ep", []],
+    ]
+
+
+def test_release_type_mixed_then_kept_unless_chosen(dashboard, lib, tmp_path):
+    fields.write(lib / "Beyonce/4/01 Run the World.m4a", "releasetype", ["album; live"])
+    scan.run(lib, tmp_path / "state", Log())
+    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
+    assert '<option value="" selected>various values</option>' in page
+    assert '<option value="album; live">album; live</option>' in page
+    form = album_form(dashboard, "Beyonce/4", **{"t0.title": "Run", "apply": "1"})
+    dashboard.client.post("/library/album", data=form)
+    [asked] = dashboard.requests.pending()
+    assert [e[1] for e in asked.options["edits"]] == ["title"]
 
 
 @pytest.mark.parametrize("name", ["../../Compilations/Hits/01 One.flac", "03 Missing.m4a", 3])

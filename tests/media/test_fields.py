@@ -1,5 +1,6 @@
 """Tag fields read and written in each format (media/fields.py)."""
 # pylint: disable=redefined-outer-name  # pytest fixtures
+import mutagen
 import pytest
 from mutagen.flac import FLAC
 from mutagen.id3 import COMM, TIT1
@@ -35,7 +36,7 @@ def test_read(track, ext):
     ("title", "Single Ladies"), ("artist", "Beyoncé & Jay-Z"), ("albumartist", "Various"),
     ("album", "4"), ("year", "2011"), ("genre", "R&B"), ("composer", "The-Dream"),
     ("albumartist_mbid", "859d0860-d480-4efd-970c-c05d5f1776b8"), ("comment", "PHYSICAL"),
-    ("discogs_release", "1234567"),
+    ("discogs_release", "1234567"), ("releasetype", "ep"),
 ])
 def test_text_fields_round_trip(track, ext, name, value):
     p = track(ext)
@@ -203,3 +204,13 @@ def test_comment_and_discogs_release_in_the_snapshot(track, ext):
     fields.write(p, "discogs_release", ["1234567"])
     found = tags.read_snapshot(p)["tags"]
     assert found["comment"] == ["PHYSICAL"] and found["discogs_release_id"] == ["1234567"]
+
+
+@pytest.mark.parametrize("ext", FORMATS)
+def test_release_type_written_in_lower_case_where_lyrion_reads_it(track, ext):
+    p = track(ext)
+    fields.write(p, "releasetype", [" Single "])
+    assert fields.read(p)["releasetype"] == ["single"]
+    assert tags.read_snapshot(p)["tags"]["releasetype"] == ["single"]
+    assert {".m4a": "----:com.apple.iTunes:RELEASETYPE", ".mp3": "TXXX:RELEASETYPE",
+            ".flac": "releasetype"}[ext] in tags.tag_names(mutagen.File(p))

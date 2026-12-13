@@ -28,7 +28,7 @@ from music_librarian.web import query
 from music_librarian.web.common import ByBuild
 from music_librarian.web.query import fold
 
-ALBUM_FIELDS = ("albumartist", "album", "year", "genre", "disctotal", "compilation")
+ALBUM_FIELDS = ("albumartist", "album", "year", "genre", "disctotal", "compilation", "releasetype")
 REQUIRED = ("disctotal",)   # the album fields every track must hold, as must its disc number
 TRACK_FIELDS = ("disc", "track", "title", "artist", "composer", "grouping")
 PAGE = 60
@@ -318,14 +318,15 @@ def album_values(track):
     total = first(track, "disctotal", "totaldiscs") or first(track, "discnumber").partition("/")[2]
     return {"albumartist": first(track, "albumartist", "album artist"), "album": first(track, "album"),
             "year": first(track, "date", "year"), "genre": first(track, "genre"),
-            "disctotal": total, "compilation": "1" if first(track, "compilation") == "1" else ""}
+            "disctotal": total, "compilation": "1" if first(track, "compilation") == "1" else "",
+            "releasetype": first(track, "releasetype")}
 
 
 def as_tags(values):
     """A track's fields.read_all() values as the cached tags that album_values() reads."""
     return {"albumartist": values["albumartist"], "album": values["album"], "date": values["year"],
             "genre": values["genre"], "discnumber": values["disc"], "disctotal": values["disctotal"],
-            "compilation": values["compilation"]}
+            "compilation": values["compilation"], "releasetype": values["releasetype"]}
 
 
 def reread_album(tracks):

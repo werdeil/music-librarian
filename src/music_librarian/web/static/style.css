@@ -1607,7 +1607,8 @@ table.tracks input {
 
 .album-fields select {
     align-self: flex-start;
-    width: 8rem;
+    width: auto;
+    min-width: 8rem;
 }
 
 table.tracks.discs tbody td.t-disc,

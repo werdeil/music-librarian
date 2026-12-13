@@ -3,7 +3,7 @@ import re
 
 from mutagen.flac import FLAC
 from mutagen.id3 import ID3, ID3NoHeaderError, TALB, TCOM, TCON, TCOP, TDRC, TIT2, TPE1, TPE2, TPOS, \
-    TRCK, TSRC
+    TRCK, TSRC, TXXX
 
 from music_librarian.deezer.api import disc_total
 from music_librarian.media import tags as media_tags
@@ -11,6 +11,9 @@ from music_librarian.media import tags as media_tags
 COVER_URL = "https://cdn-images.dzcdn.net/images/cover/{}/1000x1000-000000-80-0-0.jpg"
 ID3_FRAMES = {"title": TIT2, "album": TALB, "artist": TPE1, "albumartist": TPE2, "composer": TCOM,
               "genre": TCON, "copyright": TCOP, "date": TDRC, "isrc": TSRC}
+# Deezer's record_type under the release type MusicBrainz names, which Lyrion reads; Lyrion ignores
+# "compilation" as a type, so Deezer's "compile" writes none
+RELEASE_TYPES = {"album": "album", "ep": "ep", "single": "single"}
 
 
 class TagWriteError(Exception):
@@ -53,7 +56,7 @@ def fields(track, album, tracks=()):
         "tracknumber": track.track_number, "tracktotal": str(album.nb_tracks or ""),
         "discnumber": track.disc_number, "disctotal": str(disc_total(album, tracks) or ""),
         "date": year(album, track), "isrc": track.isrc, "copyright": track.copyright,
-        "genre": ", ".join(album.genres),
+        "genre": ", ".join(album.genres), "releasetype": RELEASE_TYPES.get(album.record_type.lower(), ""),
     }
     return {k: v for k, v in values.items() if v}
 
@@ -80,6 +83,8 @@ def _write_id3(path, values):
     for name, frame in ID3_FRAMES.items():
         if values.get(name):
             tags.setall(frame.__name__, [frame(encoding=3, text=values[name])])
+    if values.get("releasetype"):
+        tags.setall("TXXX:RELEASETYPE", [TXXX(encoding=3, desc="RELEASETYPE", text=values["releasetype"])])
     for name, total, frame in (("tracknumber", "tracktotal", TRCK), ("discnumber", "disctotal", TPOS)):
         number = "/".join(v for v in (values.get(name), values.get(total)) if v)
         if number:

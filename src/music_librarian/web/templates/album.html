@@ -2,6 +2,14 @@
 {% import "_macros.html" as m %}
 {% block title %}{{ common.album or folder }} · music-librarian{% endblock %}
 {% block content %}
+{% macro release_select(name, kind, mixed=False, held=()) %}
+{% set known = ('album', 'ep', 'single', 'live', 'soundtrack', 'remix') %}
+<select name="{{ name }}">
+    <option value=""{% if not kind %} selected{% endif %}>{{ t.mixed if mixed else t.release_none }}</option>
+    {% for value in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t['release_' ~ value] }}</option>{% endfor %}
+    {% for value in ((held | list) + [kind]) | unique if value and value not in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ value }}</option>{% endfor %}
+</select>
+{% endmacro %}
 {% macro spread_list(name) %}
 {% if spread[name] %}
 <ul class="spread" aria-label="{{ t.spread_label.format(field=t['field_' ~ name]) }}">
@@ -158,6 +166,14 @@
             </label>
             {{ spread_list('compilation') }}
             </div>
+            <div class="album-field">
+            <label>{{ t.field_releasetype }}
+                {% set kind = form.get('album.releasetype') if form else common.releasetype %}
+                {{ release_select('album.releasetype', kind, common.releasetype is none,
+                                  spread.releasetype | map('first') if spread.releasetype else ()) }}
+            </label>
+            {{ spread_list('releasetype') }}
+            </div>
         </div>
         {% if ctx.requests %}
         <div class="actions">
@@ -278,6 +294,9 @@
                                     <option value="1"{% if compilation == '1' %} selected{% endif %}>{{ t.yes }}</option>
                                     <option value="0"{% if compilation != '1' %} selected{% endif %}>{{ t.no }}</option>
                                 </select></label></div>
+                            {% set input = 't' ~ i ~ '.album.releasetype' %}
+                            <div class="album-field"><label>{{ t.field_releasetype }}
+                                {{ release_select(input, form.get(input) if opened else values.releasetype | join('; ')) }}</label></div>
                         </div>
                         <p class="muted">{{ t.track_album_note }}</p>
                         </fieldset>

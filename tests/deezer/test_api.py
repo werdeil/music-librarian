@@ -66,9 +66,10 @@ def test_album_of_the_api(api, http):
     album = api({ALBUM_API: http.answer({
         "id": 302127, "title": "Fake Album", "artist": {"name": "Alpha"}, "nb_tracks": 3,
         "release_date": "2001-05-07", "cover_xl": "https://cdn/xl.jpg", "label": "Fake Label",
+        "record_type": "ep",
         "genres": {"data": [{"name": "Pop"}, {"name": " "}, {"name": "Rock"}]}})}).album("302127")
     assert album == Album("302127", "Fake Album", "Alpha", 3, 0, "2001-05-07", "https://cdn/xl.jpg",
-                          ["Pop", "Rock"])
+                          ["Pop", "Rock"], "ep")
 
 
 def test_album_errors(api, http):
