@@ -3,6 +3,7 @@
 import logging
 import os
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 from music_librarian.editions import discogs, itunes, musicbrainz
@@ -109,7 +110,8 @@ def look_up(album):
     names of the providers that found some, in order, or why none did: "no metadata", "none" when
     every provider answered without any, "partly unavailable" when the others did, or "unavailable";
     the names of the providers that did not answer, in order). An album holding its Discogs release
-    id is that release alone, its source HELD, while Discogs answers."""
+    id is that release alone, its source HELD, while Discogs answers. An edition without a release type
+    takes the one the album's other editions give most, those of the other providers for a release held."""
     if album.get("discogs") and album["discogs"].isdigit():
         try:
             held = discogs.release(album["discogs"])
@@ -117,23 +119,43 @@ def look_up(album):
             log.warning("editions: discogs unreachable (%s)", exc)
             held = None
         if held:
+            if not held.get("releasetype"):
+                others = [(n, p) for n, p in enabled_providers() if n != "discogs"]
+                held = dict(held, releasetype=common_type(narrowed(_found(others, album)[0], album)))
             return ranked([dict(held, sources=["discogs"])], album), HELD, []
     if not (album.get("mbid") or album.get("barcode") or (album.get("artist") and album.get("title"))):
         return [], "no metadata", []
     providers = enabled_providers()
     if not providers:
         return [], "none", []
-    with ThreadPoolExecutor(len(providers)) as pool:
-        answers = list(pool.map(lambda named: _ask(*named, album), providers))
-    named = [(name, editions) for (name, _), editions in zip(providers, answers)]
+    found, named = _found(providers, album)
     unreachable = [name for name, editions in named if editions is None]
-    found = [dict(e, sources=[name]) for name, editions in named for e in editions or []]
     if found:
         answered = tuple(name for name, editions in named if editions)
-        return distinct(ranked(narrowed(found, album), album)), answered, unreachable
+        kept = narrowed(found, album)
+        kind = common_type(kept)
+        return ([dict(e, releasetype=e.get("releasetype") or kind) for e in distinct(ranked(kept, album))],
+                answered, unreachable)
     if not unreachable:
         return [], "none", []
     return [], "unavailable" if len(unreachable) == len(providers) else "partly unavailable", unreachable
+
+
+def _found(providers, album):
+    """(the editions `providers` [(name, provider)] give of `album`, each with its "sources"; [(name,
+    its editions, None when it did not answer)]), every provider asked at once."""
+    if not providers:
+        return [], []
+    with ThreadPoolExecutor(len(providers)) as pool:
+        answers = list(pool.map(lambda named: _ask(*named, album), providers))
+    named = [(name, editions) for (name, _), editions in zip(providers, answers)]
+    return [dict(e, sources=[name]) for name, editions in named for e in editions or []], named
+
+
+def common_type(editions):
+    """The release type the most `editions` give, "" when none gives one."""
+    kinds = Counter(e["releasetype"] for e in editions if e.get("releasetype"))
+    return kinds.most_common(1)[0][0] if kinds else ""
 
 
 def _ask(name, provider, album):

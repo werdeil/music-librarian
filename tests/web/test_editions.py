@@ -126,7 +126,7 @@ def test_an_album_holding_its_discogs_id_shows_that_release(d, asked, monkeypatc
     scan.run(d.ctx.root, d.state, Log())
     held = {"title": "B", "artist": "A", "date": "1998-01-16", "country": "FR", "label": "Source",
             "catalog": "", "barcode": "", "tracks": 2, "format": "Vinyl", "genres": [],
-            "url": "https://www.discogs.com/release/11", "exact": True}
+            "url": "https://www.discogs.com/release/11", "exact": True, "releasetype": "album"}
     monkeypatch.setattr(editions.discogs, "release", lambda rid: held if rid == "11" else None)
     found = look_up(d)
     assert "The Discogs release its tracks name." in found and "editions on" not in found

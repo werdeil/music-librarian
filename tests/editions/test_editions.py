@@ -106,14 +106,29 @@ def test_nothing_to_look_up_with(monkeypatch):
     assert editions.look_up({"artist": "A", "title": "B", "tracks": 1}) == ([], "none", [])
 
 
+def test_a_release_without_type_takes_the_one_other_editions_give_most(monkeypatch):
+    typed = lambda kind, title="B": dict(edition(date="2001", title=title), releasetype=kind)
+    monkeypatch.setattr(editions, "PROVIDERS", {
+        "discogs": lambda album: [dict(edition(date="1999", title="B"), releasetype="")],
+        "musicbrainz": lambda album: [typed("ep"), typed("ep"), typed("single"), typed("album", "Other")]})
+    monkeypatch.setenv("EDITION_PROVIDERS", "discogs,musicbrainz")
+    found, _, _ = editions.look_up({"artist": "A", "title": "B", "tracks": 2})
+    assert {e["year"]: e["releasetype"] for e in found} == {"1999": "ep", "2001": "ep"}
+
+    held = edition(date="2009", exact=True)
+    monkeypatch.setattr(editions.discogs, "release", lambda rid: held)
+    found, source, _ = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
+    assert source == editions.HELD and [e["releasetype"] for e in found] == ["ep"]
+
+
 def test_an_album_holding_its_discogs_id_is_that_release_alone(monkeypatch):
     asked = []
-    held = edition(date="2009", exact=True)
+    held = dict(edition(date="2009", exact=True), releasetype="album")
     monkeypatch.setattr(editions.discogs, "release", lambda rid: asked.append(rid) or held)
     monkeypatch.setattr(editions, "PROVIDERS", {"musicbrainz": lambda album: asked.append("brainz") or []})
     found, source, unreachable = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
     assert [e["year"] for e in found] == ["2009"] and (source, unreachable) == (editions.HELD, [])
-    assert asked == ["11"]
+    assert asked == ["11"]                                    # its type known, nothing else asked
 
     def down(_rid):
         raise DOWN
