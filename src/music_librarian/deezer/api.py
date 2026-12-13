@@ -65,6 +65,7 @@ class Album:
     release_date: str = ""
     cover_xl: str = ""
     genres: list = field(default_factory=list)
+    record_type: str = ""
 
     @classmethod
     def from_api(cls, data):
@@ -74,7 +75,8 @@ class Album:
                    nb_tracks=_number(data.get("nb_tracks")), nb_discs=_number(data.get("nb_discs")),
                    release_date=_text(data.get("release_date")), cover_xl=_text(data.get("cover_xl")),
                    genres=[_text(g.get("name")) for g in genres
-                           if isinstance(g, dict) and _text(g.get("name"))])
+                           if isinstance(g, dict) and _text(g.get("name"))],
+                   record_type=_text(data.get("record_type")))
 
 
 @dataclass

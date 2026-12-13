@@ -28,7 +28,7 @@ from music_librarian.web import query
 from music_librarian.web.common import ByBuild
 from music_librarian.web.query import fold
 
-ALBUM_FIELDS = ("albumartist", "album", "year", "genre", "disctotal", "compilation")
+ALBUM_FIELDS = ("albumartist", "album", "year", "genre", "disctotal", "compilation", "releasetype")
 REQUIRED = ("disctotal",)   # the album fields every track must hold, as must its disc number
 TRACK_FIELDS = ("disc", "track", "title", "artist", "composer", "grouping")
 PAGE = 60
@@ -62,6 +62,7 @@ class Album:  # pylint: disable=too-many-instance-attributes  # one per column t
     feat: int = 0   # tracks whose title names a guest after a feat. that the artist does not
     discs: int = 1   # the disc numbers its tracks hold, one for a track without any
     cover_side: int | None = None   # px: the smaller side of its smallest cover, folder.jpg or embedded
+    untyped: int = 0   # tracks without a release type
 
 
 SORTS = {
@@ -318,21 +319,23 @@ def album_values(track):
     total = first(track, "disctotal", "totaldiscs") or first(track, "discnumber").partition("/")[2]
     return {"albumartist": first(track, "albumartist", "album artist"), "album": first(track, "album"),
             "year": first(track, "date", "year"), "genre": first(track, "genre"),
-            "disctotal": total, "compilation": "1" if first(track, "compilation") == "1" else ""}
+            "disctotal": total, "compilation": "1" if first(track, "compilation") == "1" else "",
+            "releasetype": first(track, "releasetype")}
 
 
 def as_tags(values):
     """A track's fields.read_all() values as the cached tags that album_values() reads."""
     return {"albumartist": values["albumartist"], "album": values["album"], "date": values["year"],
             "genre": values["genre"], "discnumber": values["disc"], "disctotal": values["disctotal"],
-            "compilation": values["compilation"]}
+            "compilation": values["compilation"], "releasetype": values["releasetype"]}
 
 
 def reread_album(tracks):
     """{Album field: value} of the album fields that tracks_of() `tracks`, read from the files, give
-    as the album list builds them from the cache: mixed, dates."""
+    as the album list builds them from the cache: mixed, dates, untyped."""
     held = [as_tags(values) for _, values in tracks if values]
-    return {"mixed": mixed_fields(held), "dates": dates.problems([first(t, "date", "year") for t in held])}
+    return {"mixed": mixed_fields(held), "dates": dates.problems([first(t, "date", "year") for t in held]),
+            "untyped": sum(not first(t, "releasetype") for t in held)}
 
 
 def mixed_fields(held):
@@ -536,7 +539,7 @@ class Index:
 
     def note(self, rel, found):
         """Note what the page of the album `rel` found reading its files, {Album field: value} (mixed,
-        dates): until a build started after the note, the album holds those values."""
+        dates, untyped): until a build started after the note, the album holds those values."""
         with self.lock:
             self.reread[rel] = time.monotonic(), found
 
@@ -672,7 +675,8 @@ def album_of(rel, folder: Path, reads, folder_cover):
                  physical=all(read.physical for read in reads), feat=sum(read.feat for read in reads),
                  discs=len({first(t, "discnumber").partition("/")[0].strip() or "1" for t in held}),
                  cover_side=min((n for n in (*(read.side for read in reads), artwork.side(folder_cover))
-                                   if n is not None), default=None))
+                                   if n is not None), default=None),
+                 untyped=sum(not first(t, "releasetype") for t in held))
 
 
 def folder_measure(folder: Path, known, measured):

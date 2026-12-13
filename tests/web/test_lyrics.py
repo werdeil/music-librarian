@@ -258,7 +258,7 @@ def test_tracks_without_lyrics_on_the_reviews_page(d):
     assert '<span class="tile-value">2</span> <span>tracks to sort out, across 1 albums</span>' in card
     assert 'href="/library/lyrics">See the list</a>' in card
     assert 'href="/reviews/lyrics/awaited">Answers (0)</a>' in card
-    assert '<span class="count" title="Questions awaiting an answer">3</span>' in page   # and its year
+    assert '<span class="count" title="Questions awaiting an answer">4</span>' in page   # its year, its type
     mark(d, "02 T2.m4a")
     mark(d, "03 T3.m4a")
     card = settled(d, "/reviews")

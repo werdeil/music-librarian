@@ -19,7 +19,7 @@ from music_librarian.core.log import count
 from music_librarian.media import tags as media_tags
 
 FIELDS = ("title", "artist", "albumartist", "album", "track", "tracktotal", "disc", "disctotal",
-          "discsubtitle", "grouping", "year", "genre", "composer", "compilation", "comment",
+          "discsubtitle", "grouping", "year", "genre", "composer", "compilation", "releasetype", "comment",
           "discogs_release", "albumartist_mbid", "artist_mbid")
 LYRICS = "lyrics"
 REPLAYGAIN = "replaygain"
@@ -33,12 +33,13 @@ MB = "----:com.apple.iTunes:MusicBrainz "
 MP4_KEYS = {"title": "\xa9nam", "artist": "\xa9ART", "albumartist": "aART", "album": "\xa9alb",
             "year": "\xa9day", "genre": "\xa9gen", "composer": "\xa9wrt",
             "discsubtitle": "----:com.apple.iTunes:DISCSUBTITLE", "grouping": "\xa9grp",
-            "comment": "\xa9cmt", "discogs_release": "----:com.apple.iTunes:DISCOGS_RELEASE_ID",
+            "comment": "\xa9cmt", "releasetype": "----:com.apple.iTunes:RELEASETYPE",
+            "discogs_release": "----:com.apple.iTunes:DISCOGS_RELEASE_ID",
             "albumartist_mbid": MB + "Album Artist Id", "artist_mbid": MB + "Artist Id"}
 MP4_PAIRS = {"track": "trkn", "disc": "disk"}
 MP3_KEYS = {"title": "TIT2", "artist": "TPE1", "albumartist": "TPE2", "album": "TALB",
             "year": "TDRC", "genre": "TCON", "composer": "TCOM", "compilation": "TCMP",
-            "discsubtitle": "TSST", "grouping": "GRP1", "comment": "COMM",
+            "discsubtitle": "TSST", "grouping": "GRP1", "comment": "COMM", "releasetype": "TXXX:RELEASETYPE",
             "discogs_release": "TXXX:DISCOGS_RELEASE_ID",
             "albumartist_mbid": "TXXX:MusicBrainz Album Artist Id",
             "artist_mbid": "TXXX:MusicBrainz Artist Id"}
@@ -50,7 +51,8 @@ FLAC_KEYS = {"title": ("title",), "artist": ("artist",), "albumartist": ("albuma
              "discsubtitle": ("discsubtitle", "setsubtitle"), "grouping": ("grouping",),
              "year": ("date", "year"),
              "genre": ("genre",), "composer": ("composer",), "compilation": ("compilation",),
-             "comment": ("comment",), "discogs_release": ("discogs_release_id",),
+             "comment": ("comment",), "releasetype": ("releasetype",),
+             "discogs_release": ("discogs_release_id",),
              "albumartist_mbid": ("musicbrainz_albumartistid",),
              "artist_mbid": ("musicbrainz_artistid",)}
 
@@ -107,7 +109,7 @@ def _values(f):
     if t is None:
         return {name: [] for name in FIELDS}
     if isinstance(f, MP4):
-        out = {name: _text(t.get(key, [])) for name, key in MP4_KEYS.items()}
+        out = {name: _text(v for k in _mp4_keys(t, key) for v in t[k]) for name, key in MP4_KEYS.items()}
         for name, (pair, index) in PAIRS.items():
             out[name] = _number((t.get(MP4_PAIRS[pair]) or [(0, 0)])[0][index])
         cpil = t.get("cpil")
@@ -118,9 +120,8 @@ def _values(f):
             if key == "COMM":
                 out[name] = _text(v for frame in _comments(t) for v in frame.text)
                 continue
-            frame = t.get(key)
-            values = [] if frame is None else frame.genres if key == "TCON" else frame.text
-            out[name] = _text(values)
+            frames = _txxx(t, key) if key.startswith("TXXX:") else [t[key]] if key in t else []
+            out[name] = _text(v for frame in frames for v in (frame.genres if key == "TCON" else frame.text))
         out["compilation"] = ["1"] if out["compilation"] == ["1"] else []
         for name, (pair, index) in PAIRS.items():
             frame = t.get(MP3_PAIRS[pair])
@@ -133,6 +134,19 @@ def _values(f):
             out[total] = out[total] or _number(embedded)
         out["compilation"] = ["1"] if out["compilation"] == ["1"] else []
     return out
+
+
+def _mp4_keys(t, key):
+    """The keys of `t` standing for `key`: a freeform atom's name in any case, as Lyrion reads it."""
+    if not key.startswith("----:"):
+        return [key] if key in t else []
+    return [k for k in t.keys() if k.lower() == key.lower()]
+
+
+def _txxx(t, key):
+    """The TXXX frames of `t` standing for `key` (TXXX:<desc>), the description in any case."""
+    desc = key[len("TXXX:"):].lower()
+    return [frame for frame in t.getall("TXXX") if frame.desc.lower() == desc]
 
 
 def _comments(t):
@@ -205,8 +219,8 @@ def _lyrics_text(text):
 
 def check(field, values):
     """The values as they are written: a number field takes one integer of 1 or more, the
-    compilation flag ["1"] or [], the lyrics one text, the ReplayGain only the "NAME=value" tags
-    replaygain() reads. Raises FieldError."""
+    compilation flag ["1"] or [], the release type lower-case values, the lyrics one text, the
+    ReplayGain only the "NAME=value" tags replaygain() reads. Raises FieldError."""
     if field == LYRICS:
         text = _lyrics_text("\n".join(values))
         return [text] if text else []
@@ -231,6 +245,8 @@ def check(field, values):
         if flag not in ("", "0", "1", "yes", "no", "true", "false"):
             raise FieldError(f"compilation takes 1 or 0: {values[0]!r}")
         return ["1"] if flag in ("1", "yes", "true") else []
+    if field == "releasetype":
+        return [v.lower() for v in values]
     return values
 
 
@@ -318,9 +334,11 @@ def _write_mp4(t, field, values):
     key = MP4_KEYS[field]
     if field == "genre":
         t.pop("gnre", None)
+    for k in _mp4_keys(t, key):
+        del t[k]
     if not values:
-        t.pop(key, None)
-    elif key.startswith("----:"):
+        return
+    if key.startswith("----:"):
         t[key] = [MP4FreeForm(v.encode()) for v in values]
     else:
         t[key] = values
@@ -346,6 +364,8 @@ def _write_mp3(t, field, values):
             t.add(COMM(encoding=3, lang="eng", desc="", text=values))
         return
     t.delall(key)
+    for frame in _txxx(t, key) if key.startswith("TXXX:") else ():
+        del t[frame.HashKey]
     if not values:
         return
     if key.startswith("TXXX:"):

@@ -31,7 +31,8 @@ def asked(monkeypatch):
         albums.append(album)
         return [{"title": "B", "artist": "A", "date": "2011-05-02", "country": "FR", "label": "L",
                  "catalog": "C1", "barcode": "", "tracks": 2, "format": "CD",
-                 "genres": ["hip hop", "Zydeco"], "url": "https://mb/r1", "exact": False},
+                 "genres": ["hip hop", "Zydeco"], "releasetype": "ep", "url": "https://mb/r1",
+                 "exact": False},
                 {"title": "B", "artist": "A", "date": "1973", "country": "GB", "label": "", "catalog": "",
                  "barcode": "", "tracks": 9, "format": "", "genres": [], "url": "https://mb/r2",
                  "exact": False}]
@@ -112,13 +113,20 @@ def test_a_genre_taken_as_the_list_validates_it(d):
     assert re.search(r'data-pick-genre="Zydeco"\s+title="Take Zydeco">Zydeco</button>', found)
 
 
+@pytest.mark.usefixtures("asked")
+def test_a_release_type_taken(d):
+    found = look_up(d)
+    assert "<th>Release type</th>" in found
+    assert re.search(r'data-pick-releasetype="ep"\s+title="Take EP">EP</button>', found)
+
+
 def test_an_album_holding_its_discogs_id_shows_that_release(d, asked, monkeypatch):
     for n in (1, 2):
         fields.write(str(d.ctx.root / f"A/B/0{n} T{n}.m4a"), "discogs_release", ["11"])
     scan.run(d.ctx.root, d.state, Log())
     held = {"title": "B", "artist": "A", "date": "1998-01-16", "country": "FR", "label": "Source",
             "catalog": "", "barcode": "", "tracks": 2, "format": "Vinyl", "genres": [],
-            "url": "https://www.discogs.com/release/11", "exact": True}
+            "url": "https://www.discogs.com/release/11", "exact": True, "releasetype": "album"}
     monkeypatch.setattr(editions.discogs, "release", lambda rid: held if rid == "11" else None)
     found = look_up(d)
     assert "The Discogs release its tracks name." in found and "editions on" not in found

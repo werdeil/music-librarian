@@ -74,8 +74,16 @@ def get_json(url, params, last, interval, headers=None):
         raise ProviderUnavailable("not JSON") from exc
 
 
+def release_type(primary, others=()):
+    """The release type a provider's words give, as the album page offers it: a live, soundtrack or remix
+    release as such, else album, ep or single; "" for none of them (a compilation is flagged instead)."""
+    words = [w.strip().lower() for w in others if w]
+    kind = next((w for w in words if w in ("live", "soundtrack", "remix")), (primary or "").strip().lower())
+    return kind if kind in ("album", "ep", "single", "live", "soundtrack", "remix") else ""
+
+
 def edition(url, exact=False, **found):
     """An edition as editions.look_up() lists them, its fields not `found` left blank."""
     blank = dict(title="", artist="", date="", country="", label="", catalog="", barcode="", tracks=None,
-                 format="", genres=[])
+                 format="", genres=[], releasetype="")
     return {**blank, **{k: v for k, v in found.items() if v}, "url": url, "exact": exact}

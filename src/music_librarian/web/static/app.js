@@ -1009,8 +1009,8 @@
     });
 }());
 
-// Look the edition up lists what the providers know of the album, as typed in the form; taking a year
-// or a genre puts it in the album's field, to preview with the rest of the form.
+// Look the edition up lists what the providers know of the album, as typed in the form; taking a year,
+// a genre or a release type puts it in the album's field, to preview with the rest of the form.
 (function () {
     "use strict";
 
@@ -1032,7 +1032,7 @@
                 .then(function (response) { return response.ok ? response.text() : Promise.reject(); })
                 .then(function (html) {
                     out.innerHTML = html;
-                    [["year", "pickYear"], ["genre", "pickGenre"]].forEach(function (pair) {
+                    [["year", "pickYear"], ["genre", "pickGenre"], ["releasetype", "pickReleasetype"]].forEach(function (pair) {
                         out.querySelectorAll("[data-pick-" + pair[0] + "]").forEach(function (pick) {
                             pick.addEventListener("click", function () {
                                 var field = form.elements.namedItem("album." + pair[0]);

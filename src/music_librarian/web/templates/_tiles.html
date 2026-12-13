@@ -70,6 +70,10 @@
          href=url_for('mixed_albums')),
     dict(check='dates', n=todo.dates, off='dates' in switched_off, label='cta_dates',
          href=url_for('dated_albums')),
+    dict(check='untyped', n=todo.untyped, off='untyped' in switched_off, label='cta_untyped',
+         href=url_for('untyped_albums')),
+    dict(check='releasetypes', n=todo.releasetypes, off='releasetypes' in switched_off, label='cta_releasetypes',
+         href=url_for('type_questions')),
 ] + ([dict(check='physical', n=todo.physical, off='physical' in switched_off, label='cta_physical',
            href=url_for('physical_questions'))] if physical_kept else []) %}
 {% set c.tracks = [

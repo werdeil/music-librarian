@@ -13,14 +13,14 @@ from music_librarian.media import artwork
 
 TEXT, NUMBER, FLAG, FORMAT = "text", "number", "flag", "format"
 FIELDS = {"any": TEXT, "title": TEXT, "artist": TEXT, "albumartist": TEXT, "album": TEXT, "composer": TEXT,
-          "genre": TEXT, "grouping": TEXT, "folder": TEXT, "tag": TEXT,
+          "genre": TEXT, "grouping": TEXT, "releasetype": TEXT, "folder": TEXT, "tag": TEXT,
           "year": NUMBER, "track": NUMBER, "disc": NUMBER, "duration": NUMBER,
           "coverside": NUMBER, "folderside": NUMBER,
           "lyrics": FLAG, "awaited": FLAG, "cover": FLAG, "replaygain": FLAG, "repeated": FLAG,
           "compilation": FLAG, "physical": FLAG, "feat": FLAG,
           "format": FORMAT}
 GROUPS = (("text", ("any", "title", "artist", "albumartist", "album", "composer", "genre", "grouping",
-                    "folder", "tag")),
+                    "releasetype", "folder", "tag")),
           ("number", ("year", "track", "disc", "duration")),
           ("file", ("lyrics", "awaited", "cover", "coverside", "folderside", "replaygain", "format")),
           ("state", ("repeated", "feat", "compilation", "physical")))
@@ -32,7 +32,7 @@ BARE = ("filled", "empty", "several", "yes", "no")   # the operators that take n
 SNAPSHOT_KEYS = {"title": ("title",), "artist": ("artist",), "albumartist": ("albumartist", "album artist"),
                  "album": ("album",), "composer": ("composer",), "genre": ("genre",),
                  "grouping": ("grouping",), "year": ("date", "year"), "track": ("tracknumber",),
-                 "disc": ("discnumber",)}
+                 "disc": ("discnumber",), "releasetype": ("releasetype",)}
 ANY_FIELDS = ("title", "artist", "albumartist", "album", "composer", "genre", "grouping")
 PRESETS = {"lyrics": ("lyrics:no",), "repeats": ("repeated:yes",),
            "compilations": ("compilation:yes",),
@@ -119,6 +119,8 @@ def texts_of(track, name):
         return [fold(track.folder)]
     if name.startswith("tag."):
         return [fold(v) for v in track.tags.get(name[4:], [])]
+    if name not in track.folded:
+        return [fold(v) for v in track.values.get(name, [])]
     return track.folded[name]
 
 

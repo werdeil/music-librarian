@@ -70,9 +70,9 @@ def test_an_edition_found_by_two_providers_is_one_row_of_both():
     found = editions.distinct([dict(edition(date="1990", country="FR"), year="1990", sources=["musicbrainz"],
                                     genres=[]),
                                dict(edition(date="1990", country="GB"), year="1990", sources=["itunes"],
-                                    genres=["Pop"], format="Digital")])
-    assert [(e["country"], e["sources"], e["genres"]) for e in found] == \
-        [("FR, GB", ["musicbrainz", "itunes"], ["Pop"])]
+                                    genres=["Pop"], format="Digital", releasetype="single")])
+    assert [(e["country"], e["sources"], e["genres"], e["releasetype"]) for e in found] == \
+        [("FR, GB", ["musicbrainz", "itunes"], ["Pop"], "single")]
 
 
 DOWN = ProviderUnavailable("down")
@@ -106,14 +106,29 @@ def test_nothing_to_look_up_with(monkeypatch):
     assert editions.look_up({"artist": "A", "title": "B", "tracks": 1}) == ([], "none", [])
 
 
+def test_a_release_without_type_takes_the_one_other_editions_give_most(monkeypatch):
+    typed = lambda kind, title="B": dict(edition(date="2001", title=title), releasetype=kind)
+    monkeypatch.setattr(editions, "PROVIDERS", {
+        "discogs": lambda album: [dict(edition(date="1999", title="B"), releasetype="")],
+        "musicbrainz": lambda album: [typed("ep"), typed("ep"), typed("single"), typed("album", "Other")]})
+    monkeypatch.setenv("EDITION_PROVIDERS", "discogs,musicbrainz")
+    found, _, _ = editions.look_up({"artist": "A", "title": "B", "tracks": 2})
+    assert {e["year"]: e["releasetype"] for e in found} == {"1999": "ep", "2001": "ep"}
+
+    held = edition(date="2009", exact=True)
+    monkeypatch.setattr(editions.discogs, "release", lambda rid: held)
+    found, source, _ = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
+    assert source == editions.HELD and [e["releasetype"] for e in found] == ["ep"]
+
+
 def test_an_album_holding_its_discogs_id_is_that_release_alone(monkeypatch):
     asked = []
-    held = edition(date="2009", exact=True)
+    held = dict(edition(date="2009", exact=True), releasetype="album")
     monkeypatch.setattr(editions.discogs, "release", lambda rid: asked.append(rid) or held)
     monkeypatch.setattr(editions, "PROVIDERS", {"musicbrainz": lambda album: asked.append("brainz") or []})
     found, source, unreachable = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
     assert [e["year"] for e in found] == ["2009"] and (source, unreachable) == (editions.HELD, [])
-    assert asked == ["11"]
+    assert asked == ["11"]                                    # its type known, nothing else asked
 
     def down(_rid):
         raise DOWN

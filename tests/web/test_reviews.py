@@ -67,7 +67,7 @@ def test_home_counts_the_same_questions(d, cta):
     assert cta(text, "split") == (2, "/reviews/split/questions") and "<b>2</b> credits to split" in text
     assert cta(text, "dedupe") == (1, "/reviews/dedupe/questions") and "<b>1</b> artist to unify" in text
     assert "Import the Inbox" in text and "Split the credits" not in text        # four passes only
-    badge = '<span class="count" title="Questions awaiting an answer">11</span>'   # 8 tracks without lyrics
+    badge = '<span class="count" title="Questions awaiting an answer">16</span>'   # 8 tracks without lyrics
     assert badge in page(d, "/library")
 
 
@@ -327,13 +327,13 @@ def test_questions_put_off_counted_round_by_round(tmp_path, monkeypatch):
 def test_a_review_switched_off_leaves_every_count(d, cta):
     badge = '<span class="count" title="Questions awaiting an answer">{n}</span>'
     text = page(d, "/reviews")
-    assert badge.format(n=11) in text and 'aria-checked="true"' in text
+    assert badge.format(n=16) in text and 'aria-checked="true"' in text
     card = r'<section class="review-card review-todo">\s*<header>\s*<h2><svg.*?</svg>Credits to split'
     assert re.search(card, text)
     response = d.client.post("/reviews/split/switch", data={"csrf": d.token, "on": "0"})
     assert response.location.endswith("/reviews")
     text = page(d, "/reviews")
-    assert badge.format(n=9) in text and 'class="review-card review-off"' in text
+    assert badge.format(n=14) in text and 'class="review-card review-off"' in text
     assert '<span class="tile-value">2</span> <span>credits to settle</span>' in text      # still shown
     assert 'action="/reviews/split/switch"' in text and 'name="on" value="1"' in text
     home = page(d, "/")
@@ -347,15 +347,16 @@ def test_a_review_switched_off_leaves_every_count(d, cta):
     assert 'class="cta-btn"' not in artists.split("</article>")[0]
     for kind in ("split", "dedupe"):
         d.client.post(f"/reviews/{kind}/switch", data={"csrf": d.token, "on": "1"})
-    assert badge.format(n=11) in page(d, "/reviews")
+    assert badge.format(n=16) in page(d, "/reviews")
     assert cta(page(d, "/"), "split") == (2, "/reviews/split/questions")
     assert d.client.post("/reviews/nothing/switch", data={"csrf": d.token, "on": "0"}).status_code == 404
 
 
 def test_cards_with_the_most_left_first_and_those_switched_off_last(d):
-    def titles():
-        return re.findall(r'<section class="review-card[^"]*">\s*<header>\s*<h2><svg.*?</svg>([^<]+)</h2>',
-                          page(d, "/reviews"))
+    def titles():   # the albums without a type aside, every album of the library
+        cards = r'<section class="review-card[^"]*">\s*<header>\s*<h2><svg.*?</svg>([^<]+)</h2>'
+        return [title for title in re.findall(cards, page(d, "/reviews"))
+                if title != "Albums without a release type"]
     assert titles()[:3] == ["Tracks without lyrics", "Credits to split", "Artists to unify"]
     d.client.post("/reviews/lyrics/switch", data={"csrf": d.token, "on": "0"})
     assert titles()[0] == "Credits to split" and titles()[-1] == "Tracks without lyrics"

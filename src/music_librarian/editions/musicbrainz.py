@@ -1,6 +1,6 @@
 """MusicBrainz (musicbrainz.org): the releases of an album, each an edition with its date, country and
 label."""
-from music_librarian.editions.common import edition as an_edition, get_json
+from music_librarian.editions.common import edition as an_edition, get_json, release_type
 
 API = "https://musicbrainz.org/ws/2"
 SITE = "https://musicbrainz.org/release/"
@@ -27,6 +27,7 @@ def edition(release, exact=False):
     names = [li["label"]["name"] for li in labels if (li.get("label") or {}).get("name")]
     media = release.get("media") or []
     credited = release.get("artist-credit") or []
+    group = release.get("release-group") or {}
     return an_edition(
         SITE + release["id"], exact, title=release.get("title"),
         artist="".join(c.get("name", "") + c.get("joinphrase", "") for c in credited),
@@ -36,7 +37,8 @@ def edition(release, exact=False):
         tracks=release.get("track-count") or sum(m.get("track-count") or 0 for m in media) or None,
         format="; ".join(dict.fromkeys(m["format"] for m in media if m.get("format"))),
         genres=[g["name"] for g in sorted(release.get("genres") or [], key=lambda g: -(g.get("count") or 0))
-                if g.get("name")])
+                if g.get("name")],
+        releasetype=release_type(group.get("primary-type"), group.get("secondary-types") or []))
 
 
 def fetch(album):
@@ -44,7 +46,8 @@ def fetch(album):
     names, else those of its barcode, else those of its artist (Various Artists for "various") and
     title, exact for the first two. Raises ProviderUnavailable."""
     if album.get("mbid"):
-        release = get(f"release/{album['mbid']}", {"inc": "labels artist-credits media genres"})
+        release = get(f"release/{album['mbid']}",
+                      {"inc": "labels artist-credits media genres release-groups"})
         if release and release.get("id"):
             return [edition(release, exact=True)]
     if album.get("barcode"):

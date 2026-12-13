@@ -75,6 +75,11 @@ def _line_of(lines, genre):
                  and key(line.partition(":")[0]) == key(genre)), None)
 
 
+def save_lines(path, lines):
+    """Write the list's `lines` at `path` in one move."""
+    _save(path, lines)
+
+
 def _save(path, lines):
     path = Path(path)
     tmp = path.with_name(path.name + ".tmp")

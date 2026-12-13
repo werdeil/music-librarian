@@ -13,6 +13,7 @@ RELEASE = {
                    {"catalog-number": None, "label": {"name": "Warner"}}],
     "media": [{"format": "CD", "track-count": 10}],
     "genres": [{"name": "rock", "count": 1}, {"name": "alternative rock", "count": 3}],
+    "release-group": {"primary-type": "Album", "secondary-types": ["Compilation"]},
 }
 
 
@@ -44,7 +45,18 @@ def test_edition():
     assert musicbrainz.edition(RELEASE, exact=True) == {
         "title": "Will of the People", "artist": "Muse", "date": "2022-08-26", "country": "XE",
         "label": "Warner", "catalog": "WMG1", "barcode": "1234", "tracks": 10, "format": "CD",
-        "genres": ["alternative rock", "rock"], "url": "https://musicbrainz.org/release/r1", "exact": True}
+        "genres": ["alternative rock", "rock"], "releasetype": "album",
+        "url": "https://musicbrainz.org/release/r1", "exact": True}
+
+
+@pytest.mark.parametrize("group, kind", [
+    ({"primary-type": "EP"}, "ep"), ({"primary-type": "Single"}, "single"),
+    ({"primary-type": "Album", "secondary-types": ["Live"]}, "live"),
+    ({"primary-type": "Album", "secondary-types": ["Soundtrack"]}, "soundtrack"),
+    ({"primary-type": "Broadcast"}, ""), ({}, ""),
+])
+def test_release_type_of_the_release_group(group, kind):
+    assert musicbrainz.edition({**RELEASE, "release-group": group})["releasetype"] == kind
 
 
 def test_mbid_first(mb):
@@ -53,6 +65,7 @@ def test_mbid_first(mb):
     found = musicbrainz.fetch({"artist": "Muse", "title": "W", "mbid": "r1", "barcode": "1234"})
     assert [e["url"] for e in found] == ["https://musicbrainz.org/release/r1"] and found[0]["exact"]
     assert asked[0][0] == "https://musicbrainz.org/ws/2/release/r1" and "genres" in asked[0][1]["inc"]
+    assert "release-groups" in asked[0][1]["inc"]
     assert "music-librarian" in asked[0][2]["User-Agent"]
 
 

@@ -51,7 +51,7 @@ def test_itunes(web, monkeypatch):
     found = itunes.fetch(ALBUM)
     assert found == [{"title": "The Car", "artist": "Arctic Monkeys", "date": "2022-10-21", "country": "FR",
                       "label": "℗ 2022 Domino", "catalog": "", "barcode": "", "tracks": 10,
-                      "format": "Digital", "genres": ["Alternative"],
+                      "format": "Digital", "genres": ["Alternative"], "releasetype": "album",
                       "url": "https://music.apple.com/fr/album/1", "exact": False}]
     assert asked[0][1]["term"] == "Arctic Monkeys The Car" and asked[0][1]["country"] == "fr"
     answers["/search"] = {"results": [ITUNES, *near]}
@@ -94,12 +94,26 @@ def test_discogs(web, monkeypatch):
          "genre": ["Rock"], "style": ["Indie Rock"]}]}
     [found] = discogs.fetch(ALBUM)
     assert (found["title"], found["artist"], found["date"], found["label"], found["catalog"],
-            found["format"], found["url"], found["genres"]) == \
+            found["format"], found["url"], found["genres"], found["releasetype"]) == \
         ("The Car", "Arctic Monkeys", "2022", "Domino", "WIGLP499", "Vinyl; LP",
-         "https://www.discogs.com/release/1-The-Car", ["Rock"])
+         "https://www.discogs.com/release/1-The-Car", ["Rock"], "album")
     assert asked[0][2]["Authorization"] == "Discogs token=t0k"
     assert asked[0][1] == {"artist": "Arctic Monkeys", "release_title": "The Car", "type": "release",
                            "per_page": 50}
+
+
+@pytest.mark.parametrize("words, kind", [
+    (["CD", "Album"], "album"), (["Vinyl", "7\"", "Single"], "single"), (["CD", "Maxi-Single"], "single"),
+    (["CD", "EP"], "ep"), (["CD", "Compilation"], ""), ([], ""),
+])
+def test_discogs_release_type(words, kind):
+    assert discogs.kind_of(words) == kind
+
+
+@pytest.mark.parametrize("name, kind", [("The Car", "album"), ("Hold On - Single", "single"),
+                                        ("Late Night - EP", "ep")])
+def test_itunes_release_type(name, kind):
+    assert itunes.kind_of({"collectionName": name}) == kind
 
 
 def test_providers_in_their_order(monkeypatch):
@@ -119,7 +133,8 @@ def test_discogs_release_by_its_id(web, monkeypatch):
     answers["/releases/11"] = {"id": 11, "title": "Moon Safari", "artists": [{"name": "Air"}], "year": 1998,
                                "released": "1998-01-16", "country": "France",
                                "labels": [{"name": "Source", "catno": "7243 8 44978 1 7"}],
-                               "formats": [{"name": "Vinyl"}], "genres": ["Electronic", "Pop"],
+                               "formats": [{"name": "Vinyl", "descriptions": ["12\"", "EP"]}],
+                               "genres": ["Electronic", "Pop"],
                                "identifiers": [{"type": "Barcode", "value": "724"}],
                                "tracklist": [{"type_": "track"}, {"type_": "heading"}, {"type_": "track"}],
                                "uri": "https://www.discogs.com/release/11-Air-Moon-Safari"}
@@ -128,5 +143,6 @@ def test_discogs_release_by_its_id(web, monkeypatch):
             found["format"], found["barcode"], found["genres"], found["exact"]) == \
         ("Moon Safari", "Air", "1998-01-16", "Source", "7243 8 44978 1 7", 2, "Vinyl", "724",
          ["Electronic", "Pop"], True)
+    assert found["releasetype"] == "ep"
     assert asked[0][0].endswith("/releases/11") and asked[0][2]["Authorization"] == "Discogs token=t0k"
     assert discogs.release("12") is None

@@ -9,7 +9,7 @@ from flask import (abort, jsonify, redirect, render_template, request, send_file
                    url_for)
 from werkzeug.datastructures import MultiDict
 
-from music_librarian import cover, editions, repeats, tag
+from music_librarian import cover, editions, releasetypes, repeats, tag
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.core.lock import EXIT_LOCKED
@@ -26,6 +26,8 @@ from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
 MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
 LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
+          "untyped": lambda albums, later=None: sorted((a for a in albums if a.untyped), key=lambda a: (
+              (later or {}).get(a.folder, 0.0), -a.untyped, a.folder)),
           "feat": library.with_feat, "repeats": library.with_repeats}
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 
@@ -210,6 +212,7 @@ def register(app, ctx, index, later):
                                disc_of=library.disc_of,
                                disc_names=library.disc_names(tracks),
                                seen=library.seen_state(tracks), genres=sorted(set(mapping.values())),
+                               release_types=releasetypes.validated(releasetypes.list_path(ctx.state_dir)),
                                lyrics=lyrics, mark=INSTRUMENTAL,
                                awaited=waiting,
                                unsorted=len(catalog.unsorted(rel)) if catalog and not sorted_out else 0,
@@ -270,6 +273,18 @@ def register(app, ctx, index, later):
         return render_template("dates.html", items=shown, postponed=later.times("dates"),
                                offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
+
+    @app.get("/library/untyped")
+    def untyped_albums():
+        everything = index.get()
+        if everything is None:
+            return render_template("untyped.html", building=True)
+        albums = ordered("untyped", everything)
+        shown, page, pages = paged(albums, library.PAGE)
+        return render_template("untyped.html", items=shown, postponed=later.times("untyped"),
+                               offset=(page - 1) * library.PAGE,
+                               tracks=sum(a.untyped for a in albums), count=len(albums), page=page,
+                               pages=pages)
 
     @app.get("/library/feat")
     def feat_albums():
@@ -384,8 +399,8 @@ def register(app, ctx, index, later):
     def look_up_editions():
         """The editions the providers know of an album of the dashboard, looked up with the album artist
         and album typed in its form, as an HTML fragment for its page, each genre with the validated
-        one the list gives it; those of another number of tracks or without a year folded away. Writes
-        nothing."""
+        one the list gives it, each release type as (given, the one its list gives it, None outside it);
+        those of another number of tracks or without a year folded away. Writes nothing."""
         folder = library.album_folder(ctx.root, request.form.get("folder", ""))
         if folder is None:
             abort(404)
@@ -398,9 +413,12 @@ def register(app, ctx, index, later):
                                               "compilation": request.form.get("compilation", "")})
         found, source, unreachable = editions.look_up(album)
         mapping = validated_genres(ctx.state_dir) or {}
+        kinds = releasetypes.mapping_of(releasetypes.list_path(ctx.state_dir)) or {}
         for edition in found:
             edition["genres"] = [(name, genres.resolve([name], mapping) or name)
                                  for name in edition["genres"]]
+            given = edition.get("releasetype", "")
+            edition["releasetype"] = (given, releasetypes.resolve([given], kinds) if given else None)
         kept = lambda e: e["exact"] or (e["year"] and (e["matches"] or e["tracks"] is None))
         others = [e for e in found if not kept(e)] if any(map(kept, found)) else []
         return render_template("_editions.html", editions=found, shown=[e for e in found if kept(e)] or found,

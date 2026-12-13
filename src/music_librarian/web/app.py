@@ -144,7 +144,7 @@ def create_app(ctx: Context, build_now=False):
     deezer.register(app, ctx)
     deezer.register_extension(app, ctx)
     built_in_background = (index.albums, *queues, *orphans)
-    credit_queue, genre_queue = queues
+    credit_queue, genre_queue, type_queue = queues
     shows = {"library_page": (index.albums,), "artist_page": (index.albums,),
              "missed_lyrics": (index.albums,), "physical_questions": (index.albums,),
              "cover_questions": (index.albums,),
@@ -153,6 +153,8 @@ def create_app(ctx: Context, build_now=False):
              "split_questions": (credit_queue,), "dedupe_questions": (credit_queue,),
              "genre_questions": (genre_queue,),
              "review_genres": (genre_queue,), "genre_list_page": (genre_queue,),
+             "type_questions": (type_queue,), "review_releasetypes": (type_queue,),
+             "type_list_page": (type_queue,), "untyped_albums": (index.albums,),
              "lyrion_page": orphans, "lyrion_orphan": orphans}
 
     @app.context_processor

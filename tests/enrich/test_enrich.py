@@ -53,7 +53,8 @@ def tools(tmp_path, monkeypatch):
 
 
 def run(lib, state, *a):
-    return enrich.main(["--root", str(lib), "--state-dir", str(state), "--no-dates", "--no-foreign",
+    return enrich.main(["--root", str(lib), "--state-dir", str(state), "--no-dates", "--no-releasetypes",
+                        "--no-foreign",
                         "--no-repeats", "--no-split", "--no-dedupe", *a])
 
 
@@ -367,14 +368,17 @@ def test_dates_before_repeats(lib, tools, tmp_path, capsys):
     enrich.main(["--root", str(lib), "--state-dir", str(tmp_path / "state"), "--no-split", "--no-dedupe",
                  *[f"--no-{name}" for name in enrich.TOOLS]])
     out = capsys.readouterr().out
-    assert "ENRICH   (dates)  step 1/3" in out and "ENRICH   (foreign)  step 2/3" in out
-    assert out.index("--- Dates summary ---") < out.index("--- Foreign tags summary ---") \
+    assert "ENRICH   (dates)  step 1/4" in out and "ENRICH   (releasetypes)  step 2/4" in out
+    assert "ENRICH   (foreign)  step 3/4" in out
+    assert out.index("--- Dates summary ---") < out.index("--- Release types summary ---") \
+        < out.index("--- Foreign tags summary ---") \
         < out.index("--- Repeats summary ---")
 
 
 def test_cover_files_before_covers(lib, tools, tmp_path, capsys):
     assert enrich.main(["--root", str(lib), "--state-dir", str(tmp_path / "state"), "--no-dates",
-                        "--no-foreign", "--no-repeats", "--no-split", "--no-dedupe"]) == 0
+                        "--no-releasetypes", "--no-foreign", "--no-repeats", "--no-split",
+                        "--no-dedupe"]) == 0
     out = capsys.readouterr().out
     assert "ENRICH   (cover-files)  step 3/5" in out and "ENRICH   (covers)  step 4/5" in out
     assert out.index("--- Cover files summary ---") < out.index("ENRICH   (covers)")
