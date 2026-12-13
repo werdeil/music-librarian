@@ -1796,6 +1796,7 @@ form.inline {
 }
 
 .review-now {
+    margin-bottom: 1rem;
     padding: 0.2rem 1rem 0.8rem;
     border: 1px solid var(--border-color);
     border-left: 4px solid var(--text-muted);
@@ -1822,7 +1823,17 @@ form.inline {
     overflow-wrap: anywhere;
 }
 
-.parts .part.whole {
+.spellings .part {
+    margin: 0;
+    padding: 0.2rem 0.7rem;
+    overflow-wrap: anywhere;
+}
+
+.spellings .muted {
+    overflow-wrap: anywhere;
+}
+
+.part.whole {
     border-radius: 6px;
     font-size: 1.15rem;
 }
