@@ -146,3 +146,18 @@
     <progress class="building" max="100" value="{{ percent }}" aria-label="{{ label }}"{% if live %} data-build-progress{% endif %}>{{ percent }} %</progress>
     <span class="num"{% if live %} data-build-percent{% endif %}>{{ percent }} %</span></div>
 {%- endmacro %}
+
+{#- `args`: the address's other arguments, kept by the field that goes to a page by its number. #}
+{% macro pager(t, endpoint, page, pages, args={}) -%}
+{% if pages > 1 %}
+<form class="actions pager" method="get" action="{{ url_for(endpoint) }}">
+    {% for key, value in args.items() if value %}
+    {% for one in (value if value is not string and value is iterable else [value]) %}<input type="hidden" name="{{ key }}" value="{{ one }}">{% endfor %}
+    {% endfor %}
+    {% if page > 1 %}<a class="button" href="{{ url_for(endpoint, page=page - 1, **args) }}">{{ t.page_previous }}</a>{% endif %}
+    <span class="muted"><label><span class="visually-hidden">{{ t.page_number }}</span><input type="number" name="page"
+        value="{{ page }}" min="1" max="{{ pages }}" inputmode="numeric" enterkeyhint="go" data-autosubmit></label> / {{ pages }}</span>
+    {% if page < pages %}<a class="button" href="{{ url_for(endpoint, page=page + 1, **args) }}">{{ t.page_next }}</a>{% endif %}
+</form>
+{% endif %}
+{%- endmacro %}

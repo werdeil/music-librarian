@@ -143,13 +143,7 @@
         {% endfor %}
         </ul>
         {% endif %}
-        {% if pages > 1 %}
-        <p class="actions">
-            {% if page > 1 %}<a class="button" href="{{ url_for('library_page', page=page - 1, **paging) }}">{{ t.page_previous }}</a>{% endif %}
-            <span class="muted">{{ page }} / {{ pages }}</span>
-            {% if page < pages %}<a class="button" href="{{ url_for('library_page', page=page + 1, **paging) }}">{{ t.page_next }}</a>{% endif %}
-        </p>
-        {% endif %}
+        {{ m.pager(t, 'library_page', page, pages, paging) }}
         {% endif %}
     {% endif %}
     </div>

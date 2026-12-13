@@ -482,6 +482,7 @@ FR = {
     "discs_count": "{n} disques",
     "page_previous": "Précédents",
     "page_next": "Suivants",
+    "page_number": "Page",
     "album_fields": "Album",
     "tracks": "Pistes",
     "field_albumartist": "Artiste de l'album",

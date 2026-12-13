@@ -1175,6 +1175,11 @@ table.schedule td.row-chevron {
     margin-top: 1rem;
 }
 
+.pager input[type="number"] {
+    width: 4.5em;
+    text-align: center;
+}
+
 .run-actions {
     margin-bottom: 1rem;
 }

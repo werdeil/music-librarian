@@ -473,6 +473,7 @@ EN = {
     "discs_count": "{n} discs",
     "page_previous": "Previous",
     "page_next": "Next",
+    "page_number": "Page",
     "album_fields": "Album",
     "tracks": "Tracks",
     "field_albumartist": "Album artist",
