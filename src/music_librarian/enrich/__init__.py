@@ -148,7 +148,7 @@ def main(argv=None):
     ap.add_argument("--no-dates", action="store_true",
                     help="without cutting the dates down to their year nor removing the other dates")
     ap.add_argument("--no-foreign", action="store_true",
-                    help="without removing the MusicBrainz, AcoustID and iTunes tags")
+                    help="without removing the tags other tools leave (ids, sort names...)")
     ap.add_argument("--no-repeats", action="store_true",
                     help="without rewriting the fields holding a value twice")
     ap.add_argument("--no-split", action="store_true", help="without splitting the credits")
