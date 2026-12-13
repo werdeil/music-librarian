@@ -125,3 +125,12 @@ def test_an_editions_type_taken_only_from_the_list(d, monkeypatch):
                          headers=EN).get_data(as_text=True)
     assert 'data-pick-releasetype="ep"' in text and 'data-pick-releasetype="demo"' not in text
     assert '<span class="muted" title="Outside the list of release types">demo</span>' in text
+
+
+def test_album_typed_leaves_the_list_once_its_page_is_read(d):
+    for n in (1, 2):
+        fields.write(d.ctx.root / f"Queen/Opera/0{n} T.m4a", "releasetype", ["album"])
+    page(d, "/library/untyped")   # the list built before the files changed
+    text = page(d, "/library/album?folder=Queen/Opera&list=untyped&at=0")
+    assert "Albums left: 0" in text and "Later</button>" not in text
+    assert "Queen/Opera" not in page(d, "/library/untyped")

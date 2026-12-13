@@ -332,9 +332,10 @@ def as_tags(values):
 
 def reread_album(tracks):
     """{Album field: value} of the album fields that tracks_of() `tracks`, read from the files, give
-    as the album list builds them from the cache: mixed, dates."""
+    as the album list builds them from the cache: mixed, dates, untyped."""
     held = [as_tags(values) for _, values in tracks if values]
-    return {"mixed": mixed_fields(held), "dates": dates.problems([first(t, "date", "year") for t in held])}
+    return {"mixed": mixed_fields(held), "dates": dates.problems([first(t, "date", "year") for t in held]),
+            "untyped": sum(not first(t, "releasetype") for t in held)}
 
 
 def mixed_fields(held):
@@ -538,7 +539,7 @@ class Index:
 
     def note(self, rel, found):
         """Note what the page of the album `rel` found reading its files, {Album field: value} (mixed,
-        dates): until a build started after the note, the album holds those values."""
+        dates, untyped): until a build started after the note, the album holds those values."""
         with self.lock:
             self.reread[rel] = time.monotonic(), found
 
