@@ -55,6 +55,22 @@ def test_artists_kept_by_the_search_conditions(d):
     assert [name for name, _ in rows(text)] == ["Louis Chedid"]
 
 
+def test_the_artists_found_downloaded_as_text(d, settled):
+    settled(lambda: page(d, "/library?view=artists"))
+    before = sorted((p.name, p.stat().st_mtime_ns) for p in d.state.rglob("*") if p.is_file())
+    text = html.unescape(page(d, "/library?q=chedid&view=artists"))
+    assert 'href="/library/artists.tsv?q=chedid&view=artists" download>' in text
+    response = d.client.get("/library/artists.tsv?q=chedid&view=artists")
+    assert response.headers["Content-Disposition"] == "attachment; filename=artists.tsv"
+    assert response.get_data(as_text=True) == ("name\talbums\talbumartist\tartist\tcomposer\n"
+                                               "Louis Chedid\t1\t1\t1\t1\n"
+                                               "Matthieu Chedid\t2\t0\t0\t4\n")
+    whole = d.client.get("/library/artists.tsv").get_data(as_text=True).splitlines()
+    assert whole == ["name\talbums\talbumartist\tartist\tcomposer", "-M-\t2\t3\t3\t1",
+                     "Louis Chedid\t1\t1\t1\t1", "Matthieu Chedid\t2\t0\t0\t4", "Vanessa Paradis\t1\t1\t1\t1"]
+    assert sorted((p.name, p.stat().st_mtime_ns) for p in d.state.rglob("*") if p.is_file()) == before
+
+
 def test_artist_page_counts_each_field_and_lists_the_albums(d):
     text = page(d, "/library/artist?name=Matthieu%20Chedid")
     assert "Composer ·</span> 4 tracks" in text and "Albums: 2" in text

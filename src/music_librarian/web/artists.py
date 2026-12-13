@@ -67,3 +67,12 @@ def renamed(catalog, old, new):
                 names.setdefault(key(new if n == old else n), new if n == old else n)
             out.append([f"{t.folder}/{t.name}", field, LYRION_SEPARATOR.join(names.values()), values])
     return out
+
+
+def tsv(artists):
+    """The library.Artists as tab-separated text, a header line then one line per name: the name, its
+    albums, and its tracks in each credit field."""
+    head = ["name", "albums", *FIELDS]
+    rows = [[" ".join(a.name.split()), str(len(a.albums)), *(str(a.roles[f]) for f in FIELDS)]
+            for a in artists]
+    return "".join("\t".join(row) + "\n" for row in [head, *rows])

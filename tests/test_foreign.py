@@ -2,7 +2,7 @@
 # pylint: disable=redefined-outer-name  # pytest fixtures
 import pytest
 from mutagen.flac import FLAC
-from mutagen.id3 import COMM, ID3, TXXX, UFID
+from mutagen.id3 import COMM, ID3, TSOP, TXXX, UFID
 from mutagen.mp4 import MP4, AtomDataType, MP4FreeForm
 
 from music_librarian import foreign, scan
@@ -24,6 +24,10 @@ ENCODING_PARAMS = b"vers\x00\x00\x00\x01acbf\x00\x00\x00\x01brat\x00\x01\xf4\x00
     (FREEFORM + "Acoustid Id", True), ("acoustid_fingerprint", True), (FREEFORM + "MusicIP PUID", True),
     (FREEFORM + "iTunes_CDDB_1", True), ("COMM:iTunNORM:eng", True), (FREEFORM + "Encoding Params", True),
     ("apID", True), ("cnID", True),
+    ("soar", True), ("soaa", True), ("soal", True), ("sonm", True), ("soco", True), ("TSOP", True),
+    ("TSO2", True), ("TSOA", True), ("TSOT", True), ("TSOC", True), ("artistsort", True),
+    ("albumartistsort", True), ("TXXX:ALBUMARTISTSORT", True), (FREEFORM + "ARTISTSORT", True),
+    ("\xa9ART", False), ("TPE1", False), ("artist", False),
     (FREEFORM + "iTunSMPB", False), ("COMM:iTunPGAP:eng", False), ("pgap", False), ("cpil", False),
     (FREEFORM + "DISCOGS_RELEASE_ID", False), (FREEFORM + "BARCODE", False), ("TXXX:ASIN", False),
     (FREEFORM + "replaygain_track_gain", False), ("COMM::eng", False), ("\xa9too", False), ("apid", False),
@@ -44,6 +48,7 @@ def lib(tmp_path, make_track):
     f[FREEFORM + "iTunSMPB"] = [MP4FreeForm(b" 00000000 00000840")]
     f[FREEFORM + "BARCODE"] = [MP4FreeForm(b"123")]
     f["apID"], f["cnID"] = ["someone@example.com"], [123456]
+    f["soar"] = ["Chedid, Matthieu"]
     f.save()
     mp3 = make_track(root / "A/B/02 Deux.mp3", title="Deux", artist="A", album="B", track=2)
     t = ID3(mp3)
@@ -51,11 +56,13 @@ def lib(tmp_path, make_track):
                   TXXX(encoding=3, desc="DISCOGS_RELEASE_ID", text="42"),
                   UFID(owner="http://musicbrainz.org", data=b"t2"),
                   COMM(encoding=3, lang="eng", desc="iTunNORM", text=" 00000100"),
-                  COMM(encoding=3, lang="eng", desc="iTunPGAP", text="0")):
+                  COMM(encoding=3, lang="eng", desc="iTunPGAP", text="0"),
+                  TSOP(encoding=3, text="A, The")):
         t.add(frame)
     t.save(mp3)
     make_track(root / "A/B/03 Trois.flac", title="Trois", artist="A", album="B", track=3,
-               extra={"musicbrainz_albumid": "r1", "acoustid_id": "a3", "barcode": "123"})
+               extra={"musicbrainz_albumid": "r1", "acoustid_id": "a3", "barcode": "123",
+                      "artistsort": "A"})
     make_track(root / "A/C/01 Rien.m4a", title="Rien", artist="A", album="C", track=1)
     scan.run(root, tmp_path / "state", Log())
     return root
@@ -75,10 +82,10 @@ def test_dry_run_reads_the_cache_only(lib, tmp_path, monkeypatch):
     lines = []
     assert run(lib, tmp_path, lines.append) == 0
     out = "\n".join(lines)
-    assert ("FOREIGN  3 tracks: acoustid_id, apID, cnID, Encoding Params, iTunNORM, MusicBrainz Album Id, "
-            "musicbrainz_albumid, UFID:http://musicbrainz.org  A/B") in out
+    assert ("FOREIGN  3 tracks: acoustid_id, apID, artistsort, cnID, Encoding Params, iTunNORM, "
+            "MusicBrainz Album Id, musicbrainz_albumid, soar, TSOP, UFID:http://musicbrainz.org  A/B") in out
     assert "A/C" not in out
-    assert "tracks to clean: 3" in out and "tags to remove: 10" in out
+    assert "tracks to clean: 3" in out and "tags to remove: 13" in out
     assert held(lib) == before
     assert not (tmp_path / "state/journal").exists()
 
@@ -87,15 +94,18 @@ def test_apply_then_undo(lib, tmp_path):
     before = held(lib)
     assert before["01 Un.m4a"] == [
         FREEFORM + "Encoding Params@0=" + ENCODING_PARAMS.hex(), FREEFORM + "MusicBrainz Album Id=r1",
-        FREEFORM + "iTunNORM= 0000081A 00000880 ", "apID=someone@example.com", "cnID=123456"]
-    assert before["02 Deux.mp3"] == ["COMM:iTunNORM:eng= 00000100", "TXXX:MusicBrainz Album Id=r1",
-                                     "UFID:http://musicbrainz.org=t2"]
+        FREEFORM + "iTunNORM= 0000081A 00000880 ", "apID=someone@example.com", "cnID=123456",
+        "soar=Chedid, Matthieu"]
+    assert before["02 Deux.mp3"] == ["COMM:iTunNORM:eng= 00000100", "TSOP=A, The",
+                                     "TXXX:MusicBrainz Album Id=r1", "UFID:http://musicbrainz.org=t2"]
     assert run(lib, tmp_path, lambda _line: None, apply=True) == 0
     assert all(values == [] for values in held(lib).values())
     m4a = MP4(lib / "A/B/01 Un.m4a").tags
     assert FREEFORM + "iTunSMPB" in m4a and FREEFORM + "BARCODE" in m4a
     assert {"TXXX:DISCOGS_RELEASE_ID", "COMM:iTunPGAP:eng"} <= set(ID3(lib / "A/B/02 Deux.mp3").keys())
     assert FLAC(lib / "A/B/03 Trois.flac")["barcode"] == ["123"]
+    assert MP4(lib / "A/B/01 Un.m4a")["\xa9ART"] == ["A"]
+    assert ID3(lib / "A/B/02 Deux.mp3")["TPE1"].text == ["A"]
     with MetadataCache(tmp_path / "state") as cache:
         assert not [n for p in lib.rglob("*.*") for n in cache.tag_names(p) if tags.is_foreign(n)]
     lines = []

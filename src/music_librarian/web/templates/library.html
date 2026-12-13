@@ -88,8 +88,11 @@
         {% if not listed %}
         <p class="muted">{{ t.no_track if view == 'tracks' else t.no_artist if view == 'artists' else t.no_album }}</p>
         {% else %}
-        {% if custom or view == 'artists' %}
-        <p class="muted">{{ (t.tracks_count if view == 'tracks' else t.artists_found if view == 'artists' else t.albums_found).format(n=total) }}</p>
+        {% if view == 'artists' %}
+        <p class="muted">{{ t.artists_found.format(n=total) }}
+            <a class="button" href="{{ url_for('artists_download', **paging) }}" download>{{ m.icon('import') }}{{ t.artists_download }}</a></p>
+        {% elif custom %}
+        <p class="muted">{{ (t.tracks_count if view == 'tracks' else t.albums_found).format(n=total) }}</p>
         {% endif %}
         {% if view == 'artists' %}
         <div class="table-wrap">

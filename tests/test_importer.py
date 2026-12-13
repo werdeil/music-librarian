@@ -71,7 +71,8 @@ def flac_album(env, make_track, name="Album", **kw):
     base.update(kw)
     make_track(d / "x1.flac", title="Un", track=1, cover=JPEG,
                extra={"tracktotal": "2", "genre": "Rock", "lyrics": "la la",
-                      "musicbrainz_trackid": "abc", "barcode": "123", "replaygain_track_gain": "-3 dB"},
+                      "musicbrainz_trackid": "abc", "barcode": "123", "replaygain_track_gain": "-3 dB",
+                      "artistsort": "A, The"},
                **base)
     make_track(d / "x2.flac", title="Deux", track=2, cover=JPEG, **base)
     (d / "folder.jpg").write_bytes(JPEG)
@@ -108,6 +109,7 @@ def test_flac_album_imported(env, make_track):
     assert t["\xa9gen"] == ["Rock"] and t["\xa9lyr"] == ["la la"]
     assert bytes(t["covr"][0]) == JPEG
     assert bytes(t["----:com.apple.iTunes:BARCODE"][0]) == b"123"
+    assert not {"soar", "----:com.apple.iTunes:ARTISTSORT"} & set(t.keys())
     assert not any("MUSICBRAINZ" in k.upper() for k in t.keys())
     assert not any("REPLAYGAIN" in k.upper() for k in t.keys())
     assert importer.probe(env.lib / "A/B/01 Un.m4a")[0] == "alac"

@@ -3,9 +3,11 @@ foreign — the tags other tools leave, that the library does without.
 
 MusicBrainz's ids (MusicBrainz Album Id, MUSICBRAINZ_ALBUMID, UFID:http://musicbrainz.org…),
 AcoustID's and MusicIP's, iTunes' CD lookup, Sound Check and encoding (iTunes_CDDB_1, iTunNORM,
-Encoding Params…) and the MP4 atoms of an iTunes purchase (apID, ownr, purd, cnID…), as
-tags.is_foreign() names them. Lyrion matches an artist and an album by their MusicBrainz id before
-their name, so a stray or wrong id splits or merges them.
+Encoding Params…), the MP4 atoms of an iTunes purchase (apID, ownr, purd, cnID…) and the sort
+names (soar, TSOP, ARTISTSORT…), as tags.is_foreign() names them. Lyrion matches an artist and an
+album by their MusicBrainz id before their name, so a stray or wrong id splits or merges them, and
+pairs a sort name with a credit's names by position, so one a split or an alias left behind
+sorts the artist wrongly.
 
 enrich runs it after dates, and import on the folders it files (--no-foreign on enrich to leave
 them). Which tracks hold one is read from the tag names of the metadata cache, so a dry run opens
