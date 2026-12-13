@@ -66,10 +66,12 @@
         {% endif %}
         <form method="post" action="{{ url_for('answer_split') }}" class="review-choice{{ ' suggested' if item.suggested == 'keep' }}">
             {{ hidden(item) }}
-            <h3>{{ t.keep_button }}{{ badge(item, 'keep') }}</h3>
-            <p class="parts"><span class="part">{{ item.credit }}</span></p>
-            <p class="muted">{{ t.names_count.format(n=1) }}</p>
-            {{ submit(item, 'keep', t.keep_button) }}
+            {% set keep_label = t.keep_order_button if item.order else t.keep_button %}
+            {% set kept = item.kept or [item.credit] %}
+            <h3>{{ keep_label }}{{ badge(item, 'keep') }}</h3>
+            <p class="parts">{% for name in kept %}<span class="part">{{ name }}</span>{% endfor %}</p>
+            <p class="muted">{{ t.names_count.format(n=kept | length) }}</p>
+            {{ submit(item, 'keep', keep_label) }}
         </form>
         <form method="post" action="{{ url_for('answer_split') }}" class="review-choice" data-typed-names data-known="{{ url_for('known_names') }}">
             {{ hidden(item) }}

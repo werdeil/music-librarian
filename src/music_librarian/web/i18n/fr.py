@@ -758,6 +758,7 @@ FR = {
     "order_button": "Artiste de l'album en premier",
     "split_button": "Découper",
     "keep_button": "Garder entier",
+    "keep_order_button": "Garder cet ordre",
     "names_button": "Écrire ces noms",
     "names_placeholder": "Nom A; Nom B",
     "later": "Plus tard",
