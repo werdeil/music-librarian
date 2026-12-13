@@ -1796,6 +1796,7 @@ form.inline {
 }
 
 .review-now {
+    margin-bottom: 1rem;
     padding: 0.2rem 1rem 0.8rem;
     border: 1px solid var(--border-color);
     border-left: 4px solid var(--text-muted);
