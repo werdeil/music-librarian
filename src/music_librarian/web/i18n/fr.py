@@ -396,6 +396,7 @@ FR = {
     "view_tracks": "Pistes",
     "view_artists": "Artistes",
     "no_artist": "Aucun artiste ne correspond",
+    "artists_download": "Télécharger",
     "artists_found": "Artistes : {n}",
     "artist_none": "Plus aucune piste ne porte ce nom.",
     "artist_name": "Nom",

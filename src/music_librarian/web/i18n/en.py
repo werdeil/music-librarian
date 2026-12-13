@@ -388,6 +388,7 @@ EN = {
     "view_tracks": "Tracks",
     "view_artists": "Artists",
     "no_artist": "No artist matches",
+    "artists_download": "Download",
     "artists_found": "Artists: {n}",
     "artist_none": "No track credits this name any more.",
     "artist_name": "Name",
