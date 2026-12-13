@@ -104,6 +104,7 @@ FR = {
     "see": "voir",
     "app_description": "Range la bibliothèque musicale et suit ses passages.",
     "rules_genres": "Genres validés",
+    "rules_releasetypes": "Types de sortie validés",
     "rules_aliases": "Orthographes d'artistes",
     "rules_decisions": "Décisions de découpe",
     "rules_awaited": "Paroles attendues",
@@ -113,6 +114,9 @@ FR = {
     "rules_feat_intro": ("Les morceaux dont le titre nomme un invité après un feat., gardés tels quels "
                          "depuis la page de leur album : la liste des feat. dans le titre les laisse de "
                          "côté tant que leur artiste et leur titre ne changent pas."),
+    "rules_releasetypes_intro": ("Chaque type de sortie validé, les noms qui le désignent et les pistes de "
+                                 "la bibliothèque qui l'ont ; le passage enrich écrit un nom comme son "
+                                 "type."),
     "rules_genres_intro": ("Chaque genre validé, les noms qui le désignent et les pistes de la "
                            "bibliothèque qu'il regroupe : l'import et la mise à jour des tags écrivent ces "
                            "genres."),
@@ -277,6 +281,7 @@ FR = {
                  "scan": "Relecture",
                  "split": "Découpage des crédits", "dedupe": "Unification des artistes", "undo": "Annulation",
                  "tag": "Modification des tags", "cover": "Pochette", "genres": "Genres",
+                 "releasetypes": "Types de sortie",
                  "playcounts": "Lectures orphelines", "deezer": "Téléchargement Deezer",
                  "physical": "Synchronisation Discogs"},
     "started": "Début",
@@ -330,6 +335,7 @@ FR = {
                "scan": "Relire les métadonnées", "split": "Découper les crédits à plusieurs noms",
                "dedupe": "Unifier les artistes écrits de plusieurs façons",
                "genres": "Aligner les genres sur la liste validée",
+               "releasetypes": "Aligner les types de sortie sur leur liste",
                "playcounts": "Rendre aux pistes les lectures orphelines de Lyrion",
                "deezer": "Télécharger depuis Deezer",
                "physical": "Marquer les albums de la collection Discogs"},
@@ -341,6 +347,7 @@ FR = {
     "opt_covers": "aligner les pochettes",
     "opt_lyrics": "chercher les paroles",
     "opt_dates": "ramener les dates à l'année de l'édition",
+    "opt_releasetypes": "aligner les types de sortie sur leur liste",
     "opt_foreign": "retirer les tags MusicBrainz, AcoustID et iTunes",
     "opt_repeats": "réécrire les champs qui répètent une valeur",
     "opt_split": "découper les crédits",
@@ -515,6 +522,8 @@ FR = {
     "nothing_changed": "Rien n'a changé.",
     "work_repeats": "Valeurs répétées",
     "work_mixed": "Albums aux champs incohérents",
+    "work_releasetypes": "Types de sortie hors de la liste",
+    "work_untyped": "Albums sans type de sortie",
     "work_dates": "Albums aux années à revoir",
     "work_feat": "Feat. dans le titre",
     "work_lyrics": "Morceaux sans paroles",
@@ -605,6 +614,9 @@ FR = {
     "mixed_page_intro": "Des morceaux d'un même album ne s'accordent pas sur un de ses champs, "
                         "ou il leur en manque un : l'artiste de l'album, sauf pour une compilation.",
     "mixed_none": "Les morceaux de chaque album s'accordent sur ses champs.",
+    "untyped_page_intro": ("Des morceaux n'ont pas de type de sortie : Lyrion range leur album parmi "
+                           "les albums."),
+    "untyped_none": "Chaque morceau a un type de sortie.",
     "feat_page_intro": ("Un titre nomme un invité après un feat. : éditer l'artiste et le titre "
                         "ensemble, ou garder le morceau tel quel."),
     "feat_guests": "Invité dans le titre : {names}",
@@ -732,6 +744,8 @@ FR = {
                          "ou à garder entiers."),
     "dedupe_list_intro": ("Des noms assez proches pour être un même artiste : à unifier, "
                           "ou à garder distincts."),
+    "releasetypes_list_intro": ("Des types de sortie que la liste validée ne connaît pas : à rattacher à "
+                                "l'un d'eux, ou à y ajouter."),
     "genres_list_intro": ("Des genres que la liste validée ne connaît pas : à rattacher à l'un d'eux, "
                           "ou à ajouter."),
     "physical_list_intro": "Des sorties de la collection Discogs à rapprocher d'un album de la bibliothèque.",
@@ -746,6 +760,8 @@ FR = {
     "unit_orphans": "orphelins à régler",
     "unit_lyrics": "morceaux à classer, sur {albums} albums",
     "unit_mixed": "albums à corriger",
+    "unit_releasetypes": "types à valider",
+    "unit_untyped": "albums sans type",
     "unit_dates": "albums aux années à corriger",
     "unit_feat": "morceaux à corriger, sur {albums} albums",
     "unit_repeats": "morceaux à corriger, sur {albums} albums",
@@ -778,6 +794,10 @@ FR = {
     "unify_as": "Sous le nom :",
     "different_note": "Chaque orthographe reste telle quelle, et ce groupe n'est plus demandé.",
     "alias_title": "Rattacher à un genre existant",
+    "type_alias_title": "Rattacher à un type existant",
+    "type_alias_note": "Ses pistes prennent ce type au prochain enrich.",
+    "new_type_title": "Garder comme nouveau type",
+    "new_type_note": "Ajouté à la liste, en minuscules : ses pistes ne changent pas.",
     "alias_note": "Ses pistes prennent ce genre au prochain enrich.",
     "new_genre_title": "Garder comme nouveau genre",
     "new_genre_note": "Ajouté tel quel à la liste : ses pistes ne changent pas.",
@@ -785,6 +805,7 @@ FR = {
     "different_button": "Artistes différents",
     "other_spelling": "ou une autre orthographe",
     "pick_genre": "Choisir un genre…",
+    "pick_releasetype": "Choisir un type…",
     "tag_count": "tags : {n}",
     "reasons": {"same name once normalized": "même nom une fois normalisé",
                 "same MusicBrainz id": "même identifiant MusicBrainz",

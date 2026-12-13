@@ -1,5 +1,6 @@
 """The review answer files edited as text on the dashboard: the split decisions, the artist aliases,
-the genre list, the awaited lyrics and the guests kept in the title. A file is checked whole, then
+the genre list, the release type list, the awaited lyrics and the guests kept in the title. A file is
+checked whole, then
 written as typed, only while it still holds what the form was read from (its digest); the version it
 replaced is kept in edits/ in the state folder for one step back. A save has the review queue the
 file bears on built again. The text can be downloaded, and a file sent in its place, which the form
@@ -21,6 +22,7 @@ from typing import Callable
 from flask import abort, redirect, render_template, request, send_file, url_for
 
 from music_librarian.dedupe import aliases as aliases_file
+from music_librarian import releasetypes
 from music_librarian.enrich import genres
 from music_librarian.lyrics import awaited
 from music_librarian.physical import collection, marks
@@ -81,7 +83,7 @@ def changes(before, after):
             for op, i1, i2, j1, j2 in matcher.get_opcodes() if op != "equal"]
 
 
-def files_of(state_dir: Path, reviews, genre_review, doubts):
+def files_of(state_dir: Path, reviews, genre_review, doubts, type_review):
     """{kind: Edited} of the files the editor writes; physical.json is shown as marks.as_text()
     writes it, each release named as the collection kept holds it."""
     def folders():
@@ -99,6 +101,8 @@ def files_of(state_dir: Path, reviews, genre_review, doubts):
                        reviews.lock, reviews.edited),
         genres=Edited(genre_review.path, genres.check, "", "genre_list_page", "genres", genre_review.lock,
                       genre_review.edited),
+        releasetypes=Edited(type_review.path, genres.check, releasetypes.text_of(type_review.path),
+                            "type_list_page", "releasetypes", type_review.lock, type_review.edited),
         awaited=Edited(state_dir / awaited.FILE, awaited.check, awaited.HEADER, "awaited_page",
                        lock=threading.Lock()),
         feat=Edited(state_dir / guests.FILE, guests.check, guests.HEADER, "feat_kept_page",

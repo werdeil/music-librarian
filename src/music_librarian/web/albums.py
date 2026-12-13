@@ -7,7 +7,7 @@ from urllib.parse import parse_qsl, urlencode
 from flask import abort, jsonify, redirect, render_template, request, send_from_directory, url_for
 from werkzeug.datastructures import MultiDict
 
-from music_librarian import cover, editions, repeats, tag
+from music_librarian import cover, editions, releasetypes, repeats, tag
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.core.lock import EXIT_LOCKED
@@ -24,6 +24,8 @@ from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
 MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
 LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
+          "untyped": lambda albums, later=None: sorted((a for a in albums if a.untyped), key=lambda a: (
+              (later or {}).get(a.folder, 0.0), -a.untyped, a.folder)),
           "feat": library.with_feat, "repeats": library.with_repeats}
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 
@@ -197,6 +199,7 @@ def register(app, ctx, index, later):
                                disc_of=library.disc_of,
                                disc_names=library.disc_names(tracks),
                                seen=library.seen_state(tracks), genres=sorted(set(mapping.values())),
+                               release_types=releasetypes.validated(releasetypes.list_path(ctx.state_dir)),
                                lyrics=lyrics, mark=INSTRUMENTAL,
                                awaited=waiting,
                                unsorted=len(catalog.unsorted(rel)) if catalog and not sorted_out else 0,
@@ -257,6 +260,18 @@ def register(app, ctx, index, later):
         return render_template("dates.html", items=shown, postponed=later.times("dates"),
                                offset=(page - 1) * library.PAGE,
                                count=len(albums), page=page, pages=pages)
+
+    @app.get("/library/untyped")
+    def untyped_albums():
+        everything = index.get()
+        if everything is None:
+            return render_template("untyped.html", building=True)
+        albums = ordered("untyped", everything)
+        shown, page, pages = paged(albums, library.PAGE)
+        return render_template("untyped.html", items=shown, postponed=later.times("untyped"),
+                               offset=(page - 1) * library.PAGE,
+                               tracks=sum(a.untyped for a in albums), count=len(albums), page=page,
+                               pages=pages)
 
     @app.get("/library/feat")
     def feat_albums():

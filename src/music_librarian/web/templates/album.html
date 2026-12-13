@@ -3,10 +3,10 @@
 {% block title %}{{ common.album or folder }} · music-librarian{% endblock %}
 {% block content %}
 {% macro release_select(name, kind, mixed=False, held=()) %}
-{% set known = ('album', 'ep', 'single', 'live', 'soundtrack', 'remix') %}
+{% set known = release_types %}
 <select name="{{ name }}">
     <option value=""{% if not kind %} selected{% endif %}>{{ t.mixed if mixed else t.release_none }}</option>
-    {% for value in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t['release_' ~ value] }}</option>{% endfor %}
+    {% for value in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t.get('release_' ~ value, value) }}</option>{% endfor %}
     {% for value in ((held | list) + [kind]) | unique if value and value not in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ value }}</option>{% endfor %}
 </select>
 {% endmacro %}

@@ -467,7 +467,7 @@ def test_duration(seconds, text):
     assert history.duration(seconds) == text
 
 
-@pytest.mark.parametrize("build_now, started", [(False, 0), (True, 3)])   # albums, credits, genres
+@pytest.mark.parametrize("build_now, started", [(False, 0), (True, 4)])   # albums, credits, genres, types
 def test_lists_built_at_startup_only_when_asked(ctx, monkeypatch, build_now, started):
     calls = []
     monkeypatch.setattr(library.Refreshed, "start", lambda self: calls.append(self) or (None, 0))

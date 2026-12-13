@@ -1,0 +1,8 @@
+{% extends "_work_page.html" %}
+{% set list_name, endpoint = 'untyped', 'untyped_albums' %}
+{% block heading %}{{ t.work_untyped }}{% endblock %}
+{% block intro %}{{ t.untyped_page_intro }}{% endblock %}
+{% block count %}{{ count }}{% endblock %}
+{% block unit %}{{ t.unit_untyped }}{% endblock %}
+{% block empty %}{{ t.untyped_none }}{% endblock %}
+{% block detail %}{{ (t.track_one if item.untyped == 1 else t.track_many).format(n=item.untyped) }}{% endblock %}

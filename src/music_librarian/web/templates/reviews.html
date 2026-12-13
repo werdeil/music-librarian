@@ -50,6 +50,9 @@
 {% elif kind == 'genres' %}
 {{ card('genres', t.work_genres, t.unit_genres if genre_list else none, url_for('genre_questions'),
         command='genres', links=[(url_for('genre_list_page'), t.answers_link.format(n=rules.genres))]) }}
+{% elif kind == 'releasetypes' %}
+{{ card('releasetypes', t.work_releasetypes, t.unit_releasetypes, url_for('type_questions'), command='releasetypes',
+        icon='tag', links=[(url_for('type_list_page'), t.answers_link.format(n=rules.releasetypes))]) }}
 {% elif kind == 'physical' %}
 {{ card('physical', t.work_physical, t.unit_physical if physical_kept else none, url_for('physical_questions'),
         command='physical', note=none if physical_kept else t.physical_no_collection,
@@ -73,6 +76,8 @@
         fields=[('backfill', '1')]) }}
 {% elif kind == 'dates' %}
 {{ card('dates', t.work_dates, t.unit_dates, url_for('dated_albums')) }}
+{% elif kind == 'untyped' %}
+{{ card('untyped', t.work_untyped, t.unit_untyped, url_for('untyped_albums'), icon='tag') }}
 {% endif %}
 {% endfor %}
 </div>

@@ -62,6 +62,7 @@ class Album:  # pylint: disable=too-many-instance-attributes  # one per column t
     feat: int = 0   # tracks whose title names a guest after a feat. that the artist does not
     discs: int = 1   # the disc numbers its tracks hold, one for a track without any
     cover_side: int | None = None   # px: the smaller side of its smallest cover, folder.jpg or embedded
+    untyped: int = 0   # tracks without a release type
 
 
 SORTS = {
@@ -673,7 +674,8 @@ def album_of(rel, folder: Path, reads, folder_cover):
                  physical=all(read.physical for read in reads), feat=sum(read.feat for read in reads),
                  discs=len({first(t, "discnumber").partition("/")[0].strip() or "1" for t in held}),
                  cover_side=min((n for n in (*(read.side for read in reads), artwork.side(folder_cover))
-                                   if n is not None), default=None))
+                                   if n is not None), default=None),
+                 untyped=sum(not first(t, "releasetype") for t in held))
 
 
 def folder_measure(folder: Path, known, measured):

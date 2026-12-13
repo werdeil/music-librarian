@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from flask import abort, g, jsonify, redirect, render_template, request, url_for
 
-from music_librarian import dedupe, split
+from music_librarian import dedupe, releasetypes, split
 from music_librarian.dedupe import aliases as aliases_file
 from music_librarian.dedupe.aliases import canonical
 from music_librarian.dedupe.review import pending, suggestion
@@ -41,8 +41,8 @@ from music_librarian.web.library import (PAGE, Refreshed, cache_stamp, cached_fi
 
 LATER = "review-later.json"
 SWITCHED_OFF = "reviews-off.json"
-REVIEWS = ("split", "dedupe", "genres", "physical", "covers")
-KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "feat", "repeats", "orphans")
+REVIEWS = ("split", "dedupe", "genres", "releasetypes", "physical", "covers")
+KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "untyped", "feat", "repeats", "orphans")
 
 
 def quiet(_msg):
@@ -76,6 +76,10 @@ def alias_lines(path):
 
 def genre_lines(path):
     return len(genres.entries(path))
+
+
+def type_lines(path):
+    return len(releasetypes.entries(path))
 
 
 def awaited_lines(path):
@@ -177,12 +181,13 @@ def dedupe_key(names):
 
 
 def album_tally(albums):
-    """{"lyrics", "mixed", "dates", "feat", "repeats": albums (tracks for the lyrics, the guests and
-    the repeated values) to sort out}, each None until `albums` is first built."""
+    """{"lyrics", "mixed", "dates", "untyped", "feat", "repeats": albums (tracks for the lyrics, the
+    guests and the repeated values) to sort out}, each None until `albums` is first built."""
     if albums is None:
-        return dict.fromkeys(("lyrics", "mixed", "dates", "feat", "repeats"))
+        return dict.fromkeys(("lyrics", "mixed", "dates", "untyped", "feat", "repeats"))
     return dict(lyrics=sum(a.without_lyrics for a in albums), mixed=sum(bool(a.mixed) for a in albums),
-                dates=sum(bool(a.dates) for a in albums), feat=sum(a.feat for a in albums),
+                dates=sum(bool(a.dates) for a in albums), untyped=sum(bool(a.untyped) for a in albums),
+                feat=sum(a.feat for a in albums),
                 repeats=sum(a.repeated for a in albums))
 
 
@@ -373,16 +378,38 @@ class Reviews:
 class GenreReview:
     """The genres of the library the validated list does not know, the most tracks first."""
 
+    name = "genres"   # the review's name, the key Later keeps its questions under
+
     def __init__(self, root: Path, state_dir: Path, later: Postponed):
         self.root, self.state_dir, self.later = root, state_dir, later
-        self.path = genres.list_path(state_dir)
+        self.path = self.list_path(state_dir)
         self.lock = threading.Lock()
         self.edits = 0
         self.queue = Refreshed(lambda: (cache_stamp(state_dir), self.mapping() is not None, self.edits),
                                self._build)
 
+    @staticmethod
+    def list_path(state_dir):
+        return genres.list_path(state_dir)
+
+    @staticmethod
+    def values_of(snap):
+        return metadata_cache.genres(snap)
+
+    @staticmethod
+    def read_mapping(path):
+        return mapping_of(path)
+
+    @staticmethod
+    def resolve(values, mapping):
+        return genres.resolve(values, mapping)
+
+    def validated(self, mapping):
+        """The validated values the review offers to attach to, in their order."""
+        return sorted(set(mapping.values()), key=str.casefold)
+
     def edited(self):
-        """Have the queue built again: a genre may be gone from the list."""
+        """Have the queue built again: a value may be gone from the list."""
         with self.lock:
             self.edits += 1
 
@@ -392,34 +419,34 @@ class GenreReview:
         with part(0, 0.9):
             files = cached_files(self.root, self.state_dir)
         for path, snap in files:
-            values = metadata_cache.genres(snap)
+            values = self.values_of(snap)
             if values:
                 entry = found["; ".join(values)]
                 entry["tracks"] += 1
                 entry["values"] = values
                 entry["example"] = entry["example"] or str(path.relative_to(self.root))
-        unknown = [kv for kv in found.items() if genres.resolve(kv[1]["values"], mapping or {}) is None]
+        unknown = [kv for kv in found.items() if self.resolve(kv[1]["values"], mapping or {}) is None]
         return SimpleNamespace(unknown=sorted(unknown, key=lambda kv: (-kv[1]["tracks"], kv[0])),
                                tags=[(entry["values"], entry["tracks"]) for entry in found.values()])
 
     def tracks_per_genre(self, mapping):
-        """{validated genre: tracks whose genre the list aligns to it}, None until first built."""
+        """{validated value: tracks whose value the list aligns to it}, None until first built."""
         built = self.queue.get()
         if built is None:
             return None
         out = Counter()
         for values, tracks in built.tags:
-            validated = genres.resolve(values, mapping)
+            validated = self.resolve(values, mapping)
             if validated:
                 out[validated] += tracks
         return out
 
     def mapping(self):
-        """mapping_of() the validated list, shared by every caller and never to be changed."""
-        return read_kept(self.path, mapping_of)
+        """The validated list read, shared by every caller and never to be changed; None without one."""
+        return read_kept(self.path, self.read_mapping)
 
     def item(self, start=0):
-        """The genre `start` places after the first the list still does not know, as a dict for the
+        """The value `start` places after the first the list still does not know, as a dict for the
         page, or None; and the count of those left, None until the queue is first built. None, 0
         without a list."""
         built = self.queue.get()
@@ -431,19 +458,19 @@ class GenreReview:
             if items is None:
                 return None, None
             left = [i for i, (_, entry) in enumerate(items)
-                    if genres.resolve(entry["values"], mapping) is None]
+                    if self.resolve(entry["values"], mapping) is None]
             start = start if start < len(left) else 0
-            nxt, number = self.later.pick("genres", left, lambda i: items[i][0], start, len(items))
+            nxt, number = self.later.pick(self.name, left, lambda i: items[i][0], start, len(items))
             if nxt is None:
                 return None, len(left)
             shown, entry = items[nxt]
             return dict(number=number, total=len(items), start=start, later=shown, genre=shown,
                         tracks=entry["tracks"], example=entry["example"],
                         folder=str(Path(entry["example"]).parent),
-                        validated=sorted(set(mapping.values()), key=str.casefold)), len(left)
+                        validated=self.validated(mapping)), len(left)
 
     def listed(self):
-        """[{genre, tracks, folder, postponed}] of the genres the list still does not know, in the
+        """[{genre, tracks, folder, postponed}] of the values the list still does not know, in the
         order the review asks them; None until the queue is first built or without a list."""
         built = self.queue.get()
         mapping = self.mapping()
@@ -452,9 +479,9 @@ class GenreReview:
         items = built.unknown
         with self.lock:
             left = [i for i, (_, entry) in enumerate(items)
-                    if genres.resolve(entry["values"], mapping) is None]
-            ordered = self.later.order("genres", left, lambda i: items[i][0])
-            put_off = self.later.times("genres")
+                    if self.resolve(entry["values"], mapping) is None]
+            ordered = self.later.order(self.name, left, lambda i: items[i][0])
+            put_off = self.later.times(self.name)
         return [dict(genre=items[i][0], tracks=items[i][1]["tracks"], postponed=items[i][0] in put_off,
                      folder=str(Path(items[i][1]["example"]).parent)) for i in ordered]
 
@@ -465,6 +492,43 @@ class GenreReview:
     def remove(self, genre, alias=None):
         with self.lock:
             genres.remove_from_list(self.path, genre, alias)
+
+
+class ReleaseTypeReview(GenreReview):
+    """The release types of the library their list does not know, as GenreReview asks about genres;
+    the list is releasetypes.DEFAULT until its first answer writes it."""
+
+    name = "releasetypes"
+
+    @staticmethod
+    def list_path(state_dir):
+        return releasetypes.list_path(state_dir)
+
+    @staticmethod
+    def values_of(snap):
+        return releasetypes.values_of(snap)
+
+    @staticmethod
+    def read_mapping(path):
+        return releasetypes.mapping_of(path)
+
+    @staticmethod
+    def resolve(values, mapping):
+        return releasetypes.resolve(values, mapping)
+
+    def mapping(self):
+        return self.read_mapping(self.path) if not self.path.exists() else super().mapping()
+
+    def validated(self, mapping):
+        return releasetypes.validated(self.path)
+
+    def add(self, genre, alias=None):
+        with self.lock:
+            releasetypes.add(self.path, genre, alias)
+
+    def remove(self, genre, alias=None):
+        with self.lock:
+            releasetypes.remove(self.path, genre, alias)
 
 
 class SwitchedOff:
@@ -496,20 +560,25 @@ def register(app, ctx, index, later, orphans=None):
     kept in; `orphans`, with Lyrion, counts its orphans as playcounts.register's does."""
     reviews = Reviews(ctx.root, ctx.state_dir, later)
     genre_review = GenreReview(ctx.root, ctx.state_dir, later)
+    type_review = ReleaseTypeReview(ctx.root, ctx.state_dir, later)
     doubts = physical.register(app, ctx, index, later)
     cover_review = covers.register(app, ctx, index, later)
     artists.register(app, ctx, index, reviews)
     switched_off = SwitchedOff(ctx.state_dir)
-    edit = editor.register(app, ctx, editor.files_of(ctx.state_dir, reviews, genre_review, doubts),
+    edit = editor.register(app, ctx,
+                           editor.files_of(ctx.state_dir, reviews, genre_review, doubts, type_review),
                            genre_review.tracks_per_genre)
     counts = dict(split=lambda _albums: reviews.credits_left(), dedupe=lambda _albums: reviews.group()[1],
                   genres=lambda _albums: genre_review.item()[1],
+                  releasetypes=lambda _albums: type_review.item()[1],
                   physical=lambda _albums: doubts.item()[1],
-                  lyrics=None, mixed=None, dates=None, feat=None, repeats=None,   # album_tally()
+                  # album_tally()
+                  lyrics=None, mixed=None, dates=None, untyped=None, feat=None, repeats=None,
                   covers=cover_review.left)
     if orphans is not None:
         counts["orphans"] = lambda _albums: orphans()
     listed = dict(split=reviews.credits_listed, dedupe=reviews.groups_listed, genres=genre_review.listed,
+                  releasetypes=type_review.listed,
                   physical=doubts.listed, covers=cover_review.listed)
     tallied = ByBuild()   # {album list: album_tally() of it}
     index.followers.append(lambda catalog: tallied.put(catalog.albums, album_tally(catalog.albums)))
@@ -547,6 +616,7 @@ def register(app, ctx, index, later, orphans=None):
                                rules=dict(decisions=read_kept(reviews.decisions, decision_lines),
                                           aliases=read_kept(reviews.aliases, alias_lines),
                                           genres=read_kept(genre_review.path, genre_lines),
+                                          releasetypes=len(releasetypes.entries(type_review.path)),
                                           awaited=read_kept(ctx.state_dir / awaited.FILE, awaited_lines),
                                           feat=read_kept(ctx.state_dir / guests.FILE, guest_lines),
                                           physical=sum(map(len, marks.load(ctx.state_dir).values())),
@@ -576,6 +646,51 @@ def register(app, ctx, index, later, orphans=None):
         return render_template("rules.html", kind="genres", path=genre_review.path, edit=edit("genres"),
                                genres=genres.entries(genre_review.path) if mapping is not None else None,
                                tracks=genre_review.tracks_per_genre(mapping) if mapping is not None else None)
+
+    @app.get("/reviews/releasetypes/list")
+    def type_list_page():
+        mapping = type_review.mapping()
+        return render_template("rules.html", kind="releasetypes", path=type_review.path,
+                               edit=edit("releasetypes"),
+                               genres=releasetypes.entries(type_review.path),
+                               tracks=type_review.tracks_per_genre(mapping) if mapping is not None else None)
+
+    @app.get("/reviews/releasetypes/questions")
+    def type_questions():
+        return question_list("questions_releasetypes.html", type_review.listed(), "review_releasetypes", PAGE,
+                             rules=len(releasetypes.entries(type_review.path)))
+
+    @app.get("/reviews/releasetypes")
+    def review_releasetypes():
+        item, left = type_review.item(request.args.get("from", 0, type=int))
+        return render_template("review_releasetypes.html", item=item, left=left, done=done_of(request.args),
+                               rules=len(releasetypes.entries(type_review.path)))
+
+    @app.post("/reviews/releasetypes")
+    def answer_type():
+        mapping = type_review.mapping()
+        shown, choice = request.form.get("genre", "").strip(), request.form.get("choice")
+        if mapping is None or not shown:
+            abort(404)
+        if choice == "alias":
+            kind, alias = request.form.get("validated", ""), shown
+            if kind not in mapping.values():
+                abort(400)
+        else:
+            kind, alias = shown.lower(), None
+            if genres.key(kind) in mapping:
+                abort(400)
+        type_review.add(kind, alias)
+        done = json.dumps(dict(genre=kind, alias=alias))
+        return redirect(url_for("review_releasetypes", done=done, **asked_at()))
+
+    @app.post("/reviews/releasetypes/undo")
+    def undo_type():
+        kind = request.form.get("genre", "")
+        if not kind:
+            abort(400)
+        type_review.remove(kind, request.form.get("alias") or None)
+        return redirect(url_for("review_releasetypes", **asked_at()))
 
     @app.get("/reviews/dedupe/aliases")
     def aliases_page():
@@ -728,7 +843,7 @@ def register(app, ctx, index, later, orphans=None):
         reviews.write_aliases(drop=[aliases_file.identity(e) for e in entries])
         return redirect(url_for("review_dedupe", **asked_at()))
 
-    return waiting, (reviews.queues, genre_review.queue)
+    return waiting, (reviews.queues, genre_review.queue, type_review.queue)
 
 
 def done_of(args):

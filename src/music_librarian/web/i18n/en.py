@@ -104,6 +104,7 @@ EN = {
     "see": "see",
     "app_description": "Keeps the music library filed and follows its passes.",
     "rules_genres": "Validated genres",
+    "rules_releasetypes": "Validated release types",
     "rules_aliases": "Artist spellings",
     "rules_decisions": "Split decisions",
     "rules_awaited": "Lyrics awaited",
@@ -113,6 +114,8 @@ EN = {
     "rules_feat_intro": ("The tracks whose title names a guest after a feat., kept as they are from "
                          "their album's page: the list of feat. in the title leaves them out until their "
                          "artist or title changes."),
+    "rules_releasetypes_intro": ("Each validated release type, the names that stand for it and the tracks of "
+                                 "the library it gives; the enrich pass writes a name as its type."),
     "rules_genres_intro": ("Each validated genre, the names that stand for it and the tracks of the "
                            "library it gathers: the import and the tag update write these genres."),
     "rules_aliases_intro": ("The spellings rewritten as another name, and the artists known to differ: "
@@ -272,7 +275,8 @@ EN = {
     "commands": {"import": "Import", "organize": "Reorganization", "enrich": "Tag update",
                  "scan": "Library read",
                  "split": "Credit split", "dedupe": "Artist merge", "undo": "Undo", "tag": "Tag edit",
-                 "cover": "Cover", "genres": "Genres", "playcounts": "Orphan play counts",
+                 "cover": "Cover", "genres": "Genres", "releasetypes": "Release types",
+                 "playcounts": "Orphan play counts",
                  "deezer": "Deezer download", "physical": "Discogs sync"},
     "started": "Started",
     "duration": "Duration",
@@ -323,6 +327,7 @@ EN = {
                "scan": "Read the metadata again", "split": "Split the credits holding several names",
                "dedupe": "Unify the artists spelled several ways",
                "genres": "Align the genres with the validated list",
+               "releasetypes": "Align the release types with their list",
                "playcounts": "Give Lyrion's orphan play counts back to tracks",
                "deezer": "Download from Deezer",
                "physical": "Mark the albums of the Discogs collection"},
@@ -334,6 +339,7 @@ EN = {
     "opt_covers": "align the covers",
     "opt_lyrics": "look the lyrics up",
     "opt_dates": "cut the dates down to the edition's year",
+    "opt_releasetypes": "align the release types with their list",
     "opt_foreign": "remove the MusicBrainz, AcoustID and iTunes tags",
     "opt_repeats": "rewrite the fields that repeat a value",
     "opt_split": "split the credits",
@@ -507,6 +513,8 @@ EN = {
     "nothing_changed": "Nothing changed.",
     "work_repeats": "Repeated values",
     "work_mixed": "Albums with inconsistent fields",
+    "work_releasetypes": "Release types outside the list",
+    "work_untyped": "Albums without a release type",
     "work_dates": "Albums with years to fix",
     "work_feat": "Feat. in the title",
     "work_lyrics": "Tracks without lyrics",
@@ -597,6 +605,8 @@ EN = {
     "mixed_page_intro": "Tracks of one album disagree on one of its fields, or lack one it needs: "
                         "an album artist, unless it is a compilation.",
     "mixed_none": "The tracks of every album agree on its fields.",
+    "untyped_page_intro": "Tracks hold no release type: Lyrion files their album among the albums.",
+    "untyped_none": "Every track holds a release type.",
     "feat_page_intro": ("A title names a guest after a feat.: edit artist and title together, "
                         "or keep the track as it is."),
     "feat_guests": "Guest in the title: {names}",
@@ -720,6 +730,8 @@ EN = {
     "open_list": "See the list",
     "split_list_intro": "Credits that may hold several names: to split, or to keep whole.",
     "dedupe_list_intro": "Names close enough to be one artist: to unify, or to keep apart.",
+    "releasetypes_list_intro": ("Release types the validated list does not know: to attach to one of its "
+                                "types, or to add to it."),
     "genres_list_intro": ("Genres the validated list does not know: to attach to one of its genres, "
                           "or to add."),
     "physical_list_intro": "Releases of the Discogs collection to match with an album of the library.",
@@ -733,6 +745,8 @@ EN = {
     "unit_orphans": "orphans to settle",
     "unit_lyrics": "tracks to sort out, across {albums} albums",
     "unit_mixed": "albums to fix",
+    "unit_releasetypes": "types to validate",
+    "unit_untyped": "albums without a type",
     "unit_dates": "albums with years to fix",
     "unit_feat": "tracks to fix, across {albums} albums",
     "unit_repeats": "tracks to fix, across {albums} albums",
@@ -764,6 +778,10 @@ EN = {
     "unify_as": "As:",
     "different_note": "Each spelling stays as it is, and this group is not asked about again.",
     "alias_title": "Attach to an existing genre",
+    "type_alias_title": "Attach to an existing type",
+    "type_alias_note": "Its tracks take that type at the next enrich.",
+    "new_type_title": "Keep as a new type",
+    "new_type_note": "Added to the list, in lower case: its tracks stay as they are.",
     "alias_note": "Its tracks take that genre at the next enrich.",
     "new_genre_title": "Keep as a new genre",
     "new_genre_note": "Added to the list as it is: its tracks stay as they are.",
@@ -771,6 +789,7 @@ EN = {
     "different_button": "Different artists",
     "other_spelling": "or another spelling",
     "pick_genre": "Pick a genre…",
+    "pick_releasetype": "Pick a type…",
     "tag_count": "tags: {n}",
     "reasons": {"same name once normalized": "same name once normalized",
                 "same MusicBrainz id": "same MusicBrainz id",

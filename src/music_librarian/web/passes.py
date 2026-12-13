@@ -12,10 +12,11 @@ import threading
 import time
 from dataclasses import dataclass, field, replace
 
-from music_librarian import (cover, deezer, dedupe, enrich, importer, organize, physical, playcounts, scan,
-                             split, tag)
+from music_librarian import (cover, deezer, dedupe, enrich, importer, organize, physical, playcounts,
+                             releasetypes, scan, split, tag)
 from music_librarian.core.lock import STOP, resume
 from music_librarian.core.runs import recorded
+from music_librarian.split.library import CreditOptions
 
 QUEUED, STARTED, DONE, CANCELLED = "queued", "started", "done", "cancelled"
 KEPT = 50
@@ -30,8 +31,8 @@ UPLOAD_DAYS = 7
 OPTIONS = {
     "import": (),
     "organize": ("since",),
-    "enrich": ("rescan", "no_genres", "no_replaygain", "no_covers", "no_lyrics", "no_dates", "no_foreign",
-               "no_repeats", "no_split", "no_dedupe"),
+    "enrich": ("rescan", "no_genres", "no_replaygain", "no_covers", "no_lyrics", "no_dates",
+               "no_releasetypes", "no_foreign", "no_repeats", "no_split", "no_dedupe"),
     "scan": ("force", "tags"),
     "split": (),
     "dedupe": (),
@@ -39,6 +40,7 @@ OPTIONS = {
     "tag": ("edits", "cover"),
     "cover": ("folder", "image", "no_embed"),
     "genres": (),
+    "releasetypes": (),
     "playcounts": ("no_backfill", "dpsv"),
     "deezer": ("kind", "ids"),
     "physical": (),
@@ -172,7 +174,8 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
 
     def run_enrich(r, log):
         opts = replace(enrich_opts, apply=r.apply, rescan=bool(r.options.get("rescan")),
-                       dates=not r.options.get("no_dates"), foreign=not r.options.get("no_foreign"),
+                       dates=not r.options.get("no_dates"), releasetypes=not r.options.get("no_releasetypes"),
+                       foreign=not r.options.get("no_foreign"),
                        repeats=not r.options.get("no_repeats"),
                        split=not r.options.get("no_split"), dedupe=not r.options.get("no_dedupe"),
                        left_out=frozenset(name for name in enrich.TOOLS if r.options.get(f"no_{name}")))
@@ -229,6 +232,10 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
         opts = replace(enrich_opts, apply=r.apply)
         return kept("genres", lambda: enrich.tool_pass("genres", [root], opts, log), log, r)
 
+    def run_releasetypes(r, log):
+        opts = CreditOptions(root=root, apply=r.apply, state_dir=state_dir)
+        return kept("releasetypes", lambda: releasetypes.run(opts, log), log, r)
+
     def run_playcounts(r, log):
         def give():
             if import_opts.lyrion is None:
@@ -252,4 +259,5 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
     return {"import": run_import, "organize": run_organize, "enrich": run_enrich, "scan": run_scan,
             "split": credits_pass("split", split), "dedupe": credits_pass("dedupe", dedupe),
             "undo": run_undo, "tag": run_tag, "cover": run_cover, "genres": run_genres,
+            "releasetypes": run_releasetypes,
             "playcounts": run_playcounts, "deezer": run_deezer, "physical": run_physical}
