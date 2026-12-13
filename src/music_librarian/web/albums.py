@@ -1,10 +1,12 @@
 """The library's pages: the albums and tracks of the metadata cache, searched field by field, those
 without lyrics or with a field holding a value twice, an album's page with its tracks' lyrics and
 its cover, and the forms that queue their edits."""
+import io
 import json
 from urllib.parse import parse_qsl, urlencode
 
-from flask import abort, jsonify, redirect, render_template, request, send_from_directory, url_for
+from flask import (abort, jsonify, redirect, render_template, request, send_file, send_from_directory,
+                   url_for)
 from werkzeug.datastructures import MultiDict
 
 from music_librarian import cover, editions, repeats, tag
@@ -16,7 +18,7 @@ from music_librarian.lyrics import INSTRUMENTAL, awaited
 from music_librarian.media import artwork, fields, metadata_cache, tags
 from music_librarian.split import guests
 from music_librarian.split.rules import guests_to_add, names_of, title_without_feat
-from music_librarian.web import history, library, physical, query, thumbs
+from music_librarian.web import artists, history, library, physical, query, thumbs
 from music_librarian.web.common import (LASTING, POSTPONED, WORK_LISTS, paged, place, refused, submit, texts,
                                         timed, validated_genres)
 from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
@@ -68,9 +70,9 @@ def register(app, ctx, index, later):
             return render_template("library.html", building=True, **shown)
         at = {a.folder: i for i, a in enumerate(found.albums)}
         if shown["view"] == "artists":
-            artists = library.find_artists(index.catalog(), shown["query"], shown["search"])
-            listed, page, pages = paged(artists, library.TRACK_PAGE)
-            total = len(artists)
+            named = library.find_artists(index.catalog(), shown["query"], shown["search"])
+            listed, page, pages = paged(named, library.TRACK_PAGE)
+            total = len(named)
         elif shown["view"] == "tracks":
             listed, page, pages = paged(found.tracks, library.TRACK_PAGE)
             total = len(found.tracks)
@@ -80,6 +82,17 @@ def register(app, ctx, index, later):
         return render_template("library.html", total=total, page=page, pages=pages, listed=listed,
                                counts=found.counts, matched=found.matched, at=at,
                                columns=shown["search"].columns(), cell=query.cell, **shown)
+
+    @app.get("/library/artists.tsv")
+    def artists_download():
+        """The artists the library page's search lists, as a text file to download; nothing is written."""
+        shown = searched(request.args)
+        catalog = index.catalog()
+        if catalog is None:
+            abort(503)
+        text = artists.tsv(library.find_artists(catalog, shown["query"], shown["search"]))
+        return send_file(io.BytesIO(text.encode("utf-8")), "text/tab-separated-values; charset=utf-8",
+                         as_attachment=True, download_name="artists.tsv")
 
     def condition_row(c):
         """A row of the search form: a condition, or a blank one for None."""
