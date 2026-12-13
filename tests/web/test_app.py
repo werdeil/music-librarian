@@ -167,8 +167,12 @@ def test_history_in_pages_of_fifty(client, ctx):
     for _ in range(history.HISTORY_PAGE + 5):
         record(ctx, "scan", code=2)
     page = client.get("/runs?problems=1", headers=EN).get_data(as_text=True)
-    assert page.count('<td>Library read</td>') == history.HISTORY_PAGE and "1 / 2" in page
-    assert 'href="/runs?problems=1&amp;page=2"' in page
+    assert page.count('<td>Library read</td>') == history.HISTORY_PAGE
+    assert 'href="/runs?page=2&amp;problems=1"' in page
+    pager = page[page.index('<form class="actions pager"'):]
+    pager = pager[:pager.index("</form>")]
+    assert '<input type="hidden" name="problems" value="1">' in pager and 'name="command"' not in pager
+    assert 'name="page"\n        value="1" min="1" max="2"' in pager and "/ 2</span>" in pager
     page = client.get("/runs?problems=1&page=2", headers=EN).get_data(as_text=True)
     assert page.count('<td>Library read</td>') == 5 and "Previous" in page
     assert '<h1 class="visually-hidden">History</h1>' in page

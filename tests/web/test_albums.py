@@ -76,7 +76,8 @@ def test_library_page(dashboard):
 def test_library_pages(dashboard, monkeypatch):
     monkeypatch.setattr(library, "PAGE", 1)
     page = dashboard.client.get("/library?page=2", headers=EN).get_data(as_text=True)
-    assert "Compilations/Hits" in page and "2 / 2" in page and "Previous" in page and "Next" not in page
+    assert "Compilations/Hits" in page and 'value="2" min="1" max="2"' in page
+    assert "Previous" in page and "Next" not in page
 
 
 def test_library_before_any_scan(tmp_path):
@@ -695,4 +696,6 @@ def test_library_pages_keep_the_search(dashboard, monkeypatch, settled):
     monkeypatch.setattr(library, "PAGE", 1)
     page = settled(lambda: dashboard.client.get("/library?q=e&sort=year", headers=EN)).get_data(as_text=True)
     assert 'href="/library?page=2&amp;q=e&amp;sort=year">Next' in page
+    pager = page[page.index('<form class="actions pager"'):]
+    assert '<input type="hidden" name="q" value="e">' in pager and 'name="sort" value="year">' in pager
     assert 'id="results"' in page and "data-live-search" in page
