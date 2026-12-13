@@ -36,7 +36,8 @@ def album_form(d, folder, **changes):
             form[name] = value                                                            # sends them
     form["seen"] = html.unescape(re.search(r'name="seen" value="([^"]*)"', page)[1])
     form["album.compilation"] = re.search(r'<option value="([^"]*)"[^>]* selected', page)[1]
-    kind = re.search(r'<select name="album.releasetype">.*?<option value="([^"]*)"[^>]* selected', page, re.S)
+    kind = re.search(r'<select name="album.releasetype"[^>]*>.*?<option value="([^"]*)"[^>]* selected', page,
+                     re.S)
     form["album.releasetype"] = kind[1]
     form.update(changes)
     return form
