@@ -622,6 +622,8 @@ FR = {
                            "les albums."),
     "untyped_none": "Chaque morceau a un type de sortie.",
     "untyped_field": "Des morceaux n'ont pas de type de sortie",
+    "release_outside": "{value} (hors de la liste)",
+    "release_outside_list": "Hors de la liste des types de sortie",
     "feat_page_intro": ("Un titre nomme un invité après un feat. : éditer l'artiste et le titre "
                         "ensemble, ou garder le morceau tel quel."),
     "feat_guests": "Invité dans le titre : {names}",

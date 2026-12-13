@@ -246,7 +246,7 @@ def test_release_type_mixed_then_kept_unless_chosen(dashboard, lib, tmp_path):
     scan.run(lib, tmp_path / "state", Log())
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
     assert '<option value="" selected>various values</option>' in page
-    assert '<option value="album; live">album; live</option>' in page
+    assert '<option value="album; live">album; live (outside the list)</option>' in page
     form = album_form(dashboard, "Beyonce/4", **{"t0.title": "Run", "apply": "1"})
     dashboard.client.post("/library/album", data=form)
     [asked] = dashboard.requests.pending()

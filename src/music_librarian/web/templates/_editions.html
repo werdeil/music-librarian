@@ -13,8 +13,10 @@
                 {% if e.exact %}<span class="edition-exact" title="{{ t.editions_exact }}">✓</span>{% endif %}</td>
             <td>{% for name, validated in e.genres %}<button type="button" class="link" data-pick-genre="{{ validated }}"
                     title="{{ t.editions_pick_genre.format(genre=validated) }}">{{ name }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</td>
-            <td>{% if e.releasetype %}{% set kind = t['release_' ~ e.releasetype] %}<button type="button" class="link" data-pick-releasetype="{{ e.releasetype }}"
-                    title="{{ t.editions_pick_genre.format(genre=kind) }}">{{ kind }}</button>{% endif %}</td>
+            {% set given, validated = e.releasetype %}
+            <td>{% if validated %}{% set kind = t.get('release_' ~ validated, validated) %}<button type="button" class="link" data-pick-releasetype="{{ validated }}"
+                    title="{{ t.editions_pick_genre.format(genre=kind) }}">{{ kind }}</button>
+                {%- elif given %}<span class="muted" title="{{ t.release_outside_list }}">{{ given }}</span>{% endif %}</td>
             {% set countries = e.country.split(', ') if e.country else [] %}
             <td{% if countries | length > 4 %} title="{{ e.country }}"{% endif %}>{{ countries[:4] | join(', ') }}
                 {%- if countries | length > 4 %} +{{ countries | length - 4 }}{% endif %}</td>

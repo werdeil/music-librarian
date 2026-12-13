@@ -111,3 +111,17 @@ def test_the_type_field_marked_while_a_track_lacks_one(d):
     lacking = '<select name="album.releasetype" class="lacking" title="Tracks hold no release type">'
     assert lacking in page(d, "/library/album?folder=Queen/Opera&list=untyped")
     assert lacking not in page(d, "/library/album?folder=Queen/Jazz")
+
+
+def test_an_editions_type_taken_only_from_the_list(d, monkeypatch):
+    from music_librarian import editions   # pylint: disable=import-outside-toplevel
+    found = {"title": "Opera", "artist": "Queen", "date": "1975", "country": "", "label": "", "catalog": "",
+             "barcode": "", "tracks": 2, "format": "", "genres": [], "url": "https://mb/r1", "exact": True}
+    monkeypatch.setenv("EDITION_PROVIDERS", "musicbrainz")
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz",
+                        lambda _album: [dict(found, releasetype="ep"),
+                                        dict(found, date="1976", releasetype="demo")])
+    text = d.client.post("/library/album/editions", data={"csrf": d.token, "folder": "Queen/Opera"},
+                         headers=EN).get_data(as_text=True)
+    assert 'data-pick-releasetype="ep"' in text and 'data-pick-releasetype="demo"' not in text
+    assert '<span class="muted" title="Outside the list of release types">demo</span>' in text

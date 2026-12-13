@@ -37,7 +37,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from music_librarian import cover, organize, repeats
+from music_librarian import cover, organize, releasetypes, repeats
 from music_librarian.core import arguments
 from music_librarian.core.files import AUDIO_EXT, is_junk, prune_empty, relative
 from music_librarian.core.journal import Journal
@@ -114,6 +114,7 @@ def genre_list(state_dir, log):
 def plan(opts, log, stats):
     """([(path, field, old values, new values)], {path: tags as they will be, for organize})."""
     mapping = genre_list(opts.state_dir, log)
+    kinds = releasetypes.mapping_of(releasetypes.list_path(opts.state_dir))
     by_path = defaultdict(list)
     for edit in opts.edits:
         by_path[edit.path].append(edit)
@@ -147,6 +148,11 @@ def plan(opts, log, stats):
                 validated = genres.resolve(new, mapping)
                 if validated is None:
                     log(f"UNKNOWN  genre \"{new[0]}\" is not in the validated list  {rel}")
+                new = [validated] if validated else new
+            if edit.field == releasetypes.FIELD and new and kinds:
+                validated = releasetypes.resolve(new, kinds)
+                if validated is None:
+                    log(f"UNKNOWN  release type \"{new[0]}\" is not in its list  {rel}")
                 new = [validated] if validated else new
             if edit.seen is not None and current[edit.field] != [v.strip() for v in edit.seen if v.strip()]:
                 held = shown(current[edit.field], edit.field)

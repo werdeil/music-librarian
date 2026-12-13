@@ -612,6 +612,8 @@ EN = {
     "untyped_page_intro": "Tracks hold no release type: Lyrion files their album among the albums.",
     "untyped_none": "Every track holds a release type.",
     "untyped_field": "Tracks hold no release type",
+    "release_outside": "{value} (outside the list)",
+    "release_outside_list": "Outside the list of release types",
     "feat_page_intro": ("A title names a guest after a feat.: edit artist and title together, "
                         "or keep the track as it is."),
     "feat_guests": "Guest in the title: {names}",

@@ -100,6 +100,14 @@ def test_genre_takes_the_validated_spelling(lib, run, capsys):
     assert 'UNKNOWN  genre "Soul" is not in the validated list' in capsys.readouterr().out
 
 
+def test_release_type_takes_the_spelling_of_its_list(lib, run, capsys):
+    assert run(lib / "Beyonce/4/01 Run the World.m4a", "--set", "releasetype=EP", "--apply") == 0
+    assert run(lib / "Beyonce/4/02 Best Thing.m4a", "--set", "releasetype=mixtape", "--apply") == 0
+    assert fields.read(lib / "Beyonce/4/01 Run the World.m4a")["releasetype"] == ["ep"]
+    assert fields.read(lib / "Beyonce/4/02 Best Thing.m4a")["releasetype"] == ["mixtape"]
+    assert 'UNKNOWN  release type "mixtape" is not in its list' in capsys.readouterr().out
+
+
 def test_unchanged_and_cleared_fields(lib, run, capsys):
     assert run(lib / "Beyonce/4", "--set", "album=4", "--set", "artist=", "--apply") == 0
     out = capsys.readouterr().out
