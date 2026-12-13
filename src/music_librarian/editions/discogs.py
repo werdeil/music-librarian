@@ -2,7 +2,7 @@
 number, format). It needs a personal access token, $DISCOGS_TOKEN: without one, it is not asked."""
 import os
 
-from music_librarian.editions.common import edition as an_edition, get_json, is_various
+from music_librarian.editions.common import edition as an_edition, get_json, is_various, release_type
 
 SEARCH = "https://api.discogs.com/database/search"
 RELEASE = "https://api.discogs.com/releases/"
@@ -15,6 +15,13 @@ def token():
     return os.environ.get("DISCOGS_TOKEN", "").strip()
 
 
+def kind_of(words):
+    """The release type a Discogs format's descriptions give ("Vinyl", "7\"", "Single")."""
+    words = {w.strip().lower() for w in words if w}
+    return release_type(next((kind for kind, said in (("ep", {"ep"}), ("single", {"single", "maxi-single"}),
+                                                       ("album", {"album", "lp"})) if words & said), ""))
+
+
 def edition(result, exact=False):
     """The edition a Discogs search result stands for, as editions.look_up() lists them; its date is
     a year at most."""
@@ -24,7 +31,8 @@ def edition(result, exact=False):
                       label="; ".join(dict.fromkeys(result.get("label") or [])), catalog=result.get("catno"),
                       barcode=next(iter(result.get("barcode") or []), ""),
                       format="; ".join(dict.fromkeys(result.get("format") or [])),
-                      genres=list(dict.fromkeys(result.get("genre") or [])))
+                      genres=list(dict.fromkeys(result.get("genre") or [])),
+                      releasetype=kind_of(result.get("format") or []))
 
 
 def of_release(found):
@@ -40,7 +48,9 @@ def of_release(found):
                       catalog=next((lb.get("catno") for lb in labels if lb.get("catno")), ""),
                       barcode=barcode, tracks=tracks or None,
                       format="; ".join(dict.fromkeys(named("formats"))),
-                      genres=list(dict.fromkeys(found.get("genres") or [])))
+                      genres=list(dict.fromkeys(found.get("genres") or [])),
+                      releasetype=kind_of(d for f in found.get("formats") or []
+                                          for d in f.get("descriptions") or []))
 
 
 def release(release_id):

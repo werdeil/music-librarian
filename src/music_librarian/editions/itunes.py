@@ -30,7 +30,14 @@ def edition(result, exact=False):
                       artist=result.get("artistName"), date=(result.get("releaseDate") or "")[:10],
                       country=country().upper(), label=result.get("copyright"),
                       tracks=result.get("trackCount"), format="Digital",
-                      genres=[result["primaryGenreName"]] if result.get("primaryGenreName") else [])
+                      genres=[result["primaryGenreName"]] if result.get("primaryGenreName") else [],
+                      releasetype=kind_of(result))
+
+
+def kind_of(result):
+    """The release type of an iTunes album result: its single or EP suffix, else an album."""
+    suffix = _RELEASE_SUFFIX.search(result.get("collectionName") or "")
+    return suffix.group(1).lower() if suffix else "album"
 
 
 def _albums(answer):

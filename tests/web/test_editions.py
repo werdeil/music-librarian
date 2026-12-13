@@ -31,7 +31,8 @@ def asked(monkeypatch):
         albums.append(album)
         return [{"title": "B", "artist": "A", "date": "2011-05-02", "country": "FR", "label": "L",
                  "catalog": "C1", "barcode": "", "tracks": 2, "format": "CD",
-                 "genres": ["hip hop", "Zydeco"], "url": "https://mb/r1", "exact": False},
+                 "genres": ["hip hop", "Zydeco"], "releasetype": "ep", "url": "https://mb/r1",
+                 "exact": False},
                 {"title": "B", "artist": "A", "date": "1973", "country": "GB", "label": "", "catalog": "",
                  "barcode": "", "tracks": 9, "format": "", "genres": [], "url": "https://mb/r2",
                  "exact": False}]
@@ -110,6 +111,13 @@ def test_a_genre_taken_as_the_list_validates_it(d):
     assert "<th>Genre</th>" in found
     assert re.search(r'data-pick-genre="Rap / Hip-hop"\s+title="Take Rap / Hip-hop">hip hop</button>', found)
     assert re.search(r'data-pick-genre="Zydeco"\s+title="Take Zydeco">Zydeco</button>', found)
+
+
+@pytest.mark.usefixtures("asked")
+def test_a_release_type_taken(d):
+    found = look_up(d)
+    assert "<th>Release type</th>" in found
+    assert re.search(r'data-pick-releasetype="ep"\s+title="Take EP">EP</button>', found)
 
 
 def test_an_album_holding_its_discogs_id_shows_that_release(d, asked, monkeypatch):

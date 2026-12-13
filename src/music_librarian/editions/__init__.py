@@ -13,7 +13,8 @@ log = logging.getLogger(__name__)
 
 # A provider takes the album ({"artist", "title", "mbid", "barcode", "various"}) and returns its editions:
 # {"title", "artist", "date", "country", "label", "catalog", "barcode", "tracks", "format", "genres",
-# "url", "exact"}, exact when the album's MBID or barcode named it, genres as the provider names them.
+# "releasetype", "url", "exact"}, exact when the album's MBID or barcode named it, genres as the provider
+# names them.
 PROVIDERS = {"musicbrainz": musicbrainz.fetch, "discogs": discogs.fetch, "itunes": itunes.fetch}
 NAMES = {"musicbrainz": "MusicBrainz", "discogs": "Discogs", "itunes": "iTunes"}
 HELD = "held"   # the source of the release an album's tracks name by their Discogs id
@@ -74,6 +75,7 @@ def _joined(kept, e):
     kept["country"] = ", ".join(dict.fromkeys(countries))
     for field in ("sources", "genres"):
         kept[field] = list(dict.fromkeys(kept[field] + list(e.get(field, []))))
+    kept["releasetype"] = kept.get("releasetype") or e.get("releasetype", "")
 
 
 def distinct(editions):

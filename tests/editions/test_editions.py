@@ -70,9 +70,9 @@ def test_an_edition_found_by_two_providers_is_one_row_of_both():
     found = editions.distinct([dict(edition(date="1990", country="FR"), year="1990", sources=["musicbrainz"],
                                     genres=[]),
                                dict(edition(date="1990", country="GB"), year="1990", sources=["itunes"],
-                                    genres=["Pop"], format="Digital")])
-    assert [(e["country"], e["sources"], e["genres"]) for e in found] == \
-        [("FR, GB", ["musicbrainz", "itunes"], ["Pop"])]
+                                    genres=["Pop"], format="Digital", releasetype="single")])
+    assert [(e["country"], e["sources"], e["genres"], e["releasetype"]) for e in found] == \
+        [("FR, GB", ["musicbrainz", "itunes"], ["Pop"], "single")]
 
 
 DOWN = ProviderUnavailable("down")
