@@ -9,7 +9,7 @@ from flask import (abort, jsonify, redirect, render_template, request, send_file
                    url_for)
 from werkzeug.datastructures import MultiDict
 
-from music_librarian import cover, editions, releasetypes, repeats, tag
+from music_librarian import cover, dates, editions, releasetypes, repeats, tag
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.core.lock import EXIT_LOCKED
@@ -30,6 +30,25 @@ LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates"
               (later or {}).get(a.folder, 0.0), -a.untyped, a.folder)),
           "feat": library.with_feat, "repeats": library.with_repeats}
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
+NEEDED = ("album", "year", "genre", "disctotal", "releasetype")   # the album fields no track may lack
+DIFFER, MISSING = "differ", "missing"   # why an album field is marked, with dates.FORMAT
+
+
+def album_marks(tracks):
+    """{album field: why the album page marks it}: DIFFER when the readable `tracks` hold different
+    values, MISSING when one lacks a field of NEEDED (the album artist too unless every track is flagged
+    compilation), dates.FORMAT for a year that is not one alone."""
+    values = [library.album_values(library.as_tags(held)) for _, held in tracks if held]
+    needed = NEEDED if values and all(v["compilation"] for v in values) else (*NEEDED, "albumartist")
+    out = {}
+    for name in library.ALBUM_FIELDS:
+        if len({v[name] for v in values}) > 1:
+            out[name] = DIFFER
+        elif name in needed and any(not v[name] for v in values):
+            out[name] = MISSING
+    if "year" not in out and dates.FORMAT in dates.problems([v["year"] for v in values]):
+        out["year"] = dates.FORMAT
+    return out
 
 
 def register(app, ctx, index, later):
@@ -217,6 +236,7 @@ def register(app, ctx, index, later):
                                awaited=waiting,
                                unsorted=len(catalog.unsorted(rel)) if catalog and not sorted_out else 0,
                                repeated=repeated, repeated_album=library.album_repeats(repeated),
+                               marks=album_marks(tracks),
                                lengths={n: query.minutes(v[fields.LENGTH]) if v else None
                                         for n, v in tracks},
                                total=None if total is None else history.duration(total),

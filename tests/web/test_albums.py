@@ -16,7 +16,7 @@ from music_librarian import scan
 from music_librarian.core.log import Log
 from music_librarian.media import artwork, fields, tags
 from music_librarian.web import app as web
-from music_librarian.web import library, passes, thumbs
+from music_librarian.web import albums, library, passes, thumbs
 
 EN = {"Accept-Language": "en"}
 ICONS = f"/static/icons.svg?v={web.static_stamp(Path(web.__file__).parent / 'static', 'icons.svg')}"
@@ -99,6 +99,34 @@ def test_album_page(dashboard):
     sizes = re.sub(r"\s+", " ", page.split('class="muted cover-sizes">')[1].split("</p>")[0])
     assert sizes == ("folder.jpg: none <br>Embedded: size unknown · 1 track "
                      "<br>Embedded: none · 1 track")
+
+
+def test_album_fields_marked_with_why(dashboard, lib):
+    fields.write(lib / "Beyonce/4/01 Run the World.m4a", "year", ["2011-06-24"])
+    fields.write(lib / "Beyonce/4/02 Best Thing.m4a", "year", ["2012"])
+    fields.write(lib / "Beyonce/4/01 Run the World.m4a", "genre", ["R&B"])
+    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
+    assert re.search(r'name="album.year" value=""\s*class="marked" title="The tracks do not all hold', page)
+    assert re.search(r'name="album.genre" value=""\s*class="marked" title="The tracks do not all', page)
+    tag = lambda name: re.search(rf'<input name="album.{name}"[^>]*>', page)[0]
+    assert "marked" not in tag("album") and 'class="number"' in tag("disctotal")    # held alike
+    fields.write(lib / "Beyonce/4/01 Run the World.m4a", "year", ["2011-06-24"])
+    fields.write(lib / "Beyonce/4/02 Best Thing.m4a", "year", ["2011-06-24"])
+    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
+    assert re.search(r'name="album.year" value="2011-06-24"\s*class="marked" title="A year alone', page)
+
+
+@pytest.mark.parametrize("held, marks", [
+    ({}, {"year": "missing", "genre": "missing", "releasetype": "missing"}),
+    ({"year": "2011", "genre": "Pop", "releasetype": "ep"}, {}),
+    ({"year": "11", "genre": "Pop", "releasetype": "ep"}, {"year": "format"}),
+])
+def test_album_marks(held, marks):
+    values = dict.fromkeys(("albumartist", "album", "year", "genre", "disc", "disctotal", "compilation",
+                            "releasetype"), [])
+    values.update(albumartist=["A"], album=["B"], disc=["1"], disctotal=["1"])
+    values.update({k: [v] for k, v in held.items()})
+    assert albums.album_marks([("01.m4a", values), ("02.m4a", values)]) == marks
 
 
 def test_spread_of_the_album_fields_whose_tracks_differ(lib, make_track):
