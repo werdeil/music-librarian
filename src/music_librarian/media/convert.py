@@ -33,8 +33,6 @@ MP4_TEXT = {
     "album": "\xa9alb", "date": "\xa9day", "genre": "\xa9gen", "composer": "\xa9wrt",
     "comment": "\xa9cmt", "description": "\xa9cmt", "lyrics": "\xa9lyr",
     "unsyncedlyrics": "\xa9lyr", "grouping": "\xa9grp", "copyright": "cprt",
-    "titlesort": "sonm", "artistsort": "soar", "albumsort": "soal",
-    "albumartistsort": "soaa", "composersort": "soco",
 }
 NUMBERS = {"tracknumber", "tracktotal", "totaltracks", "discnumber", "disctotal",
            "totaldiscs", "compilation", "bpm"}

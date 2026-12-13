@@ -10,7 +10,7 @@ import os
 import re
 
 import mutagen
-from mutagen.id3 import APIC, COMM, ID3, TDOR, TXXX, UFID, USLT
+from mutagen.id3 import APIC, COMM, ID3, TDOR, TXXX, UFID, USLT, Frames
 from mutagen.easyid3 import EasyID3
 from mutagen.flac import FLAC, Picture
 from mutagen.easymp4 import EasyMP4Tags
@@ -572,8 +572,11 @@ def _frame_name(frame):
 
 FOREIGN_PREFIXES = ("musicbrainz", "acoustid", "musicip")
 FOREIGN_NAMES = {"itunes_cddb_1", "itunes_cddb_ids", "itunes_cddb_tracknumber", "itunnorm", "encoding params",
-                 "itunesadvisory", "itunescatalogid", "itunesmediatype"}
-FOREIGN_ATOMS = {"apID", "ownr", "purd", "xid ", "cnID", "atID", "plID", "geID", "sfID", "cmID", "akID"}
+                 "itunesadvisory", "itunescatalogid", "itunesmediatype",
+                 "artistsort", "albumartistsort", "albumsort", "titlesort", "composersort"}
+FOREIGN_ATOMS = {"apID", "ownr", "purd", "xid ", "cnID", "atID", "plID", "geID", "sfID", "cmID", "akID",
+                 "soar", "soaa", "soal", "sonm", "soco"}
+SORT_FRAMES = {"TSOP", "TSO2", "TSOA", "TSOT", "TSOC"}
 _INTEGER_ATOMS = {"cnID", "atID", "plID", "geID", "sfID", "cmID", "akID"}
 MUSICBRAINZ_UFID = "UFID:http://musicbrainz.org"
 _NOT_TEXT = re.compile(r"(.+)@(\d+)")
@@ -593,10 +596,11 @@ def bare_name(name):
 
 def is_foreign(name):
     """Whether the tag of that tag_names() name is one other tools leave and the library does without:
-    MusicBrainz's, AcoustID's and MusicIP's ids, iTunes' CD lookup, Sound Check, encoding and purchase."""
+    MusicBrainz's, AcoustID's and MusicIP's ids, iTunes' CD lookup, Sound Check, encoding and purchase,
+    and the sort names, which Lyrion pairs with a credit's names by position."""
     bare = bare_name(name).lower()
     return (bare.startswith(FOREIGN_PREFIXES) or bare in FOREIGN_NAMES or name in FOREIGN_ATOMS
-            or name == MUSICBRAINZ_UFID)
+            or name in SORT_FRAMES or name == MUSICBRAINZ_UFID)
 
 
 def _foreign_keys(tags):
@@ -604,7 +608,8 @@ def _foreign_keys(tags):
         return []
     if isinstance(tags, ID3):
         return sorted(f.HashKey for f in tags.values()
-                      if isinstance(f, (TXXX, COMM, UFID)) and is_foreign(f.HashKey))
+                      if (isinstance(f, (TXXX, COMM, UFID)) or f.FrameID in SORT_FRAMES)
+                      and is_foreign(f.HashKey))
     return sorted(k for k in tags.keys() if is_foreign(k))
 
 
@@ -631,9 +636,9 @@ def _mp4_line(key, value):
 
 
 def foreign_tags(path):
-    """["key=value"] of the tags of `path` that is_foreign() names, by key: an MP4 atom, an ID3 TXXX, COMM
-    or UFID frame (TXXX:<desc>, COMM:<desc>:<lang>, UFID:<owner>), a Vorbis comment. An MP4 freeform value
-    that is not UTF-8 text reads "key@<data type>=<hex>". Raises ForeignTagError."""
+    """["key=value"] of the tags of `path` that is_foreign() names, by key: an MP4 atom, an ID3 TXXX, COMM,
+    UFID or sort frame (TXXX:<desc>, COMM:<desc>:<lang>, UFID:<owner>, TSOP), a Vorbis comment. An MP4
+    freeform value that is not UTF-8 text reads "key@<data type>=<hex>". Raises ForeignTagError."""
     audio = mutagen.File(path)
     if audio is None:
         raise ForeignTagError("unsupported format for the foreign tags")
@@ -691,6 +696,8 @@ def _foreign_frame(key, values):
         return COMM(encoding=3, desc=desc, lang=lang, text=values)
     if kind == "UFID":
         return UFID(owner=rest, data=values[0].encode("latin-1"))
+    if kind in SORT_FRAMES:
+        return Frames[kind](encoding=3, text=values)
     raise ForeignTagError(f"not a foreign tag: {key!r}")
 
 
