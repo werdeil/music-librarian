@@ -419,6 +419,7 @@ EN = {
     "q_composer": "Composer",
     "q_genre": "Genre",
     "q_grouping": "Grouping",
+    "q_releasetype": "Release type",
     "q_folder": "Folder",
     "q_tag": "Other tag…",
     "q_year": "Year",

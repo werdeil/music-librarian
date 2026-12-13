@@ -427,6 +427,7 @@ FR = {
     "q_composer": "Compositeur",
     "q_genre": "Genre",
     "q_grouping": "Regroupement",
+    "q_releasetype": "Type de sortie",
     "q_folder": "Dossier",
     "q_tag": "Autre tag…",
     "q_year": "Année",

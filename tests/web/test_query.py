@@ -11,7 +11,7 @@ def track(name="01 Song.m4a", flags=(), duration=200.0, **tags):
 
 
 SONG = track(title="Café Noir", artist=["Ané", "Bob"], composer="Ané; Bob", date="1994-05-01",
-             tracknumber="3/12", discnumber="1/2", isrc="FR123", flags=("lyrics", "cover"))
+             tracknumber="3/12", discnumber="1/2", isrc="FR123", releasetype="EP", flags=("lyrics", "cover"))
 
 
 @pytest.mark.parametrize("text, kept", [
@@ -19,7 +19,8 @@ SONG = track(title="Café Noir", artist=["Ané", "Bob"], composer="Ané; Bob", d
     ("title:is:CAFÉ NOIR", True), ("title:isnot:café", True), ("title:starts:caf", True),
     ("artist:is:bob", True), ("artist:several", True), ("composer:several", True), ("title:several", False),
     ("genre:empty", True), ("genre:filled", False), ("any:contains:ané", True),
-    ("folder:starts:artist/", True),
+    ("folder:starts:artist/", True), ("releasetype:is:ep", True), ("releasetype:isnot:ep", False),
+    ("releasetype:empty", False), ("releasetype:contains:single", False),
     ("tag.isrc:is:fr123", True), ("tag.label:empty", True),
     ("year:eq:1994", True), ("year:gt:1990", True), ("year:lt:1990", False),
     ("year:between:1990:1999", True), ("track:eq:3", True), ("disc:gt:1", False),
