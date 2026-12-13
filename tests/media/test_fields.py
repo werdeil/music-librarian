@@ -3,9 +3,9 @@
 import mutagen
 import pytest
 from mutagen.flac import FLAC
-from mutagen.id3 import COMM, TIT1
+from mutagen.id3 import COMM, TIT1, TXXX
 from mutagen.mp3 import MP3
-from mutagen.mp4 import MP4
+from mutagen.mp4 import MP4, MP4FreeForm
 
 from music_librarian.media import fields, tags
 from music_librarian.organize.scan import read_tags
@@ -214,3 +214,22 @@ def test_release_type_written_in_lower_case_where_lyrion_reads_it(track, ext):
     assert tags.read_snapshot(p)["tags"]["releasetype"] == ["single"]
     assert {".m4a": "----:com.apple.iTunes:RELEASETYPE", ".mp3": "TXXX:RELEASETYPE",
             ".flac": "releasetype"}[ext] in tags.tag_names(mutagen.File(p))
+
+
+@pytest.mark.parametrize("ext", (".m4a", ".mp3"))
+def test_a_free_tag_named_in_another_case_read_then_replaced(track, ext):
+    p = track(ext)
+    if ext == ".m4a":
+        f = MP4(p)
+        f["----:com.apple.iTunes:releasetype"] = [MP4FreeForm(b"ep")]
+    else:
+        f = MP3(p)
+        f.tags.add(TXXX(encoding=3, desc="ReleaseType", text="ep"))
+    f.save()
+    assert fields.read(p)["releasetype"] == ["ep"]
+    fields.write(p, "releasetype", ["single"])
+    assert fields.read(p)["releasetype"] == ["single"]
+    names = [n for n in tags.tag_names(mutagen.File(p)) if "release" in n.lower()]
+    assert names == {".m4a": ["----:com.apple.iTunes:RELEASETYPE"], ".mp3": ["TXXX:RELEASETYPE"]}[ext]
+    fields.write(p, "releasetype", [])
+    assert fields.read(p)["releasetype"] == []

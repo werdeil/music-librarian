@@ -109,7 +109,7 @@ def _values(f):
     if t is None:
         return {name: [] for name in FIELDS}
     if isinstance(f, MP4):
-        out = {name: _text(t.get(key, [])) for name, key in MP4_KEYS.items()}
+        out = {name: _text(v for k in _mp4_keys(t, key) for v in t[k]) for name, key in MP4_KEYS.items()}
         for name, (pair, index) in PAIRS.items():
             out[name] = _number((t.get(MP4_PAIRS[pair]) or [(0, 0)])[0][index])
         cpil = t.get("cpil")
@@ -120,9 +120,8 @@ def _values(f):
             if key == "COMM":
                 out[name] = _text(v for frame in _comments(t) for v in frame.text)
                 continue
-            frame = t.get(key)
-            values = [] if frame is None else frame.genres if key == "TCON" else frame.text
-            out[name] = _text(values)
+            frames = _txxx(t, key) if key.startswith("TXXX:") else [t[key]] if key in t else []
+            out[name] = _text(v for frame in frames for v in (frame.genres if key == "TCON" else frame.text))
         out["compilation"] = ["1"] if out["compilation"] == ["1"] else []
         for name, (pair, index) in PAIRS.items():
             frame = t.get(MP3_PAIRS[pair])
@@ -135,6 +134,19 @@ def _values(f):
             out[total] = out[total] or _number(embedded)
         out["compilation"] = ["1"] if out["compilation"] == ["1"] else []
     return out
+
+
+def _mp4_keys(t, key):
+    """The keys of `t` standing for `key`: a freeform atom's name in any case, as Lyrion reads it."""
+    if not key.startswith("----:"):
+        return [key] if key in t else []
+    return [k for k in t.keys() if k.lower() == key.lower()]
+
+
+def _txxx(t, key):
+    """The TXXX frames of `t` standing for `key` (TXXX:<desc>), the description in any case."""
+    desc = key[len("TXXX:"):].lower()
+    return [frame for frame in t.getall("TXXX") if frame.desc.lower() == desc]
 
 
 def _comments(t):
@@ -322,9 +334,11 @@ def _write_mp4(t, field, values):
     key = MP4_KEYS[field]
     if field == "genre":
         t.pop("gnre", None)
+    for k in _mp4_keys(t, key):
+        del t[k]
     if not values:
-        t.pop(key, None)
-    elif key.startswith("----:"):
+        return
+    if key.startswith("----:"):
         t[key] = [MP4FreeForm(v.encode()) for v in values]
     else:
         t[key] = values
@@ -350,6 +364,8 @@ def _write_mp3(t, field, values):
             t.add(COMM(encoding=3, lang="eng", desc="", text=values))
         return
     t.delall(key)
+    for frame in _txxx(t, key) if key.startswith("TXXX:") else ():
+        del t[frame.HashKey]
     if not values:
         return
     if key.startswith("TXXX:"):
