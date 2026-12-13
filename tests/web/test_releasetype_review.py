@@ -105,3 +105,9 @@ def test_both_on_the_overview(d, cta):
     text = page(d, "/")
     assert cta(text, "untyped") == (1, "/library/untyped") and "without a release type" in text
     assert cta(text, "releasetypes") == (2, "/reviews/releasetypes/questions")
+
+
+def test_the_type_field_marked_while_a_track_lacks_one(d):
+    lacking = '<select name="album.releasetype" class="lacking" title="Tracks hold no release type">'
+    assert lacking in page(d, "/library/album?folder=Queen/Opera&list=untyped")
+    assert lacking not in page(d, "/library/album?folder=Queen/Jazz")

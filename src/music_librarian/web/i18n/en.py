@@ -611,6 +611,7 @@ EN = {
     "mixed_none": "The tracks of every album agree on its fields.",
     "untyped_page_intro": "Tracks hold no release type: Lyrion files their album among the albums.",
     "untyped_none": "Every track holds a release type.",
+    "untyped_field": "Tracks hold no release type",
     "feat_page_intro": ("A title names a guest after a feat.: edit artist and title together, "
                         "or keep the track as it is."),
     "feat_guests": "Guest in the title: {names}",

@@ -621,6 +621,7 @@ FR = {
     "untyped_page_intro": ("Des morceaux n'ont pas de type de sortie : Lyrion range leur album parmi "
                            "les albums."),
     "untyped_none": "Chaque morceau a un type de sortie.",
+    "untyped_field": "Des morceaux n'ont pas de type de sortie",
     "feat_page_intro": ("Un titre nomme un invité après un feat. : éditer l'artiste et le titre "
                         "ensemble, ou garder le morceau tel quel."),
     "feat_guests": "Invité dans le titre : {names}",
