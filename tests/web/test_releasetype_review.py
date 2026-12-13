@@ -99,3 +99,9 @@ def test_answers_applied_by_a_pass(d):
 def test_an_album_opened_from_the_list_goes_on_to_the_next(d):
     text = page(d, "/library/album?folder=Queen/Opera&list=untyped")
     assert 'href="/library/untyped' in text and "Release type" in text
+
+
+def test_both_on_the_overview(d, cta):
+    text = page(d, "/")
+    assert cta(text, "untyped") == (1, "/library/untyped") and "without a release type" in text
+    assert cta(text, "releasetypes") == (2, "/reviews/releasetypes/questions")

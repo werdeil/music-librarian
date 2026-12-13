@@ -544,7 +544,7 @@ def test_library_cards(figures, tmp_path, serve, settled, cta):
     assert cta(albums, "cover") == (1, "/library?only=cover") and "<b>1</b> without cover" in albums
     assert cta(albums, "smallcover") == (1, "/reviews/covers/questions")
     assert "<b>1</b> with a cover too small" in albums
-    assert '<span class="score" title="2 of 4 checks with nothing left"' in albums and ">2/4</span>" in albums
+    assert '<span class="score" title="3 of 6 checks with nothing left"' in albums and ">3/6</span>" in albums
     tracks = card(page, "tracks")
     assert '<a class="stat-big" href="/library?view=tracks">4</a>' in tracks
     assert "<b>0 h</b>" in tracks and "<b>0 min 00</b> per track" in tracks
