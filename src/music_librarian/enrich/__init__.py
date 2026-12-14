@@ -302,9 +302,9 @@ def enrich_all(opts, log):
     env = tool_env(opts)
     batches = ([dirs[i:i + opts.batch] for i in range(0, len(dirs), opts.batch)] if opts.apply
                else [[opts.root]] if dirs else [])
-    log(f"[{'APPLY' if opts.apply else 'DRY-RUN'}] enriching {opts.root}: "
-        f"{count(len(dirs), 'folder')}, {count(len(batches), 'batch', 'batches')}")
     tools = {name: cmd for name, cmd in enrichers() if name not in opts.left_out}
+    log(f"[{'APPLY' if opts.apply else 'DRY-RUN'}] enriching {opts.root}: {count(len(dirs), 'folder')}"
+        + (f", {count(len(batches), 'batch', 'batches')}" if tools else ""))
     in_process = {name: (tag_pass, pass_options) for name, wanted, tag_pass, pass_options in (
         ("cover-files", "covers" in tools, cover_files.cover_files_pass, CreditOptions),
         ("dates", opts.dates, dates.dates_pass, CreditOptions),

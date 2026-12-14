@@ -74,6 +74,13 @@ def test_batches_and_last_run(lib, tools, tmp_path):
     assert enrich.last_run(state) is not None
 
 
+def test_no_batches_announced_without_a_tool(lib, tools, tmp_path, capsys):
+    assert run(lib, tmp_path / "state", "--apply", "--no-genres", "--no-replaygain", "--no-covers",
+               "--no-lyrics") == 0
+    out = capsys.readouterr().out
+    assert f"[APPLY] enriching {lib}: 4 folders\n" in out and not tools.calls()
+
+
 def test_no_lyrics_leaves_the_weekly_pass(lib, tools, tmp_path):
     state = tmp_path / "state"
     assert run(lib, state, "--apply", "--no-lyrics") == 0
