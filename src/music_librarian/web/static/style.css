@@ -1707,10 +1707,14 @@ table.tracks tr:has(.guest-keep) > td {
     }
 }
 
-table.tracks input.number,
 .album-fields input.number {
     min-width: 3.5rem;
     width: 4rem;
+}
+
+table.tracks input.number {
+    min-width: 0;
+    width: calc(3ch + 1rem + 2px);
 }
 
 table.tracks:not(.discs) .t-disc,
