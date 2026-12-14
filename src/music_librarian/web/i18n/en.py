@@ -494,6 +494,7 @@ EN = {
     "field_disc": "Disc",
     "field_discsubtitle": "Disc name",
     "disc_numbered": "Disc {n}",
+    "fewer_columns": "Fewer columns",
     "more_columns": "More columns",
     "track_details": "Track details",
     "track_album_open": "Edit the album of this track alone",

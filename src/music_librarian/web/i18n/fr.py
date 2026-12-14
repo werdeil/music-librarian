@@ -503,6 +503,7 @@ FR = {
     "field_disc": "Disque",
     "field_discsubtitle": "Nom du disque",
     "disc_numbered": "Disque {n}",
+    "fewer_columns": "Moins de colonnes",
     "more_columns": "Plus de colonnes",
     "track_details": "Détails de la piste",
     "track_album_open": "Modifier l’album de ce titre seul",

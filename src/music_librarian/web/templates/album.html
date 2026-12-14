@@ -195,7 +195,8 @@
         <h2>{{ m.icon('tracks') }}{{ t.tracks }}</h2>
         {% set folded = [t.field_disc if not discs, t.field_composer if not composers, t.field_grouping if not groupings] | select | list %}
         {% if folded %}
-        <button type="button" data-shows-columns="tracks" title="{{ folded | join(', ') }}" hidden>{{ t.more_columns }}</button>
+        <button type="button" data-shows-columns="tracks" data-fewer="{{ t.fewer_columns }}" aria-controls="tracks"
+                aria-expanded="false" title="{{ folded | join(', ') }}" hidden>{{ t.more_columns }}</button>
         {% endif %}
         {% set width = 10 - folded | length %}
         <div class="table-wrap">
