@@ -81,6 +81,22 @@ def test_no_batches_announced_without_a_tool(lib, tools, tmp_path, capsys):
     assert f"[APPLY] enriching {lib}: 4 folders\n" in out and not tools.calls()
 
 
+def test_the_summary_says_what_each_step_would_do(tmp_path, make_track, tools, capsys):
+    root = tmp_path / "Music"
+    make_track(root / "A/B/01 T.m4a", title="T", artist="A", album="B", track=1)
+    assert enrich.main(["--root", str(root), "--state-dir", str(tmp_path / "state"), "--no-genres",
+                        "--no-replaygain", "--no-covers", "--no-lyrics", "--no-dates", "--no-foreign",
+                        "--no-repeats", "--no-split", "--no-dedupe"]) == 0
+    summary = capsys.readouterr().out.split("--- Enrichment summary ---\n")[1]
+    assert summary.splitlines()[0] == "   albums to look up: 1"
+    assert "estimated time" in summary and "folders" not in summary
+
+
+def test_work_of_a_summary():
+    assert enrich.work_of({"scanned": "9", "tags to rewrite": "3", "re-tagged": "0", "filled": "2",
+                           "up to date": "4", "groups to review": "1"}) == {"tags to rewrite": 3, "filled": 2}
+
+
 def test_no_lyrics_leaves_the_weekly_pass(lib, tools, tmp_path):
     state = tmp_path / "state"
     assert run(lib, state, "--apply", "--no-lyrics") == 0
@@ -198,7 +214,7 @@ def test_tool_output_in_the_run_log(lib, tmp_path, monkeypatch, capsys):
     text = runs.log_path(state, record["id"]).read_text(encoding="utf-8")
     assert text.count("LYRICS   Beyoncé — Halo") == 1
     assert text == capsys.readouterr().out
-    assert record["command"] == "enrich" and record["summary"][0] == "folders: 4"
+    assert record["command"] == "enrich" and record["summary"][0] == "written: 1"
 
 
 def test_batch_summaries_added_up(lib, tmp_path, monkeypatch, capsys):
