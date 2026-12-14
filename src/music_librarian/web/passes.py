@@ -45,6 +45,14 @@ OPTIONS = {
     "deezer": ("kind", "ids"),
     "physical": (),
 }
+# the headed groups the boxes of a form are shown in, every option of OPTIONS in one; a form not named here
+# shows its boxes in one group without heading
+OPTION_GROUPS = {
+    "enrich": (("read", ("rescan",)),
+               ("fill", ("no_replaygain", "no_covers", "no_lyrics", "no_releasetypes")),
+               ("tidy", ("no_genres", "no_dates", "no_foreign", "no_repeats")),
+               ("credits", ("no_split", "no_dedupe"))),
+}
 # the boxes of the forms that make a pass long, and whether ticked or unticked
 LONG_WHEN = {"since": False, "rescan": True, "force": True}
 FORMS = {command: names for command, names in OPTIONS.items()
