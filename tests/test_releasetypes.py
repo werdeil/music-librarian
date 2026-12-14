@@ -70,13 +70,12 @@ def test_dry_run_then_apply_then_undo(lib, tmp_path):
 
 @pytest.fixture
 def untyped(tmp_path, make_track):
-    """Three albums: one typed in part, one of Apple's suffix, one bare."""
+    """Two albums: one typed in part, one bare."""
     root = tmp_path / "Music"
     for n in (1, 2):
         p = make_track(root / f"A/Part/0{n} T.m4a", title=f"T{n}", artist="A", album="Part", track=n)
         if n == 1:
             fields.write(p, "releasetype", ["EP"])
-    make_track(root / "A/Song - Single/01 Song.m4a", title="Song", artist="A", album="Song - Single", track=1)
     make_track(root / "A/Bare/01 T.m4a", title="T", artist="A", album="Bare", track=1)
     scan.run(root, tmp_path / "state", Log())
     return root
@@ -94,11 +93,10 @@ def test_an_album_takes_the_type_its_tracks_say_then_the_one_found_online(untype
     assert run(untyped, tmp_path, lines.append) == 0
     out = "\n".join(lines)
     assert 'FILL     "ep" (1 track, its other tracks)  A/Part' in out
-    assert 'FILL     "single" (1 track, its title)  A/Song - Single' in out
     assert "albums to look up: 1" in out and "estimated time" in out and not asked
     assert run(untyped, tmp_path, lines.append, apply=True) == 0
     assert asked == [1]
-    assert kinds(untyped) == {"Part": ["ep"], "Song - Single": ["single"], "Bare": ["single"]}
+    assert kinds(untyped) == {"Part": ["ep"], "Bare": ["single"]}
 
 
 def test_an_album_found_nowhere_is_left_without_type(untyped, tmp_path, monkeypatch):

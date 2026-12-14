@@ -9,14 +9,13 @@ Without a file, the list is DEFAULT; the first answer of the dashboard's review 
 enrich runs it after dates (--no-releasetypes to leave them), import on the folders
 it files: a type the list names otherwise is rewritten in its validated spelling; a type the list does
 not know is left as it is and reported, for the dashboard's review. A track without a type takes its
-album's (its folder's): the one its other tracks agree on, else the one Apple's title suffix gives,
-else, for an album of no typed track, the one its editions agree on, looked up online (counted only by
-a dry run). A track still without one is counted, the dashboard listing its album.
+album's (its folder's): the one its other tracks agree on, or, for an album of no typed track, the
+one its editions agree on, looked up online (counted only by a dry run). A track still without one is
+counted, the dashboard listing its album.
 
 Every tag change goes through the journal: `music-librarian undo` restores it.
 """
 import contextlib
-import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -36,7 +35,6 @@ FIELD = "releasetype"
 HEADER = ("# Validated release types, one per line, optionally followed by a colon and the names that",
           "# stand for it, e.g. \"ep: extended play\". Lyrion groups an artist's releases by them.")
 DEFAULT = ("album", "ep", "single", "live", "soundtrack", "remix")
-SUFFIX = re.compile(r"\s+-\s+(ep|single)$", re.IGNORECASE)
 LOOKUP_SECONDS = 3.0   # iTunes' interval, the slowest of the providers asked at once
 LOOKUP_BATCH = 20   # albums looked up before their types are written
 
@@ -132,18 +130,10 @@ def resolve(values, mapping):
     return genres.resolve(values, mapping)
 
 
-def from_title(snaps):
-    """The release type Apple's suffix on an album's title gives ("Song - Single"), "" for none."""
-    title = next((v for snap in snaps for k, vs in (snap or {}).get("tags", {}).items()
-                  if k.lower() == "album" for v in vs if v.strip()), "")
-    suffix = SUFFIX.search(title.strip())
-    return suffix.group(1).lower() if suffix else ""
-
-
 def plan(scan, root, mapping, log, stats, state_dir):
     """([(path, FIELD, None, [validated type])] of the tracks under `scan` whose type the list spells
     otherwise, or that take their album's type, [(folder, [its paths], [their snapshots])] of the albums
-    of no typed track the tracks themselves say nothing of), through the metadata cache; the types the
+    of no typed track), through the metadata cache; the types the
     list does not know logged per album folder."""
     writes, untyped, unknown, albums = [], [], defaultdict(Counter), defaultdict(list)
     for p, snap in repeats.snapshots(scan, root, state_dir, log, stats):
@@ -164,16 +154,11 @@ def plan(scan, root, mapping, log, stats, state_dir):
         empty = [p for p, snap in tracks if not values_of(snap)]
         if not empty:
             continue
-        snaps = [snap for _, snap in tracks]
-        if len(empty) < len(tracks):
-            found = (next(iter(kinds)), "its other tracks") if len(kinds) == 1 and folder not in unknown \
-                else None
-        else:
-            found = (from_title(snaps), "its title") if from_title(snaps) else None
-        if found:
-            writes += filled(folder, empty, found, (root, mapping, log, stats))
-        elif len(empty) == len(tracks):
-            untyped.append((folder, empty, snaps))
+        if len(empty) == len(tracks):
+            untyped.append((folder, empty, [snap for _, snap in tracks]))
+        elif len(kinds) == 1 and folder not in unknown:
+            writes += filled(folder, empty, (next(iter(kinds)), "its other tracks"),
+                             (root, mapping, log, stats))
         else:
             stats["without type"] += len(empty)
     for folder, found in sorted(unknown.items()):
