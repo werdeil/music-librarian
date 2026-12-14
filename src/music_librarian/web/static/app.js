@@ -9,19 +9,30 @@
     });
 }());
 
-// The discs and groupings of an album's tracks, folded until asked for; without script, they stay so.
+// The discs, composers and groupings of an album's tracks that have none, folded until asked for and
+// folded again on a second click; without script, they stay so.
 (function () {
     "use strict";
 
-    document.querySelectorAll("[data-shows-discs]").forEach(function (button) {
-        var table = document.getElementById(button.dataset.showsDiscs);
+    document.querySelectorAll("[data-shows-columns]").forEach(function (button) {
+        var table = document.getElementById(button.dataset.showsColumns);
+        var folded = ["discs", "composers", "groupings"].filter(function (name) {
+            return !table.classList.contains(name);
+        });
+        var cells = table.querySelectorAll("[data-full-row]");
+        var width = cells.length ? cells[0].colSpan : 0;
+        var labels = [button.textContent, button.dataset.fewer];
         button.hidden = false;
         button.addEventListener("click", function () {
-            table.classList.add("discs", "groupings");
-            table.querySelectorAll("[data-full-row]").forEach(function (cell) {
-                cell.colSpan = table.tHead.rows[0].cells.length;
+            var open = button.getAttribute("aria-expanded") !== "true";
+            folded.forEach(function (name) {
+                table.classList.toggle(name, open);
             });
-            button.hidden = true;
+            cells.forEach(function (cell) {
+                cell.colSpan = open ? table.tHead.rows[0].cells.length : width;
+            });
+            button.setAttribute("aria-expanded", String(open));
+            button.textContent = labels[open ? 1 : 0];
         });
     });
 }());

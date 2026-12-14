@@ -193,17 +193,18 @@
 
     <section>
         <h2>{{ m.icon('tracks') }}{{ t.tracks }}</h2>
-        {% if not (discs and groupings) %}
-        <button type="button" data-shows-discs="tracks" hidden>
-            {{- t.show_grouping if discs else t.show_discs if groupings else t.show_discs_grouping }}</button>
+        {% set folded = [t.field_disc if not discs, t.field_composer if not composers, t.field_grouping if not groupings] | select | list %}
+        {% if folded %}
+        <button type="button" data-shows-columns="tracks" data-fewer="{{ t.fewer_columns }}" aria-controls="tracks"
+                aria-expanded="false" title="{{ folded | join(', ') }}" hidden>{{ t.more_columns }}</button>
         {% endif %}
-        {% set width = 8 + (1 if discs else 0) + (1 if groupings else 0) %}
+        {% set width = 10 - folded | length %}
         <div class="table-wrap">
-        <table class="{{ ['tracks', 'discs' if discs, 'groupings' if groupings] | select | join(' ') }}" id="tracks">
+        <table class="{{ ['tracks', 'discs' if discs, 'composers' if composers, 'groupings' if groupings] | select | join(' ') }}" id="tracks">
             <thead>
                 <tr>
                     <th class="t-disc">{{ t.field_disc }}</th><th>{{ t.field_track }}</th><th>{{ t.field_title }}</th>
-                    <th>{{ t.field_artist }}</th><th>{{ t.field_composer }}</th><th class="t-grouping">{{ t.field_grouping }}</th>
+                    <th>{{ t.field_artist }}</th><th class="t-composer">{{ t.field_composer }}</th><th class="t-grouping">{{ t.field_grouping }}</th>
                     <th>{{ t.lyrics }}</th><th title="{{ t.replaygain }}">{{ t.replaygain_short }}</th><th class="t-length">{{ t.duration }}</th><th>{{ t.format }}</th>
                 </tr>
             </thead>
@@ -247,7 +248,7 @@
                     {% endfor %}
                     {% set ns.i = ns.i + 1 %}
                 {% else %}
-                    <td class="t-disc"></td><td colspan="4" class="warning">{{ t.unreadable }} <code>{{ file }}</code></td><td class="t-grouping"></td>
+                    <td class="t-disc"></td><td colspan="3" class="warning">{{ t.unreadable }} <code>{{ file }}</code></td><td class="t-composer"></td><td class="t-grouping"></td>
                 {% endif %}
                     {% set shown = t.lyrics_present if state is sameas true else t.lyrics_instrumental if state
                                    else t.lyrics_awaited if file in awaited else t.lyrics_to_sort if to_sort

@@ -1707,14 +1707,25 @@ table.tracks tr:has(.guest-keep) > td {
     }
 }
 
-table.tracks input.number,
 .album-fields input.number {
     min-width: 3.5rem;
     width: 4rem;
 }
 
+table.tracks input.number {
+    min-width: 0;
+    width: calc(3ch + 1rem + 2px);
+}
+
+@media (min-width: 641px) {
+    table.tracks td:is(.t-disc, .t-track) {
+        width: 1%;
+    }
+}
+
 table.tracks:not(.discs) .t-disc,
 table.tracks:not(.discs) .disc-row,
+table.tracks:not(.composers) .t-composer,
 table.tracks:not(.groupings) .t-grouping {
     display: none;
 }
@@ -1745,7 +1756,7 @@ button[data-track-more][aria-expanded="true"] {
     transform: rotate(180deg);
 }
 
-button[data-shows-discs] {
+button[data-shows-columns] {
     margin-bottom: 0.4rem;
 }
 

@@ -94,7 +94,8 @@ def test_album_page(dashboard):
     assert '<option value="" selected>various values</option>' in page        # one flagged, one not
     assert "Preview the changes" in page and '<code class="muted" title="01 One.flac">FLAC</code>' in page
     assert f'href="/library">{BACK}Library</a>' in page
-    assert '<table class="tracks" id="tracks">' in page and "Discs and grouping</button>" in page   # folded
+    assert '<table class="tracks" id="tracks">' in page                       # no disc, composer nor grouping
+    assert 'title="Disc, Composer, Grouping" hidden>More columns</button>' in page
     assert '<th class="t-length">Duration</th>' in page and 'data-label="Duration">0:00</td>' in page
     assert '<p class="muted">2 tracks · 0 s</p>' in page
     sizes = re.sub(r"\s+", " ", page.split('class="muted cover-sizes">')[1].split("</p>")[0])
@@ -161,18 +162,20 @@ def test_disc_numbers_shown_for_several_discs(dashboard, lib, make_track, tmp_pa
                album="4", track=1, disc=2, disctotal=2)
     scan.run(lib, tmp_path / "state", Log())
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert 'name="t2.disc" value="2"' in page and '<table class="tracks discs" id="tracks">' in page
+    assert '<table class="tracks discs composers" id="tracks">' in page
+    assert 'name="t2.disc" value="2"' in page
     assert "Disc 1" in page and 'name="d2.discsubtitle" value=""' in page
-    assert ">Grouping</button>" in page   # no track has a grouping
+    assert 'title="Grouping" hidden>More columns</button>' in page   # no track has a grouping
 
 
 def test_disc_numbers_shown_while_one_is_missing(dashboard, lib, make_track, tmp_path):
     page = lambda: dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert '<table class="tracks" id="tracks">' in page()                 # one disc, each track numbered 1
+    assert '<table class="tracks composers" id="tracks">' in page()        # one disc, each track numbered 1
     make_track(lib / "Beyonce/4/03 Bonus.m4a", title="Bonus", artist="Beyonce", albumartist="Beyonce",
                album="4", track=3)
     scan.run(lib, tmp_path / "state", Log())
-    assert '<table class="tracks discs" id="tracks">' in page() and 'name="t2.disc" value=""' in page()
+    assert '<table class="tracks discs composers" id="tracks">' in page()
+    assert 'name="t2.disc" value=""' in page()
 
 
 def test_disc_name_once_per_disc(dashboard, lib, tmp_path):
@@ -183,14 +186,16 @@ def test_disc_name_once_per_disc(dashboard, lib, tmp_path):
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
     assert page.count('class="disc-row"') == 1 and 'name="d1.discsubtitle" value="Deluxe"' in page
     assert '<th class="t-grouping">Grouping</th>' in page and 'name="t0.grouping" value="Bonus"' in page
-    assert '<table class="tracks discs groupings" id="tracks">' in page and "data-shows-discs" not in page
+    assert '<table class="tracks discs composers groupings" id="tracks">' in page
+    assert "data-shows-columns" not in page
 
 
 def test_grouping_shown_without_the_discs(dashboard, lib, tmp_path):
     fields.write(lib / "Beyonce/4/01 Run the World.m4a", "grouping", ["Bonus"])
     scan.run(lib, tmp_path / "state", Log())
     page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert '<table class="tracks groupings" id="tracks">' in page and ">Discs</button>" in page
+    assert '<table class="tracks composers groupings" id="tracks">' in page
+    assert 'title="Disc" hidden>More columns</button>' in page
     assert 'colspan="9" data-full-row' in page
 
 
