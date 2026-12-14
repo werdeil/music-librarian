@@ -1717,6 +1717,12 @@ table.tracks input.number {
     width: calc(3ch + 1rem + 2px);
 }
 
+@media (min-width: 641px) {
+    table.tracks td:is(.t-disc, .t-track) {
+        width: 1%;
+    }
+}
+
 table.tracks:not(.discs) .t-disc,
 table.tracks:not(.discs) .disc-row,
 table.tracks:not(.composers) .t-composer,
