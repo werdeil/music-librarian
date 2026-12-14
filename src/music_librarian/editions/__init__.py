@@ -141,6 +141,34 @@ def look_up(album):
     return [], "unavailable" if len(unreachable) == len(providers) else "partly unavailable", unreachable
 
 
+def release_type_of(album):
+    """The release type a pass may write on `album` without asking: (the type, "" when none can be vouched
+    for; "found", "none", or "unavailable" when a provider did not answer and none was found). Only the
+    editions its Discogs id, MBID or barcode names count, else those of its very title and number of
+    tracks; MusicBrainz' and Discogs' types come before iTunes', which calls any release without suffix an
+    album."""
+    if (album.get("discogs") or "").isdigit():
+        try:
+            held = discogs.release(album["discogs"])
+        except ProviderUnavailable as exc:
+            log.warning("editions: discogs unreachable (%s)", exc)
+            held = None
+        if held and held.get("releasetype"):
+            return held["releasetype"], "found"
+    providers = enabled_providers()
+    named_by = album.get("mbid") or album.get("barcode") or (album.get("artist") and album.get("title"))
+    if not providers or not named_by:
+        return "", "none"
+    found, named = _found(providers, album)
+    title = bare_title(album.get("title"))
+    kept = [e for e in found if e["exact"]] or [
+        e for e in found if e["tracks"] == album["tracks"] and bare_title(e["title"]) == title]
+    kind = common_type([e for e in kept if e["sources"] != ["itunes"]]) or common_type(kept)
+    if kind:
+        return kind, "found"
+    return "", "unavailable" if any(editions is None for _, editions in named) else "none"
+
+
 def _found(providers, album):
     """(the editions `providers` [(name, provider)] give of `album`, each with its "sources"; [(name,
     its editions, None when it did not answer)]), every provider asked at once."""

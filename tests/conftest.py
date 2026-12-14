@@ -14,7 +14,7 @@ from mutagen.flac import FLAC, Picture
 from mutagen.id3 import ID3, TALB, TCMP, TCOM, TIT2, TPE1, TPE2, TPOS, TRCK
 from mutagen.mp4 import MP4
 
-from music_librarian import watch
+from music_librarian import releasetypes, watch
 from music_librarian.core.lock import ONE_PASS, SIGNALLED, STOP
 
 CODECS = {".m4a": ["-c:a", "alac", "-movflags", "+faststart"], ".mp3": ["-c:a", "libmp3lame"],
@@ -42,6 +42,8 @@ def clean_env(monkeypatch, tmp_path):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("EDITION_PROVIDERS", "musicbrainz")   # the tests stand in for MusicBrainz alone
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    # the release types enrich and import look up online
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("", "none"))
 
 
 @pytest.fixture(autouse=True)

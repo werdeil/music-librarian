@@ -343,7 +343,7 @@ EN = {
     "opt_covers": "align the covers",
     "opt_lyrics": "look the lyrics up",
     "opt_dates": "cut the dates down to the edition's year",
-    "opt_releasetypes": "align the release types with their list",
+    "opt_releasetypes": "fill the release types in and align them with their list",
     "opt_foreign": "remove the superfluous tags",
     "opt_repeats": "rewrite the fields that repeat a value",
     "opt_split": "split the credits",

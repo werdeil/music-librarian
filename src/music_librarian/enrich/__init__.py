@@ -17,7 +17,8 @@ Each tool only handles what is missing or off:
   - dates:      dates.py, a whole date cut down to its year, the original and
                 recording dates removed (--no-dates to leave them);
   - releasetypes: releasetypes.py, the release types aligned with their validated
-                list (unknown types are reported; --no-releasetypes to leave them);
+                list (unknown types are reported), a missing one filled from the
+                album's tracks or looked up online (--no-releasetypes to leave them);
   - foreign:    foreign.py, the tags other tools leave: MusicBrainz's, AcoustID's
                 and iTunes' (--no-foreign to leave them);
   - repeats:    repeats.py, the fields holding a value twice or several values,
@@ -37,7 +38,7 @@ A dry run reads only the metadata cache and the library's folders, never the
 network nor ffmpeg, each tool once over the whole library: what is decided
 locally (genres from the list, cover files, covers, dates, release types, foreign tags,
 repeats, split, dedupe) is shown change by change, what needs a lookup or a
-measure (ReplayGain, lyrics) is counted, with the time the pass applied would
+measure (ReplayGain, lyrics, release types) is counted, with the time the pass applied would
 take, tool by tool.
 
   music-librarian enrich          # dry run: what each tool would do, how long
@@ -151,7 +152,7 @@ def main(argv=None):
     ap.add_argument("--no-dates", action="store_true",
                     help="without cutting the dates down to their year nor removing the other dates")
     ap.add_argument("--no-releasetypes", action="store_true",
-                    help="without aligning the release types with their list")
+                    help="without filling the release types in nor aligning them with their list")
     ap.add_argument("--no-foreign", action="store_true",
                     help="without removing the tags other tools leave (ids, sort names...)")
     ap.add_argument("--no-repeats", action="store_true",

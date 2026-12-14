@@ -351,7 +351,7 @@ FR = {
     "opt_covers": "aligner les pochettes",
     "opt_lyrics": "chercher les paroles",
     "opt_dates": "ramener les dates à l'année de l'édition",
-    "opt_releasetypes": "aligner les types de sortie sur leur liste",
+    "opt_releasetypes": "compléter les types de sortie et les aligner sur leur liste",
     "opt_foreign": "retirer les tags superflus",
     "opt_repeats": "réécrire les champs qui répètent une valeur",
     "opt_split": "découper les crédits",

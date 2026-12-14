@@ -9,7 +9,7 @@ from datetime import date
 import pytest
 from mutagen.mp4 import MP4, MP4FreeForm
 
-from music_librarian import enrich, importer, scan
+from music_librarian import enrich, importer, releasetypes, scan
 from music_librarian.split import decisions
 from music_librarian.core import runs
 from music_librarian.media import convert, fields
@@ -133,6 +133,17 @@ def test_dates_imported_as_the_year_alone(env, make_track):
     for name in ("01 Un.m4a", "02 Deux.m4a"):
         t = MP4(env.lib / "A/B" / name).tags
         assert t["\xa9day"] == ["2011"] and not [k for k in t.keys() if "DATE" in k or "YEAR" in k]
+
+
+def test_release_type_filled_once_filed(env, make_track, monkeypatch):
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("ep", "found"))
+    make_track(env.inbox / "Album/1.m4a", title="Un", artist="A", album="B", track=1)
+    single = MP4(make_track(env.inbox / "Single/1.m4a", title="Deux", artist="A", album="C", track=1))
+    single["----:com.apple.iTunes:MusicBrainz Album Type"] = [MP4FreeForm(b"single")]
+    single.save()
+    assert env.run("--apply") == 0
+    assert fields.read(env.lib / "A/B/01 Un.m4a")["releasetype"] == ["ep"]
+    assert fields.read(env.lib / "A/C/01 Deux.m4a")["releasetype"] == ["single"]
 
 
 def test_foreign_tags_removed_once_filed(env, make_track):

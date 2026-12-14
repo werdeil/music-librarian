@@ -3,6 +3,7 @@
 import pytest
 
 from music_librarian import releasetypes, scan
+from music_librarian.core.lock import EXIT_STOPPED, STOP
 from music_librarian.core.log import Log
 from music_librarian.media import fields
 from music_librarian.organize.undo import undo
@@ -65,3 +66,75 @@ def test_dry_run_then_apply_then_undo(lib, tmp_path):
     [journal] = (tmp_path / "state/journal").iterdir()
     undo(type("Args", (), {"undo": str(journal), "apply": True})(), lib, tmp_path / "state", Log())
     assert held(lib) == [["extended play"], ["ep"], ["mixtape"], []]
+
+
+@pytest.fixture
+def untyped(tmp_path, make_track):
+    """Four albums: one typed in part, one of a MusicBrainz album type, one of Apple's suffix, one bare."""
+    root = tmp_path / "Music"
+    for n in (1, 2):
+        p = make_track(root / f"A/Part/0{n} T.m4a", title=f"T{n}", artist="A", album="Part", track=n)
+        if n == 1:
+            fields.write(p, "releasetype", ["EP"])
+    make_track(root / "A/Brainz/01 T.flac", title="T", artist="A", album="Brainz", track=1,
+               extra={"MUSICBRAINZ_ALBUMTYPE": "album; live"})
+    make_track(root / "A/Song - Single/01 Song.m4a", title="Song", artist="A", album="Song - Single", track=1)
+    make_track(root / "A/Bare/01 T.m4a", title="T", artist="A", album="Bare", track=1)
+    scan.run(root, tmp_path / "state", Log())
+    return root
+
+
+def kinds(root):
+    return {p.parent.name: fields.read(p)["releasetype"] for p in sorted(root.rglob("*.*"))
+            if p.suffix in (".m4a", ".flac")}
+
+
+def test_an_album_takes_the_type_its_tracks_say_then_the_one_found_online(untyped, tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: asked.append(len(snaps)) or ("single", "found"))
+    lines = []
+    assert run(untyped, tmp_path, lines.append) == 0
+    out = "\n".join(lines)
+    assert 'FILL     "ep" (1 track, its other tracks)  A/Part' in out
+    assert 'FILL     "live" (1 track, MusicBrainz album type)  A/Brainz' in out
+    assert 'FILL     "single" (1 track, its title)  A/Song - Single' in out
+    assert "albums to look up: 1" in out and "estimated time" in out and not asked
+    assert run(untyped, tmp_path, lines.append, apply=True) == 0
+    assert asked == [1]
+    assert kinds(untyped) == {"Part": ["ep"], "Brainz": ["live"], "Song - Single": ["single"],
+                              "Bare": ["single"]}
+
+
+def test_an_album_found_nowhere_is_left_without_type(untyped, tmp_path, monkeypatch):
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("", "unavailable"))
+    lines = []
+    assert run(untyped, tmp_path, lines.append, apply=True) == 0
+    assert "OFFLINE  edition providers unreachable  A/Bare" in lines
+    assert "without type: 1" in "\n".join(lines) and kinds(untyped)["Bare"] == []
+
+
+def test_a_type_outside_the_list_is_not_filled(untyped, tmp_path, monkeypatch):
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("remix", "found"))
+    (tmp_path / "state" / releasetypes.FILE).write_text("album\nep\nsingle\n", encoding="utf-8")
+    lines = []
+    assert run(untyped, tmp_path, lines.append, apply=True) == 0
+    out = "\n".join(lines)
+    assert 'UNLISTED "remix" (found online, not in the list)  A/Bare' in out
+    assert 'UNLISTED "live" (MusicBrainz album type, not in the list)  A/Brainz' in out
+    assert kinds(untyped)["Bare"] == [] and kinds(untyped)["Brainz"] == []
+
+
+def test_the_answers_applied_look_nothing_up(untyped, tmp_path, monkeypatch):
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: pytest.fail("looked up"))
+    lines = []
+    assert releasetypes.run(CreditOptions(root=untyped, apply=True, state_dir=tmp_path / "state"),
+                            lines.append) == 0
+    assert "without type: 1" in "\n".join(lines) and kinds(untyped)["Bare"] == []
+
+
+def test_a_stop_leaves_the_albums_left_for_the_next_pass(untyped, tmp_path, monkeypatch):
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: STOP.set() or ("album", "found"))
+    lines = []
+    assert run(untyped, tmp_path, lines.append, apply=True) == EXIT_STOPPED
+    assert "STOP     requested: 1 album left to look up on the next pass" in lines
+    assert kinds(untyped)["Bare"] == [] and kinds(untyped)["Part"] == ["ep"]
