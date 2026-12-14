@@ -138,12 +138,10 @@ def test_dates_imported_as_the_year_alone(env, make_track):
 def test_release_type_filled_once_filed(env, make_track, monkeypatch):
     monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("ep", "found"))
     make_track(env.inbox / "Album/1.m4a", title="Un", artist="A", album="B", track=1)
-    single = MP4(make_track(env.inbox / "Single/1.m4a", title="Deux", artist="A", album="C", track=1))
-    single["----:com.apple.iTunes:MusicBrainz Album Type"] = [MP4FreeForm(b"single")]
-    single.save()
+    make_track(env.inbox / "Single/1.m4a", title="Deux", artist="A", album="C - Single", track=1)
     assert env.run("--apply") == 0
     assert fields.read(env.lib / "A/B/01 Un.m4a")["releasetype"] == ["ep"]
-    assert fields.read(env.lib / "A/C/01 Deux.m4a")["releasetype"] == ["single"]
+    assert fields.read(env.lib / "A/C - Single/01 Deux.m4a")["releasetype"] == ["single"]
 
 
 def test_foreign_tags_removed_once_filed(env, make_track):

@@ -6,13 +6,12 @@ release-types.txt in the state folder, in the format of the genre list: one vali
 line, optionally followed by a colon and the names that stand for it ("ep: extended play").
 Without a file, the list is DEFAULT; the first answer of the dashboard's review writes it.
 
-enrich runs it after dates and before foreign (--no-releasetypes to leave them), import on the folders
+enrich runs it after dates (--no-releasetypes to leave them), import on the folders
 it files: a type the list names otherwise is rewritten in its validated spelling; a type the list does
 not know is left as it is and reported, for the dashboard's review. A track without a type takes its
-album's (its folder's): the one its other tracks agree on, else the one its MusicBrainz album type or
-Apple's title suffix gives, else, for an album of no typed track, the one its editions agree on, looked
-up online (counted only by a dry run). A track still without one is counted, the dashboard listing its
-album.
+album's (its folder's): the one its other tracks agree on, else the one Apple's title suffix gives,
+else, for an album of no typed track, the one its editions agree on, looked up online (counted only by
+a dry run). A track still without one is counted, the dashboard listing its album.
 
 Every tag change goes through the journal: `music-librarian undo` restores it.
 """
@@ -28,7 +27,6 @@ from music_librarian.core.files import relative
 from music_librarian.core.journal import Journal, finish
 from music_librarian.core.lock import EXIT_LOCKED, STOP, Locked, locked
 from music_librarian.core.log import count, rough
-from music_librarian.editions.common import release_type
 from music_librarian.enrich import genres
 from music_librarian.enrich.common import ESTIMATE, estimate
 from music_librarian.media import credit_tags
@@ -38,7 +36,6 @@ FIELD = "releasetype"
 HEADER = ("# Validated release types, one per line, optionally followed by a colon and the names that",
           "# stand for it, e.g. \"ep: extended play\". Lyrion groups an artist's releases by them.")
 DEFAULT = ("album", "ep", "single", "live", "soundtrack", "remix")
-MUSICBRAINZ = ("musicbrainz_albumtype", "musicbrainz album type")   # their names in a snapshot
 SUFFIX = re.compile(r"\s+-\s+(ep|single)$", re.IGNORECASE)
 LOOKUP_SECONDS = 3.0   # iTunes' interval, the slowest of the providers asked at once
 LOOKUP_BATCH = 20   # albums looked up before their types are written
@@ -135,20 +132,11 @@ def resolve(values, mapping):
     return genres.resolve(values, mapping)
 
 
-def _held(snaps, names):
-    return [v for snap in snaps for k, vs in (snap or {}).get("tags", {}).items() if k.lower() in names
-            for v in vs if v.strip()]
-
-
-def from_musicbrainz(snaps):
-    """The release type the MusicBrainz album type of an album's tracks gives, "" for none."""
-    words = [w for v in _held(snaps, MUSICBRAINZ) for w in re.split(r"[;/,]", v) if w.strip()]
-    return release_type(words[0], words[1:]) if words else ""
-
-
 def from_title(snaps):
     """The release type Apple's suffix on an album's title gives ("Song - Single"), "" for none."""
-    suffix = SUFFIX.search(next(iter(_held(snaps, ("album",))), "").strip())
+    title = next((v for snap in snaps for k, vs in (snap or {}).get("tags", {}).items()
+                  if k.lower() == "album" for v in vs if v.strip()), "")
+    suffix = SUFFIX.search(title.strip())
     return suffix.group(1).lower() if suffix else ""
 
 
@@ -181,8 +169,7 @@ def plan(scan, root, mapping, log, stats, state_dir):
             found = (next(iter(kinds)), "its other tracks") if len(kinds) == 1 and folder not in unknown \
                 else None
         else:
-            found = next(((kind, said) for kind, said in ((from_musicbrainz(snaps), "MusicBrainz album type"),
-                                                          (from_title(snaps), "its title")) if kind), None)
+            found = (from_title(snaps), "its title") if from_title(snaps) else None
         if found:
             writes += filled(folder, empty, found, (root, mapping, log, stats))
         elif len(empty) == len(tracks):
