@@ -205,8 +205,7 @@ def looked_up(albums, mapping, opts, journal, log, stats):
                 continue
             stats["without type"] += len(empty)
             stats["not found" if why == "none" else "unreachable"] += 1
-            line = "NOTFOUND no release type found online" if why == "none" else \
-                "OFFLINE  edition providers unreachable"
+            line = "NOTFOUND no release type found online" if why == "none" else f"OFFLINE  {why} unreachable"
             log(f"{line}  {relative(folder, opts.root)}")
         if credit_tags.rewrite_tags(writes, journal, log, stats) or STOP.is_set():
             log(f"STOP     requested: {count(len(albums) - i, 'album')} left to look up on the next pass")

@@ -91,9 +91,19 @@ def test_unreachable(mb, monkeypatch):
     answers.append(requests.ConnectionError("down"))
     with pytest.raises(ProviderUnavailable):
         musicbrainz.fetch({"artist": "Muse", "title": "Will"})
-    answers += [Answer(503, {}), Answer(503, {})]
+    answers += [Answer(503, {})] * (common.BUSY_TRIES + 1)
     with pytest.raises(ProviderUnavailable):
         musicbrainz.fetch({"artist": "Muse", "title": "Will"})
+    assert not answers
+
+
+def test_busy_asked_again_after_longer_and_longer_waits(mb, monkeypatch):
+    asked, answers = mb
+    slept = []
+    monkeypatch.setattr(common.time, "sleep", slept.append)
+    answers += [Answer(503, {}), Answer(503, {}), Answer(503, {}), Answer(200, {"releases": [RELEASE]})]
+    assert len(musicbrainz.fetch({"artist": "Muse", "title": "Will"})) == 1
+    assert len(asked) == 4 and [w for w in slept if w >= 2] == [2.0, 4.0, 8.0]
 
 
 @pytest.mark.parametrize("headers, waited", [({"Retry-After": "3"}, 3.0), ({}, 2.0),

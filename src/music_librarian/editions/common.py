@@ -9,7 +9,8 @@ from music_librarian.lyrics.matching import fold_name
 
 TIMEOUT = 15
 BUSY = (429, 503)   # the provider's rate limit: asked once more after the wait it names
-BUSY_WAIT = (2.0, 10.0)   # the wait without a Retry-After, and the longest one taken
+BUSY_WAIT = (2.0, 10.0)   # the first wait without a Retry-After, doubled at each try, and the longest one
+BUSY_TRIES = 3   # the times a busy provider is asked again
 VARIOUS_ARTISTS = "Various Artists"
 # The artist of a compilation on MusicBrainz, on Discogs, and in Apple's stores, in their languages
 VARIOUS = frozenset(fold_name(name) for name in (
@@ -29,11 +30,12 @@ class ProviderUnavailable(Exception):
     """A provider could not be reached, as opposed to having no edition to give."""
 
 
-def _wait_asked(response):
+def _wait_asked(response, tried=0):
+    default = BUSY_WAIT[0] * 2 ** tried
     try:
-        wait = float(response.headers.get("Retry-After", BUSY_WAIT[0]))
+        wait = float(response.headers.get("Retry-After", default))
     except ValueError:
-        wait = BUSY_WAIT[0]
+        wait = default
     return min(max(wait, 0.0), BUSY_WAIT[1])
 
 
@@ -58,11 +60,14 @@ def _get(url, params, last, interval, headers):
 
 def get_json(url, params, last, interval, headers=None):
     """The JSON `url` answers with, None for what it does not know (400, 404), asked at most once
-    every `interval` seconds, `last` holding when it last was ([monotonic time]), and once more
-    when the provider says it is busy. Raises ProviderUnavailable."""
+    every `interval` seconds, `last` holding when it last was ([monotonic time]), and up to
+    BUSY_TRIES times more, each after a longer wait, while the provider says it is busy. Raises
+    ProviderUnavailable."""
     r = _get(url, params, last, interval, headers)
-    if r.status_code in BUSY:
-        time.sleep(_wait_asked(r))
+    for tried in range(BUSY_TRIES):
+        if r.status_code not in BUSY:
+            break
+        time.sleep(_wait_asked(r, tried))
         r = _get(url, params, last, interval, headers)
     if r.status_code in (400, 404):
         return None

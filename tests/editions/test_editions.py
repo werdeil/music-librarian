@@ -146,7 +146,7 @@ def of_type(kind, title="B", tracks=2, exact=False):
     ([of_type("single", tracks=5), of_type("ep", title="Other")], [], ("", "none")),   # not the album's own
     ([of_type("single", tracks=5, exact=True), of_type("ep")], [], ("single", "found")),   # its MBID first
     ([of_type("")], [], ("", "none")),
-    (DOWN, [], ("", "unavailable")),
+    (DOWN, [], ("", "musicbrainz (down)")),
 ])
 def test_release_type_of(monkeypatch, brainz, store, expected):
     def provider(answer):

@@ -100,10 +100,10 @@ def test_an_album_takes_the_type_its_tracks_say_then_the_one_found_online(untype
 
 
 def test_an_album_found_nowhere_is_left_without_type(untyped, tmp_path, monkeypatch):
-    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("", "unavailable"))
+    monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("", "musicbrainz (HTTP 503)"))
     lines = []
     assert run(untyped, tmp_path, lines.append, apply=True) == 0
-    assert "OFFLINE  edition providers unreachable  A/Bare" in lines
+    assert "OFFLINE  musicbrainz (HTTP 503) unreachable  A/Bare" in lines
     assert "without type: 1" in "\n".join(lines) and kinds(untyped)["Bare"] == []
 
 
