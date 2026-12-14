@@ -356,6 +356,7 @@ FR = {
     "opt_repeats": "valeurs répétées",
     "opt_split": "découpage",
     "opt_dedupe": "alias d'artistes",
+    "group_toggle": "Cocher ou décocher toute la partie",
     "group_read": "Avant tout",
     "group_fill": "Compléter",
     "group_tidy": "Mettre au propre",

@@ -348,6 +348,7 @@ EN = {
     "opt_repeats": "repeated values",
     "opt_split": "split",
     "opt_dedupe": "artist aliases",
+    "group_toggle": "Tick or untick the whole group",
     "group_read": "First",
     "group_fill": "Fill in",
     "group_tidy": "Tidy up",
