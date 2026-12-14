@@ -1715,6 +1715,7 @@ table.tracks input.number,
 
 table.tracks:not(.discs) .t-disc,
 table.tracks:not(.discs) .disc-row,
+table.tracks:not(.composers) .t-composer,
 table.tracks:not(.groupings) .t-grouping {
     display: none;
 }
@@ -1745,7 +1746,7 @@ button[data-track-more][aria-expanded="true"] {
     transform: rotate(180deg);
 }
 
-button[data-shows-discs] {
+button[data-shows-columns] {
     margin-bottom: 0.4rem;
 }
 

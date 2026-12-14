@@ -9,15 +9,16 @@
     });
 }());
 
-// The discs and groupings of an album's tracks, folded until asked for; without script, they stay so.
+// The discs, composers and groupings of an album's tracks, folded until asked for; without script,
+// they stay so.
 (function () {
     "use strict";
 
-    document.querySelectorAll("[data-shows-discs]").forEach(function (button) {
-        var table = document.getElementById(button.dataset.showsDiscs);
+    document.querySelectorAll("[data-shows-columns]").forEach(function (button) {
+        var table = document.getElementById(button.dataset.showsColumns);
         button.hidden = false;
         button.addEventListener("click", function () {
-            table.classList.add("discs", "groupings");
+            table.classList.add("discs", "composers", "groupings");
             table.querySelectorAll("[data-full-row]").forEach(function (cell) {
                 cell.colSpan = table.tHead.rows[0].cells.length;
             });

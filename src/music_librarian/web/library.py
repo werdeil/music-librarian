@@ -859,9 +859,9 @@ def discs_shown(tracks):
             or common(tracks)["disctotal"] not in ("", "1"))
 
 
-def has_groupings(tracks):
-    """Whether the album page opens with the groupings shown: when a track has one."""
-    return any(values and values["grouping"] for _, values in tracks)
+def filled(tracks, field):
+    """Whether the album page opens with a column shown: when a track has a value in it."""
+    return any(values and values[field] for _, values in tracks)
 
 
 def seen_state(tracks):
