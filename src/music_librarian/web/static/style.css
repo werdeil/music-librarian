@@ -277,6 +277,32 @@ main section > :last-child {
     color: var(--text-bright);
 }
 
+.activity[open] summary {
+    position: relative;
+    z-index: 2;
+    border-color: var(--accent-color);
+    background: var(--accent-color);
+    color: var(--text-on-accent);
+}
+
+.activity[open] summary .spinner {
+    border-color: rgb(0 0 0 / 25%);
+    border-top-color: var(--text-on-accent);
+}
+
+.activity[open] summary::after {
+    position: absolute;
+    top: calc(100% + 0.7rem - 6px);
+    left: calc(50% - 6px);
+    width: 12px;
+    height: 12px;
+    border-top: 1px solid var(--accent-color);
+    border-left: 1px solid var(--accent-color);
+    background: var(--surface);
+    transform: rotate(45deg);
+    content: "";
+}
+
 .activity summary .num {
     font-variant-numeric: tabular-nums;
 }
@@ -290,11 +316,12 @@ main section > :last-child {
     right: 0;
     z-index: 1;
     width: min(24rem, calc(100vw - 2rem));
-    margin-top: 0.4rem;
+    margin-top: 0.7rem;
     padding: 0.4rem 0.9rem;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--accent-color);
     border-radius: 8px;
     background: var(--surface);
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%), 0 12px 32px rgb(0 0 0 / 55%);
 }
 
 .activity-items {
@@ -414,6 +441,10 @@ progress.building::-moz-progress-bar {
     .spinner {
         animation: none;
         border-color: var(--accent-color);
+    }
+
+    .activity[open] summary .spinner {
+        border-color: var(--text-on-accent);
     }
 }
 

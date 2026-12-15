@@ -180,6 +180,29 @@
     });
 }());
 
+// The panel of the passes closes on a click outside it or on Escape.
+(function () {
+    "use strict";
+
+    function open() {
+        return document.querySelector("#activity details[open]");
+    }
+
+    document.addEventListener("click", function (event) {
+        var details = open();
+        if (details && !details.contains(event.target)) {
+            details.open = false;
+        }
+    });
+    document.addEventListener("keydown", function (event) {
+        var details = open();
+        if (details && event.key === "Escape") {
+            details.open = false;
+            details.querySelector("summary").focus();
+        }
+    });
+}());
+
 // The parts of a page kept up to date (the passes running, the Library section); an open panel stays open.
 (function () {
     "use strict";
