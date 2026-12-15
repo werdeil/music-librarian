@@ -112,8 +112,9 @@
     });
 }());
 
-// A pass card opens its options in a dialog, each warning shown while its box makes the pass long;
-// without script, the card submits the options as ticked by default.
+// A pass card opens its options in a dialog, each warning shown while its box makes the pass long, a
+// group's title ticking all its boxes, or unticking them once all are; without script, the card submits
+// the options as ticked by default.
 (function () {
     "use strict";
 
@@ -140,6 +141,14 @@
             }
         });
         dialog.addEventListener("change", update);
+        dialog.querySelectorAll("[data-toggles-group]").forEach(function (title) {
+            title.addEventListener("click", function () {
+                var boxes = title.parentElement.querySelectorAll("input[type=checkbox]");
+                var tick = Array.prototype.some.call(boxes, function (box) { return !box.checked; });
+                boxes.forEach(function (box) { box.checked = tick; });
+                update();
+            });
+        });
         dialog.addEventListener("close", function () { form.reset(); });
         dialog.querySelector("[data-closes-dialog]").addEventListener("click", function () {
             dialog.close();

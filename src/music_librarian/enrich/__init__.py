@@ -17,7 +17,8 @@ Each tool only handles what is missing or off:
   - dates:      dates.py, a whole date cut down to its year, the original and
                 recording dates removed (--no-dates to leave them);
   - releasetypes: releasetypes.py, the release types aligned with their validated
-                list (unknown types are reported; --no-releasetypes to leave them);
+                list (unknown types are reported), a missing one filled from the
+                album's tracks or looked up online (--no-releasetypes to leave them);
   - foreign:    foreign.py, the tags other tools leave: MusicBrainz's, AcoustID's
                 and iTunes' (--no-foreign to leave them);
   - repeats:    repeats.py, the fields holding a value twice or several values,
@@ -37,7 +38,7 @@ A dry run reads only the metadata cache and the library's folders, never the
 network nor ffmpeg, each tool once over the whole library: what is decided
 locally (genres from the list, cover files, covers, dates, release types, foreign tags,
 repeats, split, dedupe) is shown change by change, what needs a lookup or a
-measure (ReplayGain, lyrics) is counted, with the time the pass applied would
+measure (ReplayGain, lyrics, release types) is counted, with the time the pass applied would
 take, tool by tool.
 
   music-librarian enrich          # dry run: what each tool would do, how long
@@ -83,6 +84,9 @@ ORDER = ("genres", "replaygain", "cover-files", "covers", "lyrics", "dates", "re
          "repeats", "split", "dedupe")
 SUMMARY_TITLE = re.compile(r"^--- (.+) summary ---$")
 SUMMARY_LINE = re.compile(r"^\s*(.+?): (.*)$")
+# the counts of a step's summary that say what it does or would do, repeated in the pass's summary
+WORK = re.compile(r"(.+ )?to (look up|rewrite|remove|cut|clean|split)|re-tagged|without gain|filled|written|"
+                  r"tagged")
 
 
 def enrichers():
@@ -151,7 +155,7 @@ def main(argv=None):
     ap.add_argument("--no-dates", action="store_true",
                     help="without cutting the dates down to their year nor removing the other dates")
     ap.add_argument("--no-releasetypes", action="store_true",
-                    help="without aligning the release types with their list")
+                    help="without filling the release types in nor aligning them with their list")
     ap.add_argument("--no-foreign", action="store_true",
                     help="without removing the tags other tools leave (ids, sort names...)")
     ap.add_argument("--no-repeats", action="store_true",
@@ -252,6 +256,29 @@ class ToolOutput:
             self.log(f"{'time':>20}: {rough(spent)}")
 
 
+class StepOutput:
+    """The log of one step run in this process: its lines passed on to `log`, the `key: value` lines of
+    its summary kept in `counts` and its estimate in `seconds`."""
+
+    def __init__(self, log):
+        self.log, self.counts, self.seconds, self.in_summary = log, {}, 0, False
+
+    def __call__(self, line):
+        self.log(line)
+        if (found := ESTIMATE_LINE.match(line)):
+            self.seconds += int(found[1])
+        elif SUMMARY_TITLE.match(line.strip()):
+            self.in_summary = True
+        elif self.in_summary and (pair := SUMMARY_LINE.match(line)):
+            self.counts[pair[1]] = pair[2]
+
+
+def work_of(counts):
+    """{key: count} of what a step's summary `counts` say it does or would do."""
+    return {key: int(value) for key, value in counts.items()
+            if WORK.fullmatch(key) and str(value).isdigit() and int(value)}
+
+
 def progress(name, i, batches, done, total, started):
     """The PROGRESS line after batch i of `batches`, `done` folders of `total` behind."""
     spent = time.time() - started
@@ -261,7 +288,7 @@ def progress(name, i, batches, done, total, started):
 
 def tool_batches(name, cmd, batches, env, log):
     """Run the tool `name` on each batch; (the names of its failed batches, the estimate it
-    printed in seconds), or None once stopped."""
+    printed in seconds, its summary counts), or None once stopped."""
     out, failed, started, done = ToolOutput(log), [], time.time(), 0
     total = sum(map(len, batches))
     for i, batch in enumerate(batches, 1):
@@ -290,7 +317,7 @@ def tool_batches(name, cmd, batches, env, log):
         if len(batches) > 1:
             log(progress(name, i, len(batches), done, total, started))
     out.summary(time.time() - started if len(batches) > 1 else None)
-    return failed, out.seconds
+    return failed, out.seconds, out.counts
 
 
 def enrich_all(opts, log):
@@ -301,9 +328,9 @@ def enrich_all(opts, log):
     env = tool_env(opts)
     batches = ([dirs[i:i + opts.batch] for i in range(0, len(dirs), opts.batch)] if opts.apply
                else [[opts.root]] if dirs else [])
-    log(f"[{'APPLY' if opts.apply else 'DRY-RUN'}] enriching {opts.root}: "
-        f"{count(len(dirs), 'folder')}, {count(len(batches), 'batch', 'batches')}")
     tools = {name: cmd for name, cmd in enrichers() if name not in opts.left_out}
+    log(f"[{'APPLY' if opts.apply else 'DRY-RUN'}] enriching {opts.root}: {count(len(dirs), 'folder')}"
+        + (f", {count(len(batches), 'batch', 'batches')}" if tools else ""))
     in_process = {name: (tag_pass, pass_options) for name, wanted, tag_pass, pass_options in (
         ("cover-files", "covers" in tools, cover_files.cover_files_pass, CreditOptions),
         ("dates", opts.dates, dates.dates_pass, CreditOptions),
@@ -313,38 +340,49 @@ def enrich_all(opts, log):
         ("split", opts.split, split.split_pass, split.Options),
         ("dedupe", opts.dedupe, dedupe.dedupe_pass, dedupe.Options)) if wanted}
     steps = [name for name in ORDER if name in tools or name in in_process]
-    failed, estimated = [], {}
+    failed, estimated, work = [], {}, {}
     for rank, name in enumerate(steps, 1):
         log(f"ENRICH   ({name})  step {rank}/{len(steps)}")
         if name in in_process:
             tag_pass, pass_options = in_process[name]
-            code = tag_pass(pass_options(root=opts.root, apply=opts.apply, state_dir=opts.state_dir), log)
+            out = StepOutput(log)
+            code = tag_pass(pass_options(root=opts.root, apply=opts.apply, state_dir=opts.state_dir), out)
             if code == EXIT_STOPPED:
                 return EXIT_STOPPED
             if code:
                 failed.append(name)
+            work[name] = work_of(out.counts)
+            if out.seconds:
+                estimated[name] = out.seconds
             continue
         cmd = tools[name] if opts.apply else [*tools[name], DRY[name]]
         outcome = tool_batches(name, cmd, batches, env, log)
         if outcome is None:
             return EXIT_STOPPED
         failed += outcome[0]
+        work[name] = work_of(outcome[2])
         if outcome[1]:
             estimated[name] = outcome[1]
     with MetadataCache(opts.state_dir) as cache:
         removed = cache.prune(opts.root, files)
-    log("\n--- Enrichment summary ---")
-    log(f"{'folders':>20}: {len(dirs)}")
+    added = {}
+    for done in work.values():
+        for key, n in done.items():
+            added[key] = added.get(key, 0) + n
+    shown = list(added.items()) or [("changes", 0)]
     if removed:
-        log(f"{'gone from cache':>20}: {removed}")
+        shown.append(("gone from cache", removed))
     if failed:
-        log(f"{'failed batches':>20}: {len(failed)} ({', '.join(sorted(set(failed)))})")
-    for name, seconds in estimated.items():
-        log(f"{name + ' time':>20}: {rough(seconds)}")
+        shown.append(("failed batches", f"{len(failed)} ({', '.join(sorted(set(failed)))})"))
+    shown += [(name + " time", rough(seconds)) for name, seconds in estimated.items()]
     if estimated:
-        log(f"{ESTIMATE:>20}: {rough(sum(estimated.values()))}")
+        shown.append((ESTIMATE, rough(sum(estimated.values()))))
     if opts.apply:
-        log(f"{'time':>20}: {rough(time.time() - started)}")
+        shown.append(("time", rough(time.time() - started)))
+    if shown:
+        log("\n--- Enrichment summary ---")
+        for key, value in shown:
+            log(f"{key:>20}: {value}")
     # the weekly slot is skipped once this stamp is newer: a pass leaving a tool out leaves it
     if opts.apply and not opts.left_out:
         write_stamp(opts.state_dir, LAST_RUN, started)

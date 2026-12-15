@@ -134,3 +134,36 @@ def test_an_album_holding_its_discogs_id_is_that_release_alone(monkeypatch):
         raise DOWN
     monkeypatch.setattr(editions.discogs, "release", down)
     assert editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})[1] == "none"
+
+
+def of_type(kind, title="B", tracks=2, exact=False):
+    return dict(edition(title=title, tracks=tracks, exact=exact), releasetype=kind)
+
+
+@pytest.mark.parametrize("brainz, store, expected", [
+    ([of_type("live")], [of_type("album")], ("live", "found")),   # iTunes' plain album comes last
+    ([], [of_type("ep")], ("ep", "found")),
+    ([of_type("single", tracks=5), of_type("ep", title="Other")], [], ("", "none")),   # not the album's own
+    ([of_type("single", tracks=5, exact=True), of_type("ep")], [], ("single", "found")),   # its MBID first
+    ([of_type("")], [], ("", "none")),
+    (DOWN, [], ("", "musicbrainz (down)")),
+])
+def test_release_type_of(monkeypatch, brainz, store, expected):
+    def provider(answer):
+        def ask(_album):
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        return ask
+    monkeypatch.setenv("EDITION_PROVIDERS", "musicbrainz,itunes")
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", provider(brainz))
+    monkeypatch.setitem(editions.PROVIDERS, "itunes", provider(store))
+    assert editions.release_type_of({"artist": "A", "title": "B", "tracks": 2}) == expected
+
+
+def test_release_type_of_a_discogs_release_held(monkeypatch):
+    monkeypatch.setattr(editions.discogs, "release", lambda rid: of_type("ep", exact=True))
+    monkeypatch.setattr(editions, "PROVIDERS", {"musicbrainz": lambda album: pytest.fail("asked")})
+    held = {"artist": "A", "title": "B", "tracks": 2, "discogs": "11"}
+    assert editions.release_type_of(held) == ("ep", "found")
+    assert editions.release_type_of({"artist": "A", "title": "", "tracks": 2}) == ("", "none")

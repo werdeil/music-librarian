@@ -1,6 +1,8 @@
 """What the lyrics providers share: who they say they are, and how they fail."""
+from music_librarian import __version__
 
-USER_AGENT = "music-librarian (https://github.com/werdeil/music-librarian)"
+# MusicBrainz serves an application/version and a contact first, and turns a vaguer agent away when busy
+USER_AGENT = f"music-librarian/{__version__} ( https://github.com/werdeil/music-librarian )"
 # A browser-like UA avoids being blocked by the Musixmatch desktop endpoint or
 # NetEase.
 BROWSER_UA = (

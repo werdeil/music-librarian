@@ -128,7 +128,7 @@ def look_up(album):
     providers = enabled_providers()
     if not providers:
         return [], "none", []
-    found, named = _found(providers, album)
+    found, named, _ = _found(providers, album)
     unreachable = [name for name, editions in named if editions is None]
     if found:
         answered = tuple(name for name, editions in named if editions)
@@ -141,15 +141,46 @@ def look_up(album):
     return [], "unavailable" if len(unreachable) == len(providers) else "partly unavailable", unreachable
 
 
+def release_type_of(album):
+    """The release type a pass may write on `album` without asking: (the type, "" when none can be vouched
+    for; "found", "none", or, when a provider did not answer and none was found, which and why:
+    "musicbrainz (HTTP 503)"). Only the
+    editions its Discogs id, MBID or barcode names count, else those of its very title and number of
+    tracks; MusicBrainz' and Discogs' types come before iTunes', which calls any release without suffix an
+    album."""
+    if (album.get("discogs") or "").isdigit():
+        try:
+            held = discogs.release(album["discogs"])
+        except ProviderUnavailable as exc:
+            log.warning("editions: discogs unreachable (%s)", exc)
+            held = None
+        if held and held.get("releasetype"):
+            return held["releasetype"], "found"
+    providers = enabled_providers()
+    named_by = album.get("mbid") or album.get("barcode") or (album.get("artist") and album.get("title"))
+    if not providers or not named_by:
+        return "", "none"
+    found, _, failed = _found(providers, album)
+    title = bare_title(album.get("title"))
+    kept = [e for e in found if e["exact"]] or [
+        e for e in found if e["tracks"] == album["tracks"] and bare_title(e["title"]) == title]
+    kind = common_type([e for e in kept if e["sources"] != ["itunes"]]) or common_type(kept)
+    if kind:
+        return kind, "found"
+    return "", ", ".join(f"{name} ({why})" for name, why in failed) or "none"
+
+
 def _found(providers, album):
     """(the editions `providers` [(name, provider)] give of `album`, each with its "sources"; [(name,
-    its editions, None when it did not answer)]), every provider asked at once."""
+    its editions, None when it did not answer)]; [(name, why)] of those that did not), every provider
+    asked at once."""
     if not providers:
-        return [], []
+        return [], [], []
     with ThreadPoolExecutor(len(providers)) as pool:
         answers = list(pool.map(lambda named: _ask(*named, album), providers))
-    named = [(name, editions) for (name, _), editions in zip(providers, answers)]
-    return [dict(e, sources=[name]) for name, editions in named for e in editions or []], named
+    named = [(name, editions) for (name, _), (editions, _) in zip(providers, answers)]
+    failed = [(name, why) for (name, _), (_, why) in zip(providers, answers) if why]
+    return [dict(e, sources=[name]) for name, editions in named for e in editions or []], named, failed
 
 
 def common_type(editions):
@@ -159,9 +190,9 @@ def common_type(editions):
 
 
 def _ask(name, provider, album):
-    """The provider's editions of `album`, None when it does not answer."""
+    """(The provider's editions of `album`, None when it does not answer; why it did not, else "")."""
     try:
-        return provider(album)
+        return provider(album), ""
     except ProviderUnavailable as exc:
         log.warning("editions: %s unreachable (%s)", name, exc)
-        return None
+        return None, str(exc)

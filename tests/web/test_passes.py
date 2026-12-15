@@ -10,7 +10,7 @@ from music_librarian.core import runs
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, resume
 from music_librarian.core.log import Log
 from music_librarian.web import app as web
-from music_librarian.web.passes import DONE, QUEUED, Request, Requests, passes
+from music_librarian.web.passes import DONE, OPTION_GROUPS, OPTIONS, QUEUED, Request, Requests, passes
 
 EN = {"Accept-Language": "en"}
 
@@ -219,8 +219,13 @@ def test_run_page_shows_the_boxes_ticked(library):
     [request] = requests.pending()
     runs.recorded(lambda: 0, Log(), state, "enrich", False, "web", request)
     page = client.get(f"/runs/{runs.recent(state)[0]['id']}", headers=EN).get_data(as_text=True)
-    assert ("<dt>Options</dt><dd>first read even the unchanged files, "
-            "align the genres with the validated list, look the lyrics up</dd>") in page
+    assert "<dt>Options</dt><dd>read every file again, genres, lyrics</dd>" in page
+
+
+def test_every_option_shown_in_one_group():
+    for command, groups in OPTION_GROUPS.items():
+        grouped = [name for _, names in groups for name in names]
+        assert sorted(grouped) == sorted(OPTIONS[command])
 
 
 def test_cancel_a_queued_request(tmp_path, requests):

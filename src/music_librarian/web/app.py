@@ -29,7 +29,7 @@ from music_librarian.web.common import (LASTING, compressed, kept_collection, pl
                                         validated_genres, when)
 from music_librarian.web.history import duration, shown, stoppable, to_check
 from music_librarian.web.i18n import TRANSLATIONS, pick_lang
-from music_librarian.web.passes import LONG_WHEN, OPTIONS
+from music_librarian.web.passes import LONG_WHEN, OPTION_GROUPS, OPTIONS
 
 BACKGROUND = "#212121"
 HOME_PASSES = ("import", "organize", "enrich", "scan")
@@ -266,6 +266,7 @@ def create_app(ctx: Context, build_now=False):
             "home.html", **to_do(inbox), latest=latest, schedule=schedule, problems=problems,
             inbox=inbox,
             passes={command: OPTIONS[command] for command in home_passes()}, long_when=LONG_WHEN,
+            option_groups=OPTION_GROUPS,
             env=environment(ctx), deezer_keys=deezer_config.keys_set(),
             deezer_ready=deezer_config.enabled(state_dir=ctx.state_dir),
             upload=dict(extensions=sorted(uploads.SENT_EXT), junk=sorted(JUNK_NAMES),

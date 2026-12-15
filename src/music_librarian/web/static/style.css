@@ -810,6 +810,29 @@ table.schedule td.row-chevron {
     margin-top: 0.7rem;
 }
 
+.pass-group {
+    display: block;
+    margin: 1.1rem 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.pass-group:hover,
+.pass-group:focus-visible {
+    color: var(--text-bright);
+}
+
+.pass-group + label {
+    margin-top: 0.4rem;
+}
+
 .pass-warning {
     margin: 0.2rem 0 0 1.6rem;
     font-size: var(--fs-sm);

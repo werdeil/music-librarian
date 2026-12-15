@@ -56,13 +56,18 @@
                         <dialog class="pass-dialog">
                             <h3>{{ t.passes[command] }}</h3>
                             <p class="pass-sub">{{ t.card_scan if command == 'scan' else t.card_preview }}</p>
-                            {% for name in names %}
+                            {% for group, grouped in option_groups.get(command, [('', names)]) %}
+                            <div class="pass-boxes">
+                            {% if group %}<button type="button" class="pass-group" data-toggles-group title="{{ t.group_toggle }}">{{ t['group_' ~ group] }}</button>{% endif %}
+                            {% for name in grouped %}
                             {% set box = name[3:] if name.startswith('no_') else name %}
                             <label><input type="checkbox" name="{{ box }}" value="1"
                                 {%- if name == 'since' or box != name %} checked{% endif %}> {{ t['opt_' ~ box] }}</label>
                             {% if box in long_when %}
                             <p class="pass-warning" data-long="{{ box }}" data-long-when="{{ 'checked' if long_when[box] else 'unchecked' }}" hidden>{{ t['long_' ~ box] }}</p>
                             {% endif %}
+                            {% endfor %}
+                            </div>
                             {% endfor %}
                             <div class="actions">
                                 <button type="submit" class="primary" autofocus>{{ m.icon('start' if command == 'scan' else 'preview') }}{{ t.start_button if command == 'scan' else t.start_dry_run }}</button>
