@@ -44,6 +44,14 @@ testpaths = ["tests"]
 # the test folders mirror the package: keep them out of sys.path
 addopts = "--import-mode=importlib"
 
+[tool.coverage.run]
+source = ["music_librarian"]
+
+[tool.coverage.report]
+fail_under = 94
+show_missing = true
+skip_covered = true
+
 # pylint src tests, with the package installed (pip install -e .)
 [tool.pylint."messages control"]
 # Documented through module docstrings and comments where they add

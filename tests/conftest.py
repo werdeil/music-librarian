@@ -19,6 +19,7 @@ from mutagen.mp4 import MP4
 
 from music_librarian import releasetypes, watch
 from music_librarian.core.lock import ONE_PASS, SIGNALLED, STOP
+from music_librarian.web.i18n import TRANSLATIONS
 
 CODECS = {".m4a": ["-c:a", "alac", "-movflags", "+faststart"], ".mp3": ["-c:a", "libmp3lame"],
           ".flac": ["-c:a", "flac"]}
@@ -104,6 +105,28 @@ def no_thread_left():
     running = sorted(t.name for t in left if t.is_alive())
     if running:
         pytest.fail(f"threads still running after the test: {', '.join(running)}")
+
+
+class MissingKey(Exception):
+    """Not a LookupError, which Jinja would render as an empty string."""
+
+
+@pytest.fixture(autouse=True)
+def no_missing_string(monkeypatch):
+    """A string of the dashboard missing from its language fails the test, even on a page that
+    caught the error."""
+    missing = []
+
+    class Strings(dict):
+        def __missing__(self, key):
+            missing.append(key)
+            raise MissingKey(f"no string {key!r}")
+
+    for lang, strings in list(TRANSLATIONS.items()):
+        monkeypatch.setitem(TRANSLATIONS, lang, Strings(strings))
+    yield
+    if missing:
+        pytest.fail(f"strings missing from web/i18n: {', '.join(sorted(set(missing)))}")
 
 
 @pytest.fixture(autouse=True)
