@@ -128,9 +128,9 @@ def static_stamp(folder, filename):
         return ""
 
 
-def create_app(ctx: Context, build_now=False):
+def create_app(ctx: Context, build_now=False, stopped: threading.Event | None = None):
     """The dashboard's app; with `build_now`, its lists start building at once, else on the
-    first request."""
+    first request, and its covers are kept warm until `stopped` is set."""
     app = Flask(__name__)
     token = security.register(app, ctx)
     index = library.Index(ctx.root, ctx.state_dir)
@@ -325,8 +325,8 @@ def create_app(ctx: Context, build_now=False):
     if build_now:
         start_builds()
         threading.Thread(target=compile_templates, args=(app,), name="web-templates", daemon=True).start()
-        threading.Thread(target=thumbs.keep_warm, args=(ctx.root, ctx.state_dir, index), name="web-thumbs",
-                         daemon=True).start()
+        threading.Thread(target=thumbs.keep_warm, name="web-thumbs", daemon=True,
+                         args=(ctx.root, ctx.state_dir, index, stopped or threading.Event())).start()
     return app
 
 

@@ -1,11 +1,14 @@
 # pylint: disable=redefined-outer-name,unused-argument  # pytest fixtures
+import ipaddress
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -16,9 +19,11 @@ from mutagen.mp4 import MP4
 
 from music_librarian import releasetypes, watch
 from music_librarian.core.lock import ONE_PASS, SIGNALLED, STOP
+from music_librarian.web.i18n import TRANSLATIONS
 
 CODECS = {".m4a": ["-c:a", "alac", "-movflags", "+faststart"], ".mp3": ["-c:a", "libmp3lame"],
           ".flac": ["-c:a", "flac"]}
+THREAD_PATIENCE = 10   # s for the threads of a test to end once it has
 LYRION_SCHEMA = """
 CREATE TABLE tracks_persistent (
   id INTEGER PRIMARY KEY AUTOINCREMENT, url text NOT NULL, musicbrainz_id varchar(40),
@@ -44,6 +49,84 @@ def clean_env(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
     # the release types enrich and import look up online
     monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("", "none"))
+
+
+def _loopback(host):
+    if host in (None, "localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(str(host).split("%", maxsplit=1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Tests reach no host but this one: an attempt fails the test, even one the code swallows."""
+    reached = []
+    connect, connect_ex, getaddrinfo = socket.socket.connect, socket.socket.connect_ex, socket.getaddrinfo
+
+    def refused(host):
+        reached.append(host)
+        return OSError(f"the tests reach no network: {host}")
+
+    def guarded(original):
+        def call(sock, address):
+            if sock.family in (socket.AF_INET, socket.AF_INET6) and not _loopback(address[0]):
+                raise refused(address[0])
+            return original(sock, address)
+        return call
+
+    def resolve(host, *args, **kwargs):
+        if not _loopback(host):
+            raise refused(host)
+        return getaddrinfo(host, *args, **kwargs)
+
+    for var in ("http_proxy", "https_proxy", "all_proxy"):   # a proxy on this host would let them through
+        monkeypatch.delenv(var, raising=False)
+        monkeypatch.delenv(var.upper(), raising=False)
+    monkeypatch.setattr(socket.socket, "connect", guarded(connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", guarded(connect_ex))
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    yield
+    if reached:
+        pytest.fail(f"the test reached the network: {', '.join(map(str, sorted(set(reached))))}")
+
+
+@pytest.fixture(autouse=True)
+def no_thread_left():
+    """A thread a test starts ends with it: one left running would write to a folder already gone."""
+    before = set(threading.enumerate())
+    yield
+    deadline = time.monotonic() + THREAD_PATIENCE
+    while (left := [t for t in threading.enumerate() if t not in before]) and time.monotonic() < deadline:
+        for thread in left:   # one may start another as it ends
+            thread.join(max(deadline - time.monotonic(), 0))
+    running = sorted(t.name for t in left if t.is_alive())
+    if running:
+        pytest.fail(f"threads still running after the test: {', '.join(running)}")
+
+
+class MissingKey(Exception):
+    """Not a LookupError, which Jinja would render as an empty string."""
+
+
+@pytest.fixture(autouse=True)
+def no_missing_string(monkeypatch):
+    """A string of the dashboard missing from its language fails the test, even on a page that
+    caught the error."""
+    missing = []
+
+    class Strings(dict):
+        def __missing__(self, key):
+            missing.append(key)
+            raise MissingKey(f"no string {key!r}")
+
+    for lang, strings in list(TRANSLATIONS.items()):
+        monkeypatch.setitem(TRANSLATIONS, lang, Strings(strings))
+    yield
+    if missing:
+        pytest.fail(f"strings missing from web/i18n: {', '.join(sorted(set(missing)))}")
 
 
 @pytest.fixture(autouse=True)

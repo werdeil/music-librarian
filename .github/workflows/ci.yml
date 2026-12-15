@@ -57,7 +57,10 @@ jobs:
       - name: ffmpeg (audio files for the tests)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install -r requirements-dev.txt -e .
-      - run: python -m pytest -q
+      - run: python -m pytest -q -n auto --cov
+      - name: Coverage summary
+        if: always()
+        run: python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
 
   image:
     runs-on: ubuntu-latest

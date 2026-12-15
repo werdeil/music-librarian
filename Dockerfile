@@ -26,7 +26,7 @@ COPY requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY tests ./tests
 USER librarian
-RUN python -m pytest -q -p no:cacheprovider tests
+RUN python -m pytest -q -n auto -p no:cacheprovider tests
 
 FROM base
 USER librarian

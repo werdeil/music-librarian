@@ -234,6 +234,7 @@ def test_pages_while_the_first_build_runs(dashboard, monkeypatch):
     monkeypatch.setattr(library, "PATIENCE", 0.01)
     release = threading.Event()
     monkeypatch.setattr(library.Index, "_build", lambda self: release.wait(5) and [])
+    monkeypatch.setattr(library.Index, "_prepare", lambda self, built: None)
     ctx = dashboard.ctx
     client = web.create_app(ctx).test_client()
     try:
@@ -263,6 +264,7 @@ def test_home_waits_once_on_the_first_builds(dashboard, monkeypatch):
     release = threading.Event()
     for cls in (library.Index, reviews.Reviews, reviews.GenreReview):
         monkeypatch.setattr(cls, "_build", lambda self: release.wait(5) and None)
+    monkeypatch.setattr(library.Index, "_prepare", lambda self, built: None)
     client = web.create_app(dashboard.ctx).test_client()
     try:
         began = time.monotonic()
@@ -309,6 +311,7 @@ def test_tiles_follow_the_cache(dashboard, lib, tmp_path, make_track, settled, c
 def test_no_reload_on_a_page_without_the_lists(dashboard, monkeypatch):
     release = threading.Event()
     monkeypatch.setattr(library.Index, "_build", lambda self: release.wait(5) and [])
+    monkeypatch.setattr(library.Index, "_prepare", lambda self, built: None)
     client = web.create_app(dashboard.ctx).test_client()
     try:
         assert "data-reload-when-built" not in client.get("/runs", headers=EN).get_data(as_text=True)
