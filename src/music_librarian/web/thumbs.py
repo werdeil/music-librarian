@@ -94,13 +94,13 @@ def warm(root: Path, state_dir: Path, rels):
         Path(path).unlink(missing_ok=True)
 
 
-def keep_warm(root: Path, state_dir: Path, index):
-    """Run warm() over the albums of `index` (a library.Index) after each of its builds, for ever,
-    never starting one."""
+def keep_warm(root: Path, state_dir: Path, index, stopped: threading.Event):
+    """Run warm() over the albums of `index` (a library.Index) after each of its builds, until
+    `stopped` is set, never starting one."""
     warmed = None
-    while True:
+    while not stopped.is_set():
         built = index.albums.value
         if built is not None and built is not warmed:
             warm(root, state_dir, [album.folder for album in built.albums])
             warmed = built
-        time.sleep(CHECK_EVERY)
+        stopped.wait(CHECK_EVERY)

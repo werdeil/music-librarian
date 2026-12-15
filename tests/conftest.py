@@ -8,6 +8,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from music_librarian.core.lock import ONE_PASS, SIGNALLED, STOP
 
 CODECS = {".m4a": ["-c:a", "alac", "-movflags", "+faststart"], ".mp3": ["-c:a", "libmp3lame"],
           ".flac": ["-c:a", "flac"]}
+THREAD_PATIENCE = 10   # s for the threads of a test to end once it has
 LYRION_SCHEMA = """
 CREATE TABLE tracks_persistent (
   id INTEGER PRIMARY KEY AUTOINCREMENT, url text NOT NULL, musicbrainz_id varchar(40),
@@ -88,6 +90,20 @@ def no_network(monkeypatch):
     yield
     if reached:
         pytest.fail(f"the test reached the network: {', '.join(map(str, sorted(set(reached))))}")
+
+
+@pytest.fixture(autouse=True)
+def no_thread_left():
+    """A thread a test starts ends with it: one left running would write to a folder already gone."""
+    before = set(threading.enumerate())
+    yield
+    deadline = time.monotonic() + THREAD_PATIENCE
+    while (left := [t for t in threading.enumerate() if t not in before]) and time.monotonic() < deadline:
+        for thread in left:   # one may start another as it ends
+            thread.join(max(deadline - time.monotonic(), 0))
+    running = sorted(t.name for t in left if t.is_alive())
+    if running:
+        pytest.fail(f"threads still running after the test: {', '.join(running)}")
 
 
 @pytest.fixture(autouse=True)

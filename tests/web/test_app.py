@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import sqlite3
+import threading
 from datetime import datetime, time
 from pathlib import Path
 from types import SimpleNamespace
@@ -475,7 +476,9 @@ def test_duration(seconds, text):
 def test_lists_built_at_startup_only_when_asked(ctx, monkeypatch, build_now, started):
     calls = []
     monkeypatch.setattr(library.Refreshed, "start", lambda self: calls.append(self) or (None, 0))
-    web.create_app(ctx, build_now=build_now)
+    stopped = threading.Event()
+    web.create_app(ctx, build_now=build_now, stopped=stopped)
+    stopped.set()
     assert len(calls) == started
 
 
