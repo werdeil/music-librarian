@@ -13,7 +13,7 @@ The package targets **Python 3.12** and installs as `music_librarian` from `src/
 ```bash
 pip install -r requirements-dev.txt -e .
 
-python -m pytest -q          # tests (CI: tests job)
+python -m pytest -q -n auto  # tests, in parallel (CI: tests job)
 pylint src tests             # lint, must stay at 10/10 (CI: lint job)
 npx --yes eslint@9 src/music_librarian/web/static/*.js   # the dashboard's scripts (CI: lint job)
 docker build --target test . # the tests again, inside the container (CI: image job)
@@ -39,7 +39,7 @@ Imports inside the package are absolute (`from music_librarian.core.lock import 
 - **A dry run of `enrich` never reaches the network nor ffmpeg.** What is decided locally is shown change by change; what needs a lookup or a measure is counted, with the time it would take, so that a dry run never makes the requests its applied pass would make again. A lookup asked by hand from the dashboard may reach the network outside a pass (an album's editions, a track's lyrics, a sharper cover, the Deezer arl checked): it writes nothing to the library, and what it keeps goes to the state folder.
 - **A dry run of `deezer` reads Deezer's metadata only, and one of `physical` the Discogs collection only.** They are the two dry runs that reach the network outside the dashboard's lookups: `deezer` reads the album, playlist and tracks (and where a `link.deezer.com` short link leads), never calls `get_url` and downloads nothing; `physical` reads the collection and writes nothing but its copy in the state folder; no pass ever writes to Discogs. The dashboard never asks Discogs for the collection: it reads that copy.
 - **Messages are in English**, and each log line starts with an 8-character tag (`MOVE`, `CONFLICT`, `SKIPPED`, `ERROR`, `STOP`, `LOCKED`…) so the output lines up; summaries read `key: value`, under a `--- <Command> summary ---` title, and leave zero counts out. A path under the library root is shown relative to it (`core.files.relative`), and a count goes through `core.log.count` (`1 track`, `2 tracks`), never `track(s)`.
-- **Tests never touch a real library.** They build their audio files with ffmpeg in a temporary folder (`tests/conftest.py`), and never reach a real Lyrion database or a lyrics provider.
+- **Tests never touch a real library.** They build their audio files with ffmpeg in a temporary folder (`tests/conftest.py`), and never reach a real Lyrion database or a lyrics provider: the conftest fails any test that reaches a host other than this one.
 
 ## Documentation
 

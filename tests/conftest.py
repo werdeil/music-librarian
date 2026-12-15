@@ -1,7 +1,9 @@
 # pylint: disable=redefined-outer-name,unused-argument  # pytest fixtures
+import ipaddress
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -44,6 +46,48 @@ def clean_env(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
     # the release types enrich and import look up online
     monkeypatch.setattr(releasetypes, "lookup", lambda snaps: ("", "none"))
+
+
+def _loopback(host):
+    if host in (None, "localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(str(host).split("%", maxsplit=1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Tests reach no host but this one: an attempt fails the test, even one the code swallows."""
+    reached = []
+    connect, connect_ex, getaddrinfo = socket.socket.connect, socket.socket.connect_ex, socket.getaddrinfo
+
+    def refused(host):
+        reached.append(host)
+        return OSError(f"the tests reach no network: {host}")
+
+    def guarded(original):
+        def call(sock, address):
+            if sock.family in (socket.AF_INET, socket.AF_INET6) and not _loopback(address[0]):
+                raise refused(address[0])
+            return original(sock, address)
+        return call
+
+    def resolve(host, *args, **kwargs):
+        if not _loopback(host):
+            raise refused(host)
+        return getaddrinfo(host, *args, **kwargs)
+
+    for var in ("http_proxy", "https_proxy", "all_proxy"):   # a proxy on this host would let them through
+        monkeypatch.delenv(var, raising=False)
+        monkeypatch.delenv(var.upper(), raising=False)
+    monkeypatch.setattr(socket.socket, "connect", guarded(connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", guarded(connect_ex))
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    yield
+    if reached:
+        pytest.fail(f"the test reached the network: {', '.join(map(str, sorted(set(reached))))}")
 
 
 @pytest.fixture(autouse=True)
