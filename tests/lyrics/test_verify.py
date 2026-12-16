@@ -102,6 +102,15 @@ class MatchesRequestTest(unittest.TestCase):
         self.assertTrue(matching.matches_request(meta, "Muse", "Space Debris", "247"))
 
 
+class MismatchesTest(unittest.TestCase):
+    def test_names_what_differs(self):
+        meta = {"artist": "Muse", "title": "Space Debris (Live)", "duration": 300}
+        self.assertEqual(matching.mismatches(meta, "Muse", "Space Debris", "247"), ["duration"])
+        self.assertEqual(matching.mismatches(None, "Muse", "Space Debris", "247"),
+                         ["title", "artist", "duration"])
+        self.assertEqual(matching.mismatches(dict(meta, duration=248), "Muse", "Space Debris", "247"), [])
+
+
 class FetchLyricsVerifyTest(unittest.TestCase):
     def setUp(self):
         self._orig = L.enabled_providers
@@ -125,6 +134,8 @@ class FetchLyricsVerifyTest(unittest.TestCase):
         res = L.fetch_lyrics("Muse", "Space Debris", duration="247", verify=True)
         self.assertEqual(res["source"], "rejected")
         self.assertIsNone(res["lyrics"])
+        self.assertEqual(res["rejected"], [{"provider": "fake", "title": "Wrong", "artist": "Someone Else",
+                                            "duration": 999, "differs": ["title", "artist", "duration"]}])
 
     def test_lenient_accepts_mismatching_candidate(self):
         self._stub_provider({"artist": "Someone Else", "title": "Wrong", "album": None, "duration": 999})

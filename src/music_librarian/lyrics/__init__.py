@@ -5,7 +5,7 @@ import time
 
 from music_librarian.lyrics import lrclib, musixmatch, netease
 from music_librarian.lyrics.common import ProviderUnavailable
-from music_librarian.lyrics.matching import int_duration, matches_request
+from music_librarian.lyrics.matching import int_duration, mismatches
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +55,8 @@ def fetch_lyrics(artist, title, album=None, duration=None, verify=False):
     no provider could be reached or none is enabled, which says nothing about what they carry.
 
     With `verify=True`, an answer is only accepted when its own metadata matches the
-    requested track (see matches_request).
+    requested track (see matching.mismatches); a "rejected" result lists under "rejected" each
+    candidate turned down: {"provider", "title", "artist", "duration", "differs": the mismatches}.
     """
     if not title or not artist:
         return _nothing("none")
@@ -63,7 +64,7 @@ def fetch_lyrics(artist, title, album=None, duration=None, verify=False):
     if not providers:
         log.info("lyrics: web search disabled, LYRICS_PROVIDERS=%r resolves to no provider",
                  os.getenv("LYRICS_PROVIDERS"))
-    rejected = False
+    rejected = []
     unreachable = 0
     for name, provider in providers:
         started = time.monotonic()
@@ -81,9 +82,12 @@ def fetch_lyrics(artist, title, album=None, duration=None, verify=False):
         if not (found and (found.get("lyrics") or found.get("synced") or found.get("instrumental"))):
             log.info("lyrics: %s has no match (%d ms)", name, _elapsed_ms(started))
             continue
-        if verify and not matches_request(found.get("meta"), artist, title, duration):
-            _log_rejected(name, found.get("meta") or {}, artist, title, duration)
-            rejected = True
+        meta = found.get("meta") or {}
+        differs = mismatches(meta, artist, title, duration) if verify else []
+        if differs:
+            _log_rejected(name, meta, artist, title, duration)
+            rejected.append({"provider": name, "title": meta.get("title"), "artist": meta.get("artist"),
+                             "duration": int_duration(meta.get("duration")), "differs": differs})
             continue
         log.debug("lyrics: %s matched in %d ms", name, _elapsed_ms(started))
         if found.get("instrumental"):
@@ -93,7 +97,9 @@ def fetch_lyrics(artist, title, album=None, duration=None, verify=False):
 
     if unreachable == len(providers):
         return _nothing("unavailable")
-    return _nothing("rejected" if rejected else "none")
+    if rejected:
+        return {**_nothing("rejected"), "rejected": rejected}
+    return _nothing("none")
 
 
 def _nothing(source):

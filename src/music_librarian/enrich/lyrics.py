@@ -60,6 +60,7 @@ from music_librarian.core.log import Log
 from music_librarian.core.state import state_path
 from music_librarian.enrich.common import ESTIMATE, album_folders, estimate, finish, label
 from music_librarian.lyrics import INSTRUMENTAL, enabled_providers, fetch_lyrics, is_instrumental
+from music_librarian.lyrics.matching import int_duration
 from music_librarian.lyrics import awaited
 from music_librarian.media import metadata_cache, tags
 from music_librarian.media.metadata_cache import MetadataCache
@@ -142,19 +143,21 @@ def look_up_track(path, typed=None):
     """What the providers have for the file at `path`, for its album's page, looked up with the
     artist, title and album of `typed` where they are not blank, else the file's: (its plain lyrics,
     the INSTRUMENTAL mark, or None; where the answer came from, or why there is none: "no
-    metadata", "none", "rejected", "unavailable"). Writes nothing."""
+    metadata", "none", "rejected", "unavailable"; the candidates turned down, as fetch_lyrics lists
+    them, each with the file's own whole seconds as "expected"). Writes nothing."""
     meta = metadata_cache.metadata(tags.read_snapshot(path))
     if meta:
         meta.update({key: value for key, value in (typed or {}).items() if value})
     if not meta or not meta.get("artist") or not meta.get("title"):
-        return None, "no metadata"
+        return None, "no metadata", []
     plain, result = found(meta)
     source = result.get("source")
     if plain:
-        return plain, source
+        return plain, source, []
     if result.get("instrumental"):
-        return INSTRUMENTAL, source
-    return None, source
+        return INSTRUMENTAL, source, []
+    expected = int_duration(meta.get("duration"))
+    return None, source, [{**r, "expected": expected} for r in result.get("rejected", [])]
 
 
 def write(path, rel, plain, args, log, note=""):

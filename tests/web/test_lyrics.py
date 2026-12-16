@@ -160,6 +160,18 @@ def test_lookup_of_one_track_writes_nothing(d, lib, providers, answer, text, mes
     assert fields.lyrics(lib / "Beyonce/4/02 T2.m4a") == [] and d.requests.pending() == []
 
 
+def test_lookup_says_what_it_turned_down(d, providers):
+    _, answer = providers
+    answer.update(source="rejected", rejected=[
+        {"provider": "lrclib", "title": "T2 (Live)", "artist": "Beyonce", "duration": 312,
+         "differs": ["duration"]},
+        {"provider": "netease", "title": "Other", "artist": None, "duration": None,
+         "differs": ["title", "artist", "duration"]}])
+    assert look_up(d).get_json()["message"] == (
+        "Found, but not for this track: LRCLIB has “T2 (Live)” by Beyonce, length 5:12 instead of 0:00;"
+        " NetEase has “Other” by ?, another title, another artist, length unknown.")
+
+
 def test_lookup_uses_what_the_form_holds(d, lib, providers):
     asked, answer = providers
     answer.update(source="none")
