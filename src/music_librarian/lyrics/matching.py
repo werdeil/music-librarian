@@ -90,18 +90,20 @@ def fold_name(text):
     return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words)
 
 
-def matches_request(meta, artist, title, duration):
-    """True if a provider's matched candidate lines up with the requested track.
-
-    Title and artist must be equal once folded (see fold_name), and both
-    durations must be known and within VERIFY_DURATION_TOLERANCE seconds: a
-    match never rests on title and artist alone.
-    """
-    if not meta:
-        return False
-    if fold_name(meta.get("title")) != fold_name(title):
-        return False
-    if fold_name(meta.get("artist")) != fold_name(artist):
-        return False
+def mismatches(meta, artist, title, duration):
+    """What keeps a provider's matched candidate from being the requested track, among "title",
+    "artist" and "duration", in that order; empty when it is. A duration unknown on either side
+    counts as a mismatch: a match never rests on title and artist alone."""
+    meta = meta or {}
+    wrong = [key for key, asked in (("title", title), ("artist", artist))
+             if fold_name(meta.get(key)) != fold_name(asked)]
     delta = duration_delta(meta, float_duration(duration))
-    return delta is not None and delta <= VERIFY_DURATION_TOLERANCE
+    if delta is None or delta > VERIFY_DURATION_TOLERANCE:
+        wrong.append("duration")
+    return wrong
+
+
+def matches_request(meta, artist, title, duration):
+    """True if a provider's matched candidate lines up with the requested track: title and artist
+    equal once folded (see fold_name), durations within VERIFY_DURATION_TOLERANCE seconds."""
+    return bool(meta) and not mismatches(meta, artist, title, duration)

@@ -34,6 +34,22 @@ NEEDED = ("album", "year", "genre", "disctotal", "releasetype")   # the album fi
 DIFFER, MISSING = "differ", "missing"   # why an album field is marked, with dates.FORMAT
 
 
+def rejection(t, candidate):
+    """One candidate a lyrics lookup turned down, in words: what the provider had and how it differs."""
+    differs = []
+    for field in candidate["differs"]:
+        if field != "duration":
+            differs.append(t[f"lookup_differs_{field}"])
+        elif candidate["duration"] is None or candidate["expected"] is None:
+            differs.append(t["lookup_differs_duration_unknown"])
+        else:
+            differs.append(t["lookup_differs_duration"].format(
+                got=query.minutes(candidate["duration"]), expected=query.minutes(candidate["expected"])))
+    return t["lookup_candidate"].format(
+        source=PROVIDERS.get(candidate["provider"], candidate["provider"]),
+        title=candidate["title"] or "?", artist=candidate["artist"] or "?", differs=", ".join(differs))
+
+
 def album_marks(tracks):
     """{album field: why the album page marks it}: DIFFER when the readable `tracks` hold different
     values, MISSING when one lacks a field of NEEDED (the album artist too unless every track is flagged
@@ -408,9 +424,12 @@ def register(app, ctx, index, later):
             abort(403)
         typed = {key: next(iter(names_of(request.form.get(key, ""))), None)
                  for key in ("artist", "title", "album")}
-        text, source = enrich_lyrics.look_up_track(path, typed)
+        text, source, turned_down = enrich_lyrics.look_up_track(path, typed)
         t = texts()
-        if text is None:
+        if turned_down:
+            message = t["lookup_rejected_by"].format(
+                candidates=t["lookup_separator"].join(rejection(t, r) for r in turned_down))
+        elif text is None:
             message = t.get(f"lookup_{source}".replace(" ", "_"), t["lookup_none"])
         else:
             key = "lookup_instrumental" if text == INSTRUMENTAL else "lookup_found"
