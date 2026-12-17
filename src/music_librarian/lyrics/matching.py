@@ -61,6 +61,8 @@ def by_length(candidates, seconds):
 _PAREN_RE = re.compile(r"[\(\[\{].*?[\)\]\}]")
 _FEAT_RE = re.compile(r"\b(feat|ft|featuring)\b.*", re.IGNORECASE)
 _NONALNUM_RE = re.compile(r"[\W_]+")
+# How a credit holding several artists separates them, in a library tag as in a catalogue.
+_CREDIT_SPLIT_RE = re.compile(r"\s*(?:[/,;&]|\b(?:feat|ft|featuring)\b\.?)\s*", re.IGNORECASE)
 # A library and a catalogue routinely disagree on a leading article and the
 # plural it carries ("Les Fatals Picards" tagged as "Fatal Picards").
 _ARTICLE_RE = re.compile(r"^(?:the|an?|le|la|les|l|un|une|des|el|los|las|il|der|die|das)\b['\s]+",
@@ -90,13 +92,35 @@ def fold_name(text):
     return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words)
 
 
+def _same_person(asked, got):
+    """True when two folded names are equal, or one is the other's last words (a surname alone)."""
+    shorter, longer = sorted((asked.split(), got.split()), key=len)
+    return bool(shorter) and longer[-len(shorter):] == shorter
+
+
+def artists_match(asked, got):
+    """True when the credit `got` names everyone `asked` names: equal once folded, or each name of
+    `asked` (cut on / , ; & feat.) matching a different name of `got` in full or by surname alone."""
+    if fold_name(asked) == fold_name(got):
+        return True
+    wanted = [n for n in map(fold_name, _CREDIT_SPLIT_RE.split(asked or "")) if n]
+    offered = [n for n in map(fold_name, _CREDIT_SPLIT_RE.split(got or "")) if n]
+    for name in wanted:
+        same = next((o for o in offered if _same_person(name, o)), None)
+        if same is None:
+            return False
+        offered.remove(same)
+    return bool(wanted)
+
+
 def mismatches(meta, artist, title, duration):
     """What keeps a provider's matched candidate from being the requested track, among "title",
     "artist" and "duration", in that order; empty when it is. A duration unknown on either side
     counts as a mismatch: a match never rests on title and artist alone."""
     meta = meta or {}
-    wrong = [key for key, asked in (("title", title), ("artist", artist))
-             if fold_name(meta.get(key)) != fold_name(asked)]
+    wrong = [] if fold_name(meta.get("title")) == fold_name(title) else ["title"]
+    if not artists_match(artist, meta.get("artist")):
+        wrong.append("artist")
     delta = duration_delta(meta, float_duration(duration))
     if delta is None or delta > VERIFY_DURATION_TOLERANCE:
         wrong.append("duration")
@@ -104,6 +128,7 @@ def mismatches(meta, artist, title, duration):
 
 
 def matches_request(meta, artist, title, duration):
-    """True if a provider's matched candidate lines up with the requested track: title and artist
-    equal once folded (see fold_name), durations within VERIFY_DURATION_TOLERANCE seconds."""
+    """True if a provider's matched candidate lines up with the requested track: titles equal once
+    folded (see fold_name), artists matching (see artists_match), durations within
+    VERIFY_DURATION_TOLERANCE seconds."""
     return bool(meta) and not mismatches(meta, artist, title, duration)

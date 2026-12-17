@@ -56,7 +56,8 @@ def fetch_lyrics(artist, title, album=None, duration=None, verify=False):
 
     With `verify=True`, an answer is only accepted when its own metadata matches the
     requested track (see matching.mismatches); a "rejected" result lists under "rejected" each
-    candidate turned down: {"provider", "title", "artist", "duration", "differs": the mismatches}.
+    candidate turned down: {"provider", "title", "artist", "duration", "differs": the mismatches,
+    "lyrics", "synced", "instrumental": what it answered}.
     """
     if not title or not artist:
         return _nothing("none")
@@ -87,7 +88,9 @@ def fetch_lyrics(artist, title, album=None, duration=None, verify=False):
         if differs:
             _log_rejected(name, meta, artist, title, duration)
             rejected.append({"provider": name, "title": meta.get("title"), "artist": meta.get("artist"),
-                             "duration": int_duration(meta.get("duration")), "differs": differs})
+                             "duration": int_duration(meta.get("duration")), "differs": differs,
+                             "lyrics": found.get("lyrics"), "synced": found.get("synced"),
+                             "instrumental": bool(found.get("instrumental"))})
             continue
         log.debug("lyrics: %s matched in %d ms", name, _elapsed_ms(started))
         if found.get("instrumental"):

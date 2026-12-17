@@ -35,16 +35,16 @@ def _pick(songs, artist, title, duration):
     """Return (id, meta) of the search hit that is this recording, nearest in length, or None.
 
     The search is free-text and always answers with its nearest songs, so each
-    hit must pass matches_request against one of its credited artists.
+    hit must pass matches_request against one of its credited artists, or all of them together.
     """
     matches = []
     for song in songs:
         if not isinstance(song, dict) or not song.get("id"):
             continue
         meta = _song_meta(song)
+        names = meta["artists"] + ([" / ".join(meta["artists"])] if len(meta["artists"]) > 1 else [])
         credited = next(
-            (a for a in meta["artists"]
-             if matches_request(dict(meta, artist=a), artist, title, duration)), None
+            (a for a in names if matches_request(dict(meta, artist=a), artist, title, duration)), None
         )
         if credited:
             matches.append({

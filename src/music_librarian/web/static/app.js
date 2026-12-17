@@ -465,7 +465,8 @@
 }());
 
 // Look up online puts what the providers have for the track, as typed in the form, in its lyrics box,
-// to preview with the rest of the form; the instrumental box follows.
+// to preview with the rest of the form; the instrumental box follows. An answer turned down for its
+// title, artist or length can be taken all the same.
 (function () {
     "use strict";
 
@@ -474,6 +475,25 @@
         var text = form.elements.namedItem(button.dataset.target);
         var status = button.parentElement.querySelector("[data-lookup-status]");
         var box = button.parentElement.querySelector("[data-instrumental]");
+        var anyway = button.parentElement.querySelector("[data-lookup-anyway]");
+        var turnedDown = null;
+
+        function fill(found) {
+            var instrumental = found === box.dataset.instrumental;
+            if (box.checked !== instrumental) {
+                box.checked = instrumental;
+                box.dispatchEvent(new window.Event("change"));
+            }
+            if (!instrumental) {
+                text.value = found;
+            }
+        }
+
+        anyway.addEventListener("click", function () {
+            fill(turnedDown.text);
+            status.textContent = turnedDown.message;
+            anyway.hidden = true;
+        });
 
         button.addEventListener("click", function () {
             var data = new FormData();
@@ -485,21 +505,19 @@
             data.append("album", form.elements.namedItem("album.album").value);
             data.append("compilation", form.elements.namedItem("album.compilation").value);
             button.disabled = true;
+            anyway.hidden = true;
             status.textContent = button.dataset.running;
             fetch(button.dataset.lookup, { method: "POST", body: data })
                 .then(function (response) { return response.json(); })
                 .then(function (found) {
                     status.textContent = found.message;
-                    if (found.text === null) {
-                        return;
+                    turnedDown = found.anyway;
+                    if (turnedDown) {
+                        anyway.textContent = turnedDown.label;
+                        anyway.hidden = false;
                     }
-                    var instrumental = found.text === box.dataset.instrumental;
-                    if (box.checked !== instrumental) {
-                        box.checked = instrumental;
-                        box.dispatchEvent(new window.Event("change"));
-                    }
-                    if (!instrumental) {
-                        text.value = found.text;
+                    if (found.text !== null) {
+                        fill(found.text);
                     }
                 })
                 .catch(function () { status.textContent = ""; })
