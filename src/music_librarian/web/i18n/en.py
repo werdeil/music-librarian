@@ -588,6 +588,8 @@ EN = {
     "lookup_differs_artist": "another artist",
     "lookup_differs_duration": "length {got} instead of {expected}",
     "lookup_differs_duration_unknown": "length unknown",
+    "lookup_anyway": "Take {source}'s all the same",
+    "lookup_taken": "Taken from {source} despite the difference: read them over, then preview.",
     "lookup_unavailable": "The providers do not answer: try again later.",
     "lookup_no_metadata": "An artist and a title are needed to look up.",
     "editions_button": "Look the edition up",

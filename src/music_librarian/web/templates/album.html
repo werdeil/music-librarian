@@ -331,6 +331,7 @@
                                           {%- if file in awaited %} checked{% endif %}> {{ t.lyrics_awaited_box }}</label>
                             {% endif %}
                             <span class="muted" data-lookup-status aria-live="polite"></span>
+                            <button type="button" data-lookup-anyway hidden></button>
                         </div>
                         {% endif %}
                     </td>

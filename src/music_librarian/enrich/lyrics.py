@@ -144,7 +144,8 @@ def look_up_track(path, typed=None):
     artist, title and album of `typed` where they are not blank, else the file's: (its plain lyrics,
     the INSTRUMENTAL mark, or None; where the answer came from, or why there is none: "no
     metadata", "none", "rejected", "unavailable"; the candidates turned down, as fetch_lyrics lists
-    them, each with the file's own whole seconds as "expected"). Writes nothing."""
+    them, each with the file's own whole seconds as "expected" and what it would put in the tag as
+    "text"). Writes nothing."""
     meta = metadata_cache.metadata(tags.read_snapshot(path))
     if meta:
         meta.update({key: value for key, value in (typed or {}).items() if value})
@@ -157,7 +158,18 @@ def look_up_track(path, typed=None):
     if result.get("instrumental"):
         return INSTRUMENTAL, source, []
     expected = int_duration(meta.get("duration"))
-    return None, source, [{**r, "expected": expected} for r in result.get("rejected", [])]
+    return None, source, [{**r, "expected": expected, "text": tag_text(r)}
+                          for r in result.get("rejected", [])]
+
+
+def tag_text(candidate):
+    """What a provider's answer puts in a lyrics tag: the INSTRUMENTAL mark, plain lyrics (synced ones
+    made plain), or None."""
+    if candidate.get("instrumental"):
+        return INSTRUMENTAL
+    if candidate.get("lyrics"):
+        return candidate["lyrics"]
+    return tags.lrc_to_plain(candidate["synced"]) if candidate.get("synced") else None
 
 
 def write(path, rel, plain, args, log, note=""):

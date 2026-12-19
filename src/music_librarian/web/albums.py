@@ -416,7 +416,8 @@ def register(app, ctx, index, later):
     def look_up_lyrics():
         """What the providers have for one track of an album's page, for its lyrics box, looked up
         with the artist, title and album typed in its form: {"text": the lyrics, the INSTRUMENTAL
-        mark or null, "message": what was found}."""
+        mark or null, "message": what was found, "anyway": null, or what the first candidate turned down
+        with lyrics answered, to take all the same: {"text", "label" of its button, "message" once taken}}."""
         path = library.track_file(ctx.root, request.form.get("folder", ""), request.form.get("file", ""))
         if path is None:
             abort(404)
@@ -426,15 +427,21 @@ def register(app, ctx, index, later):
                  for key in ("artist", "title", "album")}
         text, source, turned_down = enrich_lyrics.look_up_track(path, typed)
         t = texts()
+        anyway = None
         if turned_down:
             message = t["lookup_rejected_by"].format(
                 candidates=t["lookup_separator"].join(rejection(t, r) for r in turned_down))
+            taken = next((r for r in turned_down if r["text"]), None)
+            if taken:
+                provider = PROVIDERS.get(taken["provider"], taken["provider"])
+                anyway = {"text": taken["text"], "label": t["lookup_anyway"].format(source=provider),
+                          "message": t["lookup_taken"].format(source=provider)}
         elif text is None:
             message = t.get(f"lookup_{source}".replace(" ", "_"), t["lookup_none"])
         else:
             key = "lookup_instrumental" if text == INSTRUMENTAL else "lookup_found"
             message = t[key].format(source=PROVIDERS.get(source, source))
-        return jsonify(text=text, message=message)
+        return jsonify(text=text, message=message, anyway=anyway)
 
     @app.post("/library/album/editions")
     def look_up_editions():

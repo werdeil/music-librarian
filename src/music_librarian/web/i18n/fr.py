@@ -597,6 +597,8 @@ FR = {
     "lookup_differs_artist": "artiste différent",
     "lookup_differs_duration": "durée {got} au lieu de {expected}",
     "lookup_differs_duration_unknown": "durée inconnue",
+    "lookup_anyway": "Prendre celles de {source} quand même",
+    "lookup_taken": "Prises sur {source} malgré l'écart : relisez-les, puis prévisualisez.",
     "lookup_unavailable": "Les fournisseurs ne répondent pas : réessayez plus tard.",
     "lookup_no_metadata": "Il faut un artiste et un titre pour chercher.",
     "editions_button": "Chercher l'édition",

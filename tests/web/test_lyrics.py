@@ -155,7 +155,7 @@ FOUND = "Found on {}: read them over, then preview."
 def test_lookup_of_one_track_writes_nothing(d, lib, providers, answer, text, message):
     asked, providers_answer = providers
     providers_answer.update(answer)
-    assert look_up(d).get_json() == {"text": text, "message": message}
+    assert look_up(d).get_json() == {"text": text, "message": message, "anyway": None}
     assert [(a["artist"], a["title"], a["album"]) for a in asked] == [("Beyonce", "T2", "4")]
     assert fields.lyrics(lib / "Beyonce/4/02 T2.m4a") == [] and d.requests.pending() == []
 
@@ -166,8 +166,12 @@ def test_lookup_says_what_it_turned_down(d, providers):
         {"provider": "lrclib", "title": "T2 (Live)", "artist": "Beyonce", "duration": 312,
          "differs": ["duration"]},
         {"provider": "netease", "title": "Other", "artist": None, "duration": None,
-         "differs": ["title", "artist", "duration"]}])
-    assert look_up(d).get_json()["message"] == (
+         "differs": ["title", "artist", "duration"], "synced": "[00:01.00] sung"}])
+    found = look_up(d).get_json()
+    assert found["text"] is None and found["anyway"] == {
+        "text": "sung", "label": "Take NetEase's all the same",
+        "message": "Taken from NetEase despite the difference: read them over, then preview."}
+    assert found["message"] == (
         "Found, but not for this track: LRCLIB has “T2 (Live)” by Beyonce, length 5:12 instead of 0:00;"
         " NetEase has “Other” by ?, another title, another artist, length unknown.")
 

@@ -111,6 +111,28 @@ class MismatchesTest(unittest.TestCase):
         self.assertEqual(matching.mismatches(dict(meta, duration=248), "Muse", "Space Debris", "247"), [])
 
 
+class ArtistsMatchTest(unittest.TestCase):
+    def test_surnames_match_the_full_names_one_by_one(self):
+        for got in ("Carole Fredericks/Jean-Jacques Goldman/Michael Jones",
+                    "Carole Fredericks, Jean-Jacques Goldman, Michael Jones"):
+            self.assertTrue(matching.artists_match("Fredericks, Goldman, Jones", got), got)
+        self.assertTrue(matching.artists_match("Carole Fredericks", "Fredericks"))
+        self.assertTrue(matching.artists_match("Beyoncé", "Beyonce & Jay-Z"))
+
+    def test_every_name_needs_its_own_match(self):
+        self.assertFalse(matching.artists_match("Fredericks, Goldman, Jones",
+                                                "Carole Fredericks/Michael Jones"))
+        self.assertFalse(matching.artists_match("Jones, Jones", "Michael Jones"))
+        self.assertFalse(matching.artists_match("Goldman", "Jean-Jacques Goldmann"))
+        self.assertFalse(matching.artists_match("Muse", None))
+
+    def test_a_full_match_needs_title_and_length_too(self):
+        meta = {"artist": "Carole Fredericks/Jean-Jacques Goldman/Michael Jones", "title": "Peurs",
+                "duration": 239}
+        self.assertTrue(matching.matches_request(meta, "Fredericks, Goldman, Jones", "Peurs", "239.4"))
+        self.assertFalse(matching.matches_request(meta, "Fredericks, Goldman, Jones", "Tu manques", "239"))
+
+
 class FetchLyricsVerifyTest(unittest.TestCase):
     def setUp(self):
         self._orig = L.enabled_providers
@@ -135,7 +157,8 @@ class FetchLyricsVerifyTest(unittest.TestCase):
         self.assertEqual(res["source"], "rejected")
         self.assertIsNone(res["lyrics"])
         self.assertEqual(res["rejected"], [{"provider": "fake", "title": "Wrong", "artist": "Someone Else",
-                                            "duration": 999, "differs": ["title", "artist", "duration"]}])
+                                            "duration": 999, "differs": ["title", "artist", "duration"],
+                                            "lyrics": "la la la", "synced": None, "instrumental": False}])
 
     def test_lenient_accepts_mismatching_candidate(self):
         self._stub_provider({"artist": "Someone Else", "title": "Wrong", "album": None, "duration": 999})
