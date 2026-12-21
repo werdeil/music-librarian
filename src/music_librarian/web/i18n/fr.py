@@ -634,8 +634,9 @@ FR = {
     "untyped_page_intro": ("Des morceaux n'ont pas de type de sortie, ou un type hors de la liste validée : "
                            "Lyrion range leur album selon ce type, parmi les albums sans type."),
     "untyped_none": "Chaque morceau a un type de sortie de la liste.",
-    "untyped_one": "{n} morceau sans type",
-    "untyped_many": "{n} morceaux sans type",
+    "untyped_all": "Sans type",
+    "untyped_some": "{n}/{total} sans type",
+    "type_outside": "{value} hors liste",
     "types_outside_link": "Types hors de la liste ({n})",
     "mark_outside": "Hors de la liste des types de sortie",
     "mark_differ": "Les morceaux n'ont pas tous la même valeur",

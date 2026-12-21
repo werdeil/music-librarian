@@ -90,8 +90,7 @@ def test_albums_without_a_type_or_with_one_outside_the_list(d):
     text = page(d, "/library/untyped")
     assert "Albums with a release type to fix" in text and "Queen/Opera" in text and "Jay-Z/Blueprint" in text
     assert "Queen/Jazz" not in text
-    assert "2 tracks without a type" in text
-    assert "extended play (outside the list), mixtape (outside the list)" in text
+    assert "No type" in text and "extended play not listed, mixtape not listed" in text
     assert 'href="/reviews/releasetypes/questions">Types outside the list (2)' in text
     assert 'href="/reviews/releasetypes/list">Answers (6)' in text
     assert 'href="/library/untyped">' in page(d, "/reviews/releasetypes/questions")
@@ -143,6 +142,12 @@ def test_an_editions_type_taken_only_from_the_list(d, monkeypatch):
                          headers=EN).get_data(as_text=True)
     assert 'data-pick-releasetype="ep"' in text and 'data-pick-releasetype="demo"' not in text
     assert '<span class="muted" title="Outside the list of release types">demo</span>' in text
+
+
+def test_an_album_partly_typed_shows_how_many_lack_one(d):
+    fields.write(d.ctx.root / "Queen/Opera/01 T.m4a", "releasetype", ["album"])
+    page(d, "/library/album?folder=Queen/Opera")   # the album list notes what its page read
+    assert "1/2 without a type" in page(d, "/library/untyped")
 
 
 def test_album_typed_leaves_the_list_once_its_page_is_read(d):

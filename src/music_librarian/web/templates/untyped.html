@@ -8,5 +8,5 @@
 {% block empty %}{{ t.untyped_none }}{% endblock %}
 {% block actions %}{% if unknown %}<a class="button" href="{{ url_for('type_questions') }}">{{ t.types_outside_link.format(n=unknown) }}</a>{% endif %}
 {{ a.apply_form(t, ctx, csrf, 'releasetypes', review=true) }}<a class="button" href="{{ url_for('type_list_page') }}">{{ t.answers_link.format(n=rules) }}</a>{% endblock %}
-{% block detail %}{% if item.untyped %}{{ (t.untyped_one if item.untyped == 1 else t.untyped_many).format(n=item.untyped) }}{% endif %}
-{%- for kind in outside[item.folder] %}{{ ', ' if item.untyped or not loop.first }}{{ t.release_outside.format(value=kind) }}{% endfor %}{% endblock %}
+{% block detail %}{% if item.untyped %}{{ t.untyped_all if item.untyped >= item.tracks else t.untyped_some.format(n=item.untyped, total=item.tracks) }}{% endif %}
+{%- for kind in outside[item.folder] %}{{ ', ' if item.untyped or not loop.first }}{{ t.type_outside.format(value=kind) }}{% endfor %}{% endblock %}

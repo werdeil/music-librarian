@@ -625,8 +625,9 @@ EN = {
     "untyped_page_intro": ("Tracks hold no release type, or one outside the validated list: Lyrion files "
                            "their album by that type, among the albums without one."),
     "untyped_none": "Every track holds a release type of the list.",
-    "untyped_one": "{n} track without a type",
-    "untyped_many": "{n} tracks without a type",
+    "untyped_all": "No type",
+    "untyped_some": "{n}/{total} without a type",
+    "type_outside": "{value} not listed",
     "types_outside_link": "Types outside the list ({n})",
     "mark_outside": "Outside the list of release types",
     "mark_differ": "The tracks do not all hold the same value",
