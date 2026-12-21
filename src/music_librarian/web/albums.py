@@ -467,12 +467,14 @@ def register(app, ctx, index, later):
                                  for name in edition["genres"]]
             given = edition.get("releasetype", "")
             edition["releasetype"] = (given, releasetypes.resolve([given], kinds) if given else None)
+        held = source == editions.HELD
+        if held:
+            source = dict.fromkeys(n for e in found[1:] for n in e["sources"])
         kept = lambda e: e["exact"] or (e["year"] and (e["matches"] or e["tracks"] is None))
         others = [e for e in found if not kept(e)] if any(map(kept, found)) else []
         return render_template("_editions.html", editions=found, shown=[e for e in found if kept(e)] or found,
-                               others=others, held=source == editions.HELD, names=editions.NAMES,
-                               source=None if not found or source == editions.HELD
-                               else ", ".join(editions.NAMES[n] for n in source),
+                               others=others, held=held, names=editions.NAMES,
+                               source=", ".join(editions.NAMES[n] for n in source) if found else None,
                                why=None if found else source.replace(" ", "_"),
                                unreachable=", ".join(editions.NAMES[n] for n in unreachable))
 

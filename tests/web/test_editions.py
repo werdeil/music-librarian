@@ -120,19 +120,6 @@ def test_a_release_type_taken(d):
     assert re.search(r'data-pick-releasetype="ep"\s+title="Take EP">EP</button>', found)
 
 
-def test_an_album_holding_its_discogs_id_shows_that_release(d, asked, monkeypatch):
-    for n in (1, 2):
-        fields.write(str(d.ctx.root / f"A/B/0{n} T{n}.m4a"), "discogs_release", ["11"])
-    scan.run(d.ctx.root, d.state, Log())
-    held = {"title": "B", "artist": "A", "date": "1998-01-16", "country": "FR", "label": "Source",
-            "catalog": "", "barcode": "", "tracks": 2, "format": "Vinyl", "genres": [],
-            "url": "https://www.discogs.com/release/11", "exact": True, "releasetype": "album"}
-    monkeypatch.setattr(editions.discogs, "release", lambda rid: held if rid == "11" else None)
-    found = look_up(d)
-    assert "The Discogs release its tracks name." in found and "editions on" not in found
-    assert "https://www.discogs.com/release/11" in found and asked == []
-
-
 def test_one_edition_is_said_so(d, monkeypatch):
     monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [
         {"title": "B", "artist": "A", "date": "2011", "country": "", "label": "", "catalog": "",
@@ -173,3 +160,19 @@ def test_a_compilation_looked_up_as_of_various_artists(tmp_path, make_track, ser
     d.client.post("/library/album/editions", headers=EN,
                   data={"csrf": d.token, "folder": "Compilations/Hits", "compilation": "0"})
     assert [(a["artist"], a["various"]) for a in asked] == [("Various Artists", True), ("A", False)]
+
+
+def test_the_discogs_release_then_the_other_editions(d, asked, monkeypatch):   # pylint: disable=unused-argument
+    held = {"title": "B", "artist": "A", "date": "2005", "country": "", "label": "", "catalog": "",
+            "barcode": "", "tracks": 2, "format": "", "genres": [], "releasetype": "", "url": "https://dc/1",
+            "exact": True}
+    monkeypatch.setenv("EDITION_PROVIDERS", "musicbrainz")
+    monkeypatch.setattr(editions.discogs, "release", lambda rid: held)
+    for n in (1, 2):
+        fields.write(str(d.ctx.root / f"A/B/0{n} T{n}.m4a"), "discogs_release", ["1"])
+    text = look_up(d)
+    assert "The Discogs release its tracks name. 1 edition on MusicBrainz." in text
+    assert text.index("https://dc/1") < text.index("https://mb/r1")
+    monkeypatch.setitem(editions.PROVIDERS, "musicbrainz", lambda album: [])
+    text = look_up(d)
+    assert "The Discogs release its tracks name.</p>" in text and "https://dc/1" in text
