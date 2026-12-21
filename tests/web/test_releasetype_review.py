@@ -68,7 +68,8 @@ def test_new_type_added_in_lower_case(d):
     assert releasetypes.validated(releasetypes.list_path(d.state))[-1] == "mixtape"
     assert '<span class="tile-value">2</span> <span>albums with a type to fix</span>' in page(d, "/reviews")
     assert "Types outside the list (1)" in page(d, "/library/untyped")
-    assert '<option value="mixtape">mixtape</option>' in page(d, "/library/album?folder=Queen/Opera")
+    assert '<option value="mixtape">Mixtape</option>' in page(d, "/library/album?folder=Queen/Opera")
+    assert "<td>Mixtape</td>" in page(d, "/reviews/releasetypes/list")
 
 
 @pytest.mark.parametrize("form", [{"genre": "EP", "choice": "new"},

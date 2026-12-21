@@ -14,7 +14,7 @@
             <td>{% for name, validated in e.genres %}<button type="button" class="link" data-pick-genre="{{ validated }}"
                     title="{{ t.editions_pick_genre.format(genre=validated) }}">{{ name }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</td>
             {% set given, validated = e.releasetype %}
-            <td>{% if validated %}{% set kind = t.get('release_' ~ validated, validated) %}<button type="button" class="link" data-pick-releasetype="{{ validated }}"
+            <td>{% if validated %}{% set kind = release_name(validated) %}<button type="button" class="link" data-pick-releasetype="{{ validated }}"
                     title="{{ t.editions_pick_genre.format(genre=kind) }}">{{ kind }}</button>
                 {%- elif given %}<span class="muted" title="{{ t.release_outside_list }}">{{ given }}</span>{% endif %}</td>
             {% set countries = e.country.split(', ') if e.country else [] %}

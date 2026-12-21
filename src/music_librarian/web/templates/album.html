@@ -6,7 +6,7 @@
 {% set known = release_types %}
 <select name="{{ name }}"{% if mark %} class="marked" title="{{ t['mark_' ~ mark] }}"{% endif %}>
     <option value=""{% if not kind %} selected{% endif %}>{{ t.mixed if mixed else t.release_none }}</option>
-    {% for value in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t.get('release_' ~ value, value) }}</option>{% endfor %}
+    {% for value in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ release_name(value) }}</option>{% endfor %}
     {% for value in ((held | list) + [kind]) | unique if value and value not in known %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ t.release_outside.format(value=value) }}</option>{% endfor %}
 </select>
 {% endmacro %}
