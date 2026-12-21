@@ -5,7 +5,7 @@
 {% import "_macros.html" as m %}
 {% block title %}{{ self.heading() }} · music-librarian{% endblock %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a></p>
+<p class="back">{% block back %}<a class="button" href="{{ url_for('reviews_page') }}">{{ m.icon('back') }}{{ t.reviews }}</a>{% endblock %}</p>
 <section>
     <h2>{{ m.icon({'untyped': 'tag', 'releasetypes': 'tag'}.get(list_name, list_name)) }}{% block heading %}{% endblock %}</h2>
     <p class="muted">{% block intro %}{% endblock %}</p>

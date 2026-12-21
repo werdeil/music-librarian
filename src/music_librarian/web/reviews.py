@@ -35,6 +35,7 @@ from music_librarian.split.rules import (KEEP, ORDER, PENDING, PROTECTED, SPLIT,
                                          fragments, grouped, grouped_names, key, names_of, resolve, suggest)
 from music_librarian.web import artists, covers, editor, physical
 from music_librarian.web.common import ByBuild, asked_at, kept_collection, question_list, read_kept, timed
+from music_librarian.web.albums import with_wrong_type
 from music_librarian.web.library import (PAGE, Refreshed, cache_stamp, cached_files, part, with_feat,
                                          without_lyrics)
 
@@ -42,7 +43,7 @@ from music_librarian.web.library import (PAGE, Refreshed, cache_stamp, cached_fi
 LATER = "review-later.json"
 SWITCHED_OFF = "reviews-off.json"
 REVIEWS = ("split", "dedupe", "genres", "releasetypes", "physical", "covers")
-KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "untyped", "feat", "repeats", "orphans")
+KINDS = (*REVIEWS, "lyrics", "mixed", "dates", "feat", "repeats", "orphans")
 
 
 def quiet(_msg):
@@ -181,12 +182,12 @@ def dedupe_key(names):
 
 
 def album_tally(albums):
-    """{"lyrics", "mixed", "dates", "untyped", "feat", "repeats": albums (tracks for the lyrics, the
+    """{"lyrics", "mixed", "dates", "feat", "repeats": albums (tracks for the lyrics, the
     guests and the repeated values) to sort out}, each None until `albums` is first built."""
     if albums is None:
-        return dict.fromkeys(("lyrics", "mixed", "dates", "untyped", "feat", "repeats"))
+        return dict.fromkeys(("lyrics", "mixed", "dates", "feat", "repeats"))
     return dict(lyrics=sum(a.without_lyrics for a in albums), mixed=sum(bool(a.mixed) for a in albums),
-                dates=sum(bool(a.dates) for a in albums), untyped=sum(bool(a.untyped) for a in albums),
+                dates=sum(bool(a.dates) for a in albums),
                 feat=sum(a.feat for a in albums),
                 repeats=sum(a.repeated for a in albums))
 
@@ -570,10 +571,11 @@ def register(app, ctx, index, later, orphans=None):
                            genre_review.tracks_per_genre)
     counts = dict(split=lambda _albums: reviews.credits_left(), dedupe=lambda _albums: reviews.group()[1],
                   genres=lambda _albums: genre_review.item()[1],
-                  releasetypes=lambda _albums: type_review.item()[1],
+                  releasetypes=lambda albums: None if albums is None
+                  else len(with_wrong_type(albums, type_review.mapping())),
                   physical=lambda _albums: doubts.item()[1],
                   # album_tally()
-                  lyrics=None, mixed=None, dates=None, untyped=None, feat=None, repeats=None,
+                  lyrics=None, mixed=None, dates=None, feat=None, repeats=None,
                   covers=cover_review.left)
     if orphans is not None:
         counts["orphans"] = lambda _albums: orphans()

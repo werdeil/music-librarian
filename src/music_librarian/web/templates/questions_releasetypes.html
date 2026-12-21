@@ -1,6 +1,8 @@
 {% extends "_work_page.html" %}
+{% import "_macros.html" as m %}
 {% import "_apply_answers.html" as a %}
 {% set list_name, endpoint = 'releasetypes', 'type_questions' %}
+{% block back %}<a class="button" href="{{ url_for('untyped_albums') }}">{{ m.icon('back') }}{{ t.work_untyped }}</a>{% endblock %}
 {% block heading %}{{ t.work_releasetypes }}{% endblock %}
 {% block intro %}{{ t.releasetypes_list_intro }}{% endblock %}
 {% block unit %}{{ t.unit_releasetypes }}{% endblock %}
