@@ -353,10 +353,10 @@ def test_a_review_switched_off_leaves_every_count(d, cta):
 
 
 def test_cards_with_the_most_left_first_and_those_switched_off_last(d):
-    def titles():   # the albums without a type aside, every album of the library
+    def titles():   # the albums with a release type to fix aside, every album of the library
         cards = r'<section class="review-card[^"]*">\s*<header>\s*<h2><svg.*?</svg>([^<]+)</h2>'
         return [title for title in re.findall(cards, page(d, "/reviews"))
-                if title != "Albums without a release type"]
+                if title != "Albums with a release type to fix"]
     assert titles()[:3] == ["Tracks without lyrics", "Credits to split", "Artists to unify"]
     d.client.post("/reviews/lyrics/switch", data={"csrf": d.token, "on": "0"})
     assert titles()[0] == "Credits to split" and titles()[-1] == "Tracks without lyrics"

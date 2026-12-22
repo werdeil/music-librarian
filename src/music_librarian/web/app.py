@@ -165,7 +165,12 @@ def create_app(ctx: Context, build_now=False, stopped: threading.Event | None = 
                     waiting_total=lambda: sum(n or 0 for n in waiting().values()), activity=activity(),
                     rebuilding=request.endpoint in shows and not settled(request.endpoint),
                     cover_url=cover_url, build_percent=lambda: build_percent(request.endpoint), place=place(),
-                    small_cover=artwork.SMALL)
+                    small_cover=artwork.SMALL,
+                    release_name=lambda kind: release_name(TRANSLATIONS[lang], kind))
+
+    def release_name(t, kind):
+        """A validated release type as the pages show it: its name in `t`, else capitalized."""
+        return t.get(f"release_{kind}") or kind[:1].upper() + kind[1:]
 
     def cover_url(rel, small=False):
         return url_for("album_thumb" if small else "album_cover", folder=rel,

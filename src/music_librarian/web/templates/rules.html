@@ -43,7 +43,7 @@
             <tbody>
             {% for genre, names in genres %}
                 <tr>
-                    <td>{{ genre if kind == 'genres' else t.get('release_' ~ genre, genre) }}</td>
+                    <td>{{ genre if kind == 'genres' else release_name(genre) }}</td>
                     <td class="muted">{{ names | join(', ') }}</td>
                     <td class="{{ 'muted' if tracks and not tracks[genre] }}">{% if tracks is none %}{{ t.tile_building }}{% else %}{{ tracks[genre] }}{% endif %}</td>
                 </tr>

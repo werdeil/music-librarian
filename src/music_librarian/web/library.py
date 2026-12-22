@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field as dataclass_field, replace
 from pathlib import Path
 
-from music_librarian import dates, repeats
+from music_librarian import dates, releasetypes, repeats
 from music_librarian.core.files import AUDIO_EXT, is_junk, relative
 from music_librarian.dedupe import FIELDS as CREDIT_FIELDS
 from music_librarian.lyrics import INSTRUMENTAL, awaited, is_instrumental
@@ -63,6 +63,7 @@ class Album:  # pylint: disable=too-many-instance-attributes  # one per column t
     discs: int = 1   # the disc numbers its tracks hold, one for a track without any
     cover_side: int | None = None   # px: the smaller side of its smallest cover, folder.jpg or embedded
     untyped: int = 0   # tracks without a release type
+    types: tuple = ()   # the release types its tracks hold
 
 
 SORTS = {
@@ -335,7 +336,7 @@ def reread_album(tracks):
     as the album list builds them from the cache: mixed, dates, untyped."""
     held = [as_tags(values) for _, values in tracks if values]
     return {"mixed": mixed_fields(held), "dates": dates.problems([first(t, "date", "year") for t in held]),
-            "untyped": sum(not first(t, "releasetype") for t in held)}
+            "untyped": sum(not first(t, "releasetype") for t in held), "types": releasetypes.held_by(held)}
 
 
 def mixed_fields(held):
@@ -676,7 +677,7 @@ def album_of(rel, folder: Path, reads, folder_cover):
                  discs=len({first(t, "discnumber").partition("/")[0].strip() or "1" for t in held}),
                  cover_side=min((n for n in (*(read.side for read in reads), artwork.side(folder_cover))
                                    if n is not None), default=None),
-                 untyped=sum(not first(t, "releasetype") for t in held))
+                 untyped=sum(not first(t, "releasetype") for t in held), types=releasetypes.held_by(held))
 
 
 def folder_measure(folder: Path, known, measured):

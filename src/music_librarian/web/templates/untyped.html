@@ -1,8 +1,12 @@
 {% extends "_work_page.html" %}
+{% import "_apply_answers.html" as a %}
 {% set list_name, endpoint = 'untyped', 'untyped_albums' %}
 {% block heading %}{{ t.work_untyped }}{% endblock %}
 {% block intro %}{{ t.untyped_page_intro }}{% endblock %}
 {% block count %}{{ count }}{% endblock %}
 {% block unit %}{{ t.unit_untyped }}{% endblock %}
 {% block empty %}{{ t.untyped_none }}{% endblock %}
-{% block detail %}{{ (t.track_one if item.untyped == 1 else t.track_many).format(n=item.untyped) }}{% endblock %}
+{% block actions %}{% if unknown %}<a class="button" href="{{ url_for('type_questions') }}">{{ t.types_outside_link.format(n=unknown) }}</a>{% endif %}
+{{ a.apply_form(t, ctx, csrf, 'releasetypes', review=true) }}<a class="button" href="{{ url_for('type_list_page') }}">{{ t.answers_link.format(n=rules) }}</a>{% endblock %}
+{% block detail %}{% if item.untyped %}{{ t.untyped_all if item.untyped >= item.tracks else t.untyped_some.format(n=item.untyped, total=item.tracks) }}{% endif %}
+{%- for kind in outside[item.folder] %}{{ ', ' if item.untyped or not loop.first }}{{ t.type_outside.format(value=kind) }}{% endfor %}{% endblock %}

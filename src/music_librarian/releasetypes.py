@@ -125,6 +125,11 @@ def values_of(snap):
             for v in vs if v.strip()]
 
 
+def held_by(tags):
+    """The release types the cached tags `tags` ({lower-case tag: [values]} each) hold, each once, sorted."""
+    return tuple(sorted({v.strip() for t in tags for v in t.get(FIELD) or () if v.strip()}))
+
+
 def resolve(values, mapping):
     """The validated type of a track's values, None when the list knows none of them."""
     return genres.resolve(values, mapping)

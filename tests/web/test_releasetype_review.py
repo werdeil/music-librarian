@@ -36,8 +36,10 @@ def page(d, url):
 
 def test_overview_list_and_question(d):
     text = page(d, "/reviews")
-    assert '<span class="tile-value">2</span> <span>types to validate</span>' in text
-    assert '<span class="tile-value">1</span> <span>albums without a type</span>' in text
+    assert '<span class="tile-value">2</span> <span>albums with a type to fix</span>' in text
+    assert "albums without a type" not in text and "types to validate" not in text
+    assert 'href="/library/untyped">See the list' in text
+    assert 'href="/reviews/releasetypes/list">Answers (6)' in text
     text = page(d, "/reviews/releasetypes/questions")
     assert "mixtape" in text and "extended play" in text
     assert 'href="/reviews/releasetypes/list">Answers (6)' in text
@@ -64,8 +66,10 @@ def test_alias_then_undo_writes_the_list(d):
 def test_new_type_added_in_lower_case(d):
     d.client.post("/reviews/releasetypes", data={"csrf": d.token, "genre": "mixtape", "choice": "new"})
     assert releasetypes.validated(releasetypes.list_path(d.state))[-1] == "mixtape"
-    assert '<span class="tile-value">1</span> <span>types to validate</span>' in page(d, "/reviews")
-    assert '<option value="mixtape">mixtape</option>' in page(d, "/library/album?folder=Queen/Opera")
+    assert '<span class="tile-value">2</span> <span>albums with a type to fix</span>' in page(d, "/reviews")
+    assert "Types outside the list (1)" in page(d, "/library/untyped")
+    assert '<option value="mixtape">Mixtape</option>' in page(d, "/library/album?folder=Queen/Opera")
+    assert "<td>Mixtape</td>" in page(d, "/reviews/releasetypes/list")
 
 
 @pytest.mark.parametrize("form", [{"genre": "EP", "choice": "new"},
@@ -82,10 +86,14 @@ def test_the_list_page_and_its_editor(d):
     assert "soundtrack" in text
 
 
-def test_albums_without_a_type(d):
+def test_albums_without_a_type_or_with_one_outside_the_list(d):
     text = page(d, "/library/untyped")
-    assert "Albums without a release type" in text and "Queen/Opera" in text and "Jay-Z" not in text
-    assert "2 tracks" in text
+    assert "Albums with a release type to fix" in text and "Queen/Opera" in text and "Jay-Z/Blueprint" in text
+    assert "Queen/Jazz" not in text
+    assert "No type" in text and "extended play not listed, mixtape not listed" in text
+    assert 'href="/reviews/releasetypes/questions">Types outside the list (2)' in text
+    assert 'href="/reviews/releasetypes/list">Answers (6)' in text
+    assert 'href="/library/untyped">' in page(d, "/reviews/releasetypes/questions")
 
 
 def test_answers_applied_by_a_pass(d):
@@ -101,16 +109,25 @@ def test_an_album_opened_from_the_list_goes_on_to_the_next(d):
     assert 'href="/library/untyped' in text and "Release type" in text
 
 
-def test_both_on_the_overview(d, cta):
+def test_one_call_to_action_on_the_overview(d, cta):
     text = page(d, "/")
-    assert cta(text, "untyped") == (1, "/library/untyped") and "without a release type" in text
-    assert cta(text, "releasetypes") == (2, "/reviews/releasetypes/questions")
+    assert cta(text, "releasetypes") == (2, "/library/untyped") and "with a release type to fix" in text
+    assert cta(text, "untyped") is None
 
 
 def test_the_type_field_marked_while_a_track_lacks_one(d):
     lacking = '<select name="album.releasetype" class="marked" title="Tracks hold none">'
     assert lacking in page(d, "/library/album?folder=Queen/Opera&list=untyped")
     assert lacking not in page(d, "/library/album?folder=Queen/Jazz")
+
+
+def test_the_type_field_marked_while_outside_the_list(d):
+    for n in (1, 2, 3):
+        fields.write(d.ctx.root / f"Jay-Z/Blueprint/0{n} T.m4a", "releasetype", ["mixtape"])
+    outside = '<select name="album.releasetype" class="marked" title="Outside the list of release types">'
+    assert outside in page(d, "/library/album?folder=Jay-Z/Blueprint")
+    jazz = page(d, "/library/album?folder=Queen/Jazz")
+    assert '<select name="album.releasetype">' in jazz
 
 
 def test_an_editions_type_taken_only_from_the_list(d, monkeypatch):
@@ -127,10 +144,16 @@ def test_an_editions_type_taken_only_from_the_list(d, monkeypatch):
     assert '<span class="muted" title="Outside the list of release types">demo</span>' in text
 
 
+def test_an_album_partly_typed_shows_how_many_lack_one(d):
+    fields.write(d.ctx.root / "Queen/Opera/01 T.m4a", "releasetype", ["album"])
+    page(d, "/library/album?folder=Queen/Opera")   # the album list notes what its page read
+    assert "1/2 without a type" in page(d, "/library/untyped")
+
+
 def test_album_typed_leaves_the_list_once_its_page_is_read(d):
     for n in (1, 2):
         fields.write(d.ctx.root / f"Queen/Opera/0{n} T.m4a", "releasetype", ["album"])
     page(d, "/library/untyped")   # the list built before the files changed
     text = page(d, "/library/album?folder=Queen/Opera&list=untyped&at=0")
-    assert "Albums left: 0" in text and "Later</button>" not in text
+    assert "Albums left: 1" in text
     assert "Queen/Opera" not in page(d, "/library/untyped")

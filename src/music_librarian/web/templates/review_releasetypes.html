@@ -39,7 +39,7 @@
             <select name="validated" aria-label="{{ t.type_alias_title }}" required data-source>
             <option value="" selected disabled>{{ t.pick_releasetype }}</option>
             {% for genre in item.validated %}
-                <option value="{{ genre }}">{{ t.get('release_' ~ genre, genre) }}</option>
+                <option value="{{ genre }}">{{ release_name(genre) }}</option>
             {% endfor %}
             </select>
             <p class="parts"><span class="part">{{ item.genre }}</span><span class="arrow">→</span><span class="part known" data-target>…</span></p>

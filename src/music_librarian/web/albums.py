@@ -26,12 +26,10 @@ from music_librarian.web.passes import CANCELLED, DONE, keep_upload, upload_path
 MAX_UPLOAD = 32 * 1024 * 1024
 AHEAD = 2   # albums of a work list read ahead of their page
 LISTED = {"lyrics": library.without_lyrics, "mixed": library.with_mixed, "dates": library.with_dates,
-          "untyped": lambda albums, later=None: sorted((a for a in albums if a.untyped), key=lambda a: (
-              (later or {}).get(a.folder, 0.0), -a.untyped, a.folder)),
           "feat": library.with_feat, "repeats": library.with_repeats}
 PROVIDERS = {"lrclib": "LRCLIB", "netease": "NetEase", "musixmatch": "Musixmatch"}
 NEEDED = ("album", "year", "genre", "disctotal", "releasetype")   # the album fields no track may lack
-DIFFER, MISSING = "differ", "missing"   # why an album field is marked, with dates.FORMAT
+DIFFER, MISSING, OUTSIDE = "differ", "missing", "outside"   # why an album field is marked, with dates.FORMAT
 
 
 def rejection(t, candidate):
@@ -50,10 +48,26 @@ def rejection(t, candidate):
         title=candidate["title"] or "?", artist=candidate["artist"] or "?", differs=", ".join(differs))
 
 
-def album_marks(tracks):
+def outside_types(album, mapping):
+    """The release types of `album` the list's `mapping` does not know; none when it cannot be read (None)."""
+    if mapping is None:
+        return ()
+    return tuple(kind for kind in album.types if releasetypes.resolve([kind], mapping) is None)
+
+
+def with_wrong_type(albums, mapping, later=None):
+    """The albums with a track without release type or a type outside the list's `mapping`, those
+    with the most tracks without one first, those of `later` last as library.without_lyrics orders them."""
+    later = later or {}
+    return sorted((a for a in albums if a.untyped or outside_types(a, mapping)),
+                  key=lambda a: (later.get(a.folder, 0.0), -a.untyped, a.folder))
+
+
+def album_marks(tracks, kinds=None):
     """{album field: why the album page marks it}: DIFFER when the readable `tracks` hold different
     values, MISSING when one lacks a field of NEEDED (the album artist too unless every track is flagged
-    compilation), dates.FORMAT for a year that is not one alone."""
+    compilation), dates.FORMAT for a year that is not one alone, OUTSIDE for a release type the list's
+    mapping `kinds` does not know."""
     values = [library.album_values(library.as_tags(held)) for _, held in tracks if held]
     needed = NEEDED if values and all(v["compilation"] for v in values) else (*NEEDED, "albumartist")
     out = {}
@@ -64,6 +78,9 @@ def album_marks(tracks):
             out[name] = MISSING
     if "year" not in out and dates.FORMAT in dates.problems([v["year"] for v in values]):
         out["year"] = dates.FORMAT
+    if "releasetype" not in out and kinds is not None and values and values[0]["releasetype"] \
+            and releasetypes.resolve([values[0]["releasetype"]], kinds) is None:
+        out["releasetype"] = OUTSIDE
     return out
 
 
@@ -166,7 +183,12 @@ def register(app, ctx, index, later):
 
     def ordered(name, everything):
         """The albums of the work list `name` of POSTPONED, those put off last."""
+        if name == "untyped":
+            return with_wrong_type(everything, type_mapping(), later.times(name))
         return LISTED[name](everything, later.times(name))
+
+    def type_mapping():
+        return releasetypes.mapping_of(releasetypes.list_path(ctx.state_dir))
 
     def warm(*rels):
         library.WARMER.ask(*filter(None, (library.album_folder(ctx.root, r) for r in rels)))
@@ -254,7 +276,7 @@ def register(app, ctx, index, later):
                                awaited=waiting,
                                unsorted=len(catalog.unsorted(rel)) if catalog and not sorted_out else 0,
                                repeated=repeated, repeated_album=library.album_repeats(repeated),
-                               marks=album_marks(tracks),
+                               marks=album_marks(tracks, type_mapping()),
                                lengths={n: query.minutes(v[fields.LENGTH]) if v else None
                                         for n, v in tracks},
                                total=None if total is None else history.duration(total),
@@ -317,12 +339,14 @@ def register(app, ctx, index, later):
         everything = index.get()
         if everything is None:
             return render_template("untyped.html", building=True)
-        albums = ordered("untyped", everything)
+        kinds = type_mapping()
+        albums = with_wrong_type(everything, kinds, later.times("untyped"))
         shown, page, pages = paged(albums, library.PAGE)
         return render_template("untyped.html", items=shown, postponed=later.times("untyped"),
-                               offset=(page - 1) * library.PAGE,
-                               tracks=sum(a.untyped for a in albums), count=len(albums), page=page,
-                               pages=pages)
+                               offset=(page - 1) * library.PAGE, count=len(albums), page=page, pages=pages,
+                               outside={a.folder: outside_types(a, kinds) for a in shown},
+                               unknown=len({k for a in albums for k in outside_types(a, kinds)}),
+                               rules=len(releasetypes.entries(releasetypes.list_path(ctx.state_dir))))
 
     @app.get("/library/feat")
     def feat_albums():
