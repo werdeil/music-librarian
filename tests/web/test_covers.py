@@ -105,13 +105,12 @@ def test_looked_up_under_the_names_typed(d, settled, looked_up):
     data = {"csrf": d.token, "folder": "A/Small", "artist": "Alias", "title": " "}
     page = d.client.post("/reviews/covers/look-up", headers=EN, data=data).get_data(as_text=True)
     assert looked_up == [("Alias", "Small", 200)]
-    another = re.search(r'<form[^>]*>(?:(?!</form>).)*Another one</button>', page, re.S)[0]
-    assert 'name="artist" value="Alias"' in another and 'name="title" value="Small"' in another
-    names = re.search(r'<form[^>]*class="cover-names">.*?</form>', page, re.S)[0]
-    assert 'name="artist" value="Alias"' in names and 'name="skip"' not in names
+    asked = re.search(r'<form[^>]*id="cover-look-up">.*?</form>', page, re.S)[0]
+    assert 'name="artist" value="Alias"' in asked and 'name="title" value="Small"' in asked
+    assert page.count('form="cover-look-up"') == 1 and 'cover-names" open' not in page
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data=data | {"skip": "https://cdn/xl"}).get_data(as_text=True)
-    assert 'name="artist" value="Alias"' in page and "<details class=\"advanced cover-other-names" not in page
+    assert 'name="artist" value="Alias"' in page and 'cover-names" open' in page
 
 
 def test_a_blank_artist_stays_blank(d, settled, looked_up):
@@ -119,7 +118,7 @@ def test_a_blank_artist_stays_blank(d, settled, looked_up):
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "A/Small", "artist": " ", "title": "Small"})
     assert looked_up == [("", "Small", 200)]
-    assert page.get_data(as_text=True).count('name="artist" value=""') == 2
+    assert page.get_data(as_text=True).count('name="artist" value=""') == 1
 
 
 def test_a_compilation_is_searched_as_various_artists(tmp_path, make_track, serve, settled):
@@ -144,8 +143,8 @@ def test_another_one_skips_the_candidates_shown(d, settled, looked_up):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "A/Small"}).get_data(as_text=True)
-    another = r'name="skip" value="https://cdn/xl">\s*<button type="submit">Another one</button>'
-    assert re.search(another, page)
+    assert re.search(r'id="cover-look-up">(?:(?!</form>).)*name="skip" value="https://cdn/xl"', page, re.S)
+    assert '<button type="submit" form="cover-look-up">Another one</button>' in page
     skipped = ["https://cdn/a", "https://cdn/xl"]
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "A/Small", "skip": skipped})
@@ -162,7 +161,7 @@ def test_opened_from_the_album_page(d, settled, looked_up):
     assert not re.search(r"Question \d", page) and "/reviews/covers/later" not in page
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "C/Big", "opened": "1"}).get_data(as_text=True)
-    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 5
+    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 4
     name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
     taken = d.client.post("/reviews/covers/take",
                           data={"csrf": d.token, "folder": "C/Big", "image": name, "opened": "1"})

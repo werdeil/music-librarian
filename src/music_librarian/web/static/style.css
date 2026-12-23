@@ -2106,8 +2106,13 @@ form.inline {
 }
 
 .cover-names {
+    margin: 0;
+}
+
+.cover-names > div {
     display: grid;
     gap: 0.6rem;
+    padding: 0 0.8rem 0.8rem;
 }
 
 .cover-names label {
@@ -2116,18 +2121,6 @@ form.inline {
     gap: 0.2rem;
     font-size: var(--fs-sm);
     color: var(--text-muted);
-}
-
-.cover-names button {
-    justify-self: start;
-}
-
-.cover-other-names {
-    margin: 0;
-}
-
-.cover-other-names .cover-names {
-    padding: 0 0.8rem 0.8rem;
 }
 
 .kept-covers {

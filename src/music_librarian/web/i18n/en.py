@@ -732,7 +732,7 @@ EN = {
     "cover_check": "to check",
     "cover_title_only": "by its title alone",
     "cover_lookup": "Look up online",
-    "cover_other_names": "Search under another name",
+    "cover_names": "Artist and album searched",
     "cover_lookup_again": "Look up again",
     "cover_lookup_note": "Look one up on MusicBrainz, iTunes and Deezer, or pick a file.",
     "cover_none_found": "Nothing found for this album.",
