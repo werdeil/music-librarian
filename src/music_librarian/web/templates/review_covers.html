@@ -128,7 +128,7 @@
             {% elif found is defined %}
             <p class="muted">{{ t.cover_no_other if skipped else t.cover_not_sharper.format(n=found.largest) if found.largest else t.cover_none_found }}{% if unreachable %} {{ t.cover_unreachable.format(names=unreachable) }}{% endif %}</p>
             {% else %}
-            <p class="muted">{{ t.cover_lookup_note }}</p>
+            <p class="muted">{{ t.cover_lookup_note.format(names=sources) }}</p>
             {% endif %}
             {% if ctx.requests %}
             {{ look_up_form(item, asked or item.names, open=found is defined) }}

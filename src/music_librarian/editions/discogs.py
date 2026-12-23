@@ -53,16 +53,22 @@ def of_release(found):
                                           for d in f.get("descriptions") or []))
 
 
-def release(release_id):
-    """The edition of the release `release_id`, None when Discogs knows none or without a token.
+def read_release(release_id):
+    """The release `release_id` as Discogs gives it, None when it knows none or without a token.
     Raises ProviderUnavailable."""
     if not token():
         return None
-    found = get_json(RELEASE + release_id, {}, LAST, INTERVAL, {"Authorization": f"Discogs token={token()}"})
+    return get_json(RELEASE + release_id, {}, LAST, INTERVAL, {"Authorization": f"Discogs token={token()}"})
+
+
+def release(release_id):
+    """The edition of read_release()."""
+    found = read_release(release_id)
     return of_release(found) if found else None
 
 
-def _search(params):
+def search(params):
+    """The releases a Discogs search answers with. Raises ProviderUnavailable."""
     headers = {"Authorization": f"Discogs token={token()}"}
     found = get_json(SEARCH, {**params, "type": "release", "per_page": 50}, LAST, INTERVAL, headers)
     return (found or {}).get("results") or []
@@ -75,12 +81,12 @@ def fetch(album):
     if not token():
         return []
     if album.get("barcode"):
-        found = _search({"barcode": album["barcode"]})
+        found = search({"barcode": album["barcode"]})
         if found:
             return [edition(r, exact=True) for r in found]
     if not album.get("title") or not album.get("artist"):
         return []
     if album.get("various"):
-        found = [edition(r) for r in _search({"release_title": album["title"]})]
+        found = [edition(r) for r in search({"release_title": album["title"]})]
         return [e for e in found if is_various(e["artist"])]
-    return [edition(r) for r in _search({"artist": album["artist"], "release_title": album["title"]})]
+    return [edition(r) for r in search({"artist": album["artist"], "release_title": album["title"]})]

@@ -140,14 +140,14 @@ def best_side(state_dir: Path, folder: Path):
 def album_asked(folder: Path, typed=None):
     """The album as the providers take it, from its tracks' tags, with the artist and title of `typed`:
     a blank artist stands for none, a blank title for the tags'. Another name than the tags' drops the
-    MusicBrainz id."""
+    MusicBrainz and Discogs ids."""
     snapshots = [tags.read_snapshot(p) for p in sorted(folder.iterdir())
                  if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)]
     held, asked = album_of(snapshots), album_of(snapshots, typed)
     if typed and not typed.get("artist", asked["artist"]).strip():
         asked["artist"] = ""
     if (asked["artist"], asked["title"]) != (held["artist"], held["title"]):
-        asked["mbid"] = ""
+        asked["mbid"] = asked["discogs"] = ""
     return asked
 
 
@@ -172,6 +172,7 @@ def register(app, ctx, index, later):
         except ValueError:
             done = None
         return render_template("review_covers.html", item=item, left=left, done=done, names=covers.NAMES,
+                               sources=", ".join(covers.NAMES[s] for s in covers.sources()),
                                kept=len(review.answers.kept()), **shown)
 
     def asked_album():

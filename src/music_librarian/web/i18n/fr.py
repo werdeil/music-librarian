@@ -745,7 +745,7 @@ FR = {
     "cover_lookup": "Chercher en ligne",
     "cover_names": "Artiste et album cherchés",
     "cover_lookup_again": "Chercher encore",
-    "cover_lookup_note": "Cherchez-en une sur MusicBrainz, iTunes et Deezer, ou choisissez un fichier.",
+    "cover_lookup_note": "Cherchez-en une en ligne ({names}), ou choisissez un fichier.",
     "cover_none_found": "Rien trouvé pour cet album.",
     "cover_not_sharper": "Rien de plus grand : {n}\u00a0px au mieux.",
     "cover_unreachable": "Pas de réponse de {names}, réessayez plus tard.",

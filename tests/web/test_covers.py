@@ -79,11 +79,14 @@ def test_one_threshold_for_every_small_cover():
 
 
 @pytest.mark.usefixtures("offline")
-def test_the_smallest_first_nothing_looked_up(d, settled):
+def test_the_smallest_first_nothing_looked_up(d, settled, monkeypatch):
     page = settled(lambda: d.client.get("/reviews/covers", headers=EN)).get_data(as_text=True)
     assert "Question 1 of 2" in page and "A – Small" in page and "200 × 200" in page
     assert 'action="/reviews/covers/look-up"' in page and 'action="/reviews/covers/take"' not in page
+    assert "(MusicBrainz, iTunes, Deezer)" in page
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
     page = d.client.get("/reviews/covers?from=1", headers=EN).get_data(as_text=True)
+    assert "(MusicBrainz, iTunes, Deezer, Discogs)" in page
     assert "Question 2 of 2" in page and "B – Mid" in page
 
 
@@ -131,12 +134,15 @@ def test_a_compilation_is_searched_as_various_artists(tmp_path, make_track, serv
     assert 'name="artist" value="Various Artists"' in page and 'name="title" value="Hits"' in page
 
 
-def test_another_name_than_the_tags_drops_the_musicbrainz_id(tmp_path, make_track):
+def test_another_name_than_the_tags_drops_the_ids(tmp_path, make_track):
     make_track(tmp_path / "A/01 T.flac", title="T", artist="A", album="Small", track=1,
-               extra={"musicbrainz_albumid": "some-id"})
-    asked = lambda **typed: covers.album_asked(tmp_path / "A", typed)["mbid"]
-    assert asked() == asked(artist="A", title="Small") == asked(title="") == "some-id"
-    assert asked(title="Other") == asked(artist="Alias") == ""
+               extra={"musicbrainz_albumid": "some-id", "discogs_release_id": "7"})
+
+    def asked(**typed):
+        album = covers.album_asked(tmp_path / "A", typed)
+        return album["mbid"], album["discogs"]
+    assert asked() == asked(artist="A", title="Small") == asked(title="") == ("some-id", "7")
+    assert asked(title="Other") == asked(artist="Alias") == ("", "")
 
 
 def test_another_one_skips_the_candidates_shown(d, settled, looked_up):

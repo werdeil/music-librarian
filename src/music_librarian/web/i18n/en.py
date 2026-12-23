@@ -734,7 +734,7 @@ EN = {
     "cover_lookup": "Look up online",
     "cover_names": "Artist and album searched",
     "cover_lookup_again": "Look up again",
-    "cover_lookup_note": "Look one up on MusicBrainz, iTunes and Deezer, or pick a file.",
+    "cover_lookup_note": "Look one up online ({names}), or pick a file.",
     "cover_none_found": "Nothing found for this album.",
     "cover_not_sharper": "Nothing larger: {n}\u00a0px at best.",
     "cover_unreachable": "No answer from {names}, try again later.",

@@ -9,7 +9,7 @@ import pytest
 import requests
 
 from music_librarian.deezer import client
-from music_librarian.editions import common, covers, itunes, musicbrainz
+from music_librarian.editions import common, covers, discogs, itunes, musicbrainz
 from music_librarian.editions.covers import Release, likeness, matching, normalized
 from music_librarian.media import artwork
 
@@ -54,7 +54,7 @@ def web(monkeypatch):
     monkeypatch.setattr(requests, "get", lambda url, params=None, **_kw: answer(url, params))
     monkeypatch.setattr(requests.Session, "request",
                         lambda _self, _method, url, params=None, **_kw: answer(url, params))
-    for module in (musicbrainz, itunes, client):
+    for module in (musicbrainz, itunes, discogs, client):
         monkeypatch.setattr(module, "INTERVAL", 0)
     return asked, answers
 
@@ -191,6 +191,55 @@ def test_no_artist_searches_any_title_alone(web, image):
     assert found.title_only and found.candidate.title == "Hits" and not found.candidate.exact
     assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Hits"]
     assert not any("some-id" in url for url, _p in asked)
+
+
+def discogs_result(number, title, cover="https://i.discogs.com/{}.jpg"):
+    return {"id": number, "title": title, "cover_image": cover.format(number)}
+
+
+def test_discogs_asked_with_its_token_only(web, image, monkeypatch):
+    asked, answers = web
+    answers["api.discogs.com/database/search"] = {"results": [
+        discogs_result(1, "Dolly Parton - Coat Of Many Colors", "https://st.discogs.com/spacer.gif"),
+        discogs_result(2, "Dolly Parton - Jolene"),
+        discogs_result(3, "Dolly Parton (2) - Coat Of Many Colors")]}
+    answers["i.discogs.com/"] = Answer(200, data=image(600, 600))
+    assert covers.look_up(ALBUM, 250).candidate is None
+    assert not any("discogs" in url for url, _p in asked)
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    c = covers.look_up(ALBUM, 250).candidate
+    assert (c.source, c.artist, c.exact, c.width, c.url) == \
+        ("discogs", "Dolly Parton", True, 600, "https://i.discogs.com/3.jpg")
+    assert [p for url, p in asked if url == discogs.SEARCH][0]["artist"] == "Dolly Parton"
+    assert not any("spacer" in url for url, _p in asked)
+
+
+def test_the_discogs_id_names_its_release(web, image, monkeypatch):
+    asked, answers = web
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    answers["api.discogs.com/releases/7"] = {
+        "title": "Coat Of Many Colors", "artists": [{"name": "Dolly Parton (2)"}],
+        "images": [{"type": "secondary", "uri": "https://i.discogs.com/back.jpg"},
+                   {"type": "primary", "uri": "https://i.discogs.com/front.jpg"}]}
+    answers["api.discogs.com/database/search"] = {"results": [
+        discogs_result(8, "Dolly Parton - Coat Of Many Colors"),
+        discogs_result(7, "Dolly Parton - Coat Of Many Colors")]}
+    answers["i.discogs.com/"] = Answer(200, data=image(600, 600))
+    first = covers.look_up(ALBUM | {"discogs": "7"}, 250).candidate
+    assert first.url == "https://i.discogs.com/front.jpg"
+    second = covers.look_up(ALBUM | {"discogs": "7"}, 250, frozenset({first.key})).candidate
+    assert second.url == "https://i.discogs.com/8.jpg"
+    assert not any("7.jpg" in url for url, _p in asked)
+
+
+def test_a_compilation_on_discogs(web, image, monkeypatch):
+    asked, answers = web
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    answers["api.discogs.com/database/search"] = {"results": [discogs_result(1, "Various - Hits")]}
+    answers["i.discogs.com/"] = Answer(200, data=image(600, 600))
+    c = covers.look_up({"artist": "Various Artists", "title": "Hits"}, 250).candidate
+    assert (c.source, c.artist, c.exact) == ("discogs", "Various Artists", True)
+    assert all("artist" not in p for url, p in asked if url == discogs.SEARCH)
 
 
 def test_a_source_that_does_not_answer(web, image):
