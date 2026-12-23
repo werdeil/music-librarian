@@ -14,7 +14,8 @@ from flask import abort, redirect, render_template, request, url_for
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.editions import album_of, covers
-from music_librarian.media import artwork, tags
+from music_librarian.media import artwork, metadata_cache, tags
+from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.web import history, library, thumbs
 from music_librarian.web.common import asked_at, question_list, refused, submit
 from music_librarian.web.passes import DONE, keep_upload, upload_path
@@ -116,7 +117,8 @@ class CoverReview:
             album = left[i] if i is not None else None
         if album is None:
             return None, len(left)
-        return dict(album=album, number=number, total=len(left), start=start, opened=folder is not None,
+        return dict(album=album, names=names_held(self.ctx.state_dir, self.ctx.root / album.folder, album),
+                    number=number, total=len(left), start=start, opened=folder is not None,
                     shown=shown_size(self.ctx.root / album.folder)), len(left)
 
 
@@ -136,14 +138,27 @@ def best_side(state_dir: Path, folder: Path):
 
 
 def album_asked(folder: Path, typed=None):
-    """The album as the providers take it, from its tracks' tags, with the artist and title of `typed`
-    where they are not blank: another name than the tags' drops the MusicBrainz id."""
+    """The album as the providers take it, from its tracks' tags, with the artist and title of `typed`:
+    a blank artist stands for none, a blank title for the tags'. Another name than the tags' drops the
+    MusicBrainz id."""
     snapshots = [tags.read_snapshot(p) for p in sorted(folder.iterdir())
                  if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)]
     held, asked = album_of(snapshots), album_of(snapshots, typed)
+    if typed and not typed.get("artist", asked["artist"]).strip():
+        asked["artist"] = ""
     if (asked["artist"], asked["title"]) != (held["artist"], held["title"]):
         asked["mbid"] = ""
     return asked
+
+
+def names_held(state_dir: Path, folder: Path, album):
+    """{"artist", "title"} a lookup of the library's `album` searches, from the metadata cache."""
+    snapshots = []
+    if (state_dir / metadata_cache.FILE).exists():
+        with MetadataCache(state_dir) as cache:
+            snapshots = [snap for _path, snap in cache.in_folder(folder) if snap is not None]
+    held = album_of(snapshots) if snapshots else {"artist": album.artist, "title": album.title}
+    return {"artist": held["artist"], "title": held["title"]}
 
 
 def register(app, ctx, index, later):
@@ -191,7 +206,8 @@ def register(app, ctx, index, later):
         rel, album = asked_album()
         skipped = request.form.getlist("skip")
         best = max(album.cover_side or 0, best_side(ctx.state_dir, ctx.root / rel) or 0)
-        asked = album_asked(ctx.root / rel, {k: request.form.get(k, "") for k in ("artist", "title")})
+        typed = {k: request.form[k] for k in ("artist", "title") if k in request.form}
+        asked = album_asked(ctx.root / rel, typed)
         found = covers.look_up(asked, best, frozenset(skipped))
         upload = keep_upload(ctx.state_dir, found.candidate.data) if found.candidate else None
         item, left = review.item(folder=rel)

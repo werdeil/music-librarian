@@ -23,15 +23,15 @@
     <input type="hidden" name="folder" value="{{ item.album.folder }}">
     <input type="hidden" name="from" value="{{ item.start }}">
     {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
-    <label>{{ t.field_artist }}<input name="artist" value="{{ names.artist or '' }}"></label>
-    <label>{{ t.field_album }}<input name="title" value="{{ names.title or '' }}"></label>
+    <label>{{ t.field_artist }}<input name="artist" value="{{ names.artist }}"></label>
+    <label>{{ t.field_album }}<input name="title" value="{{ names.title }}"></label>
     <button type="submit">{{ label }}</button>
 </form>
 {%- endmacro %}
 {% macro other_names(item, asked=none) %}
 <details class="advanced cover-other-names">
     <summary>{{ t.cover_other_names }}</summary>
-    {{ names_form(item, asked or item.album, t.cover_lookup) }}
+    {{ names_form(item, asked or item.names, t.cover_lookup) }}
 </details>
 {%- endmacro %}
 {% macro upload_form(item) %}

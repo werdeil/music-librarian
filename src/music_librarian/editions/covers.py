@@ -107,11 +107,13 @@ class Found:
 
 def matching(album, release, title_only):
     """(how alike, exact) of a release to `album`, None when it is not taken: artist and title alike
-    enough, or by title alone, a distinctive title the same once normalized."""
+    enough, or by title alone, the same once normalized, and distinctive unless `album` has no artist."""
     names = lambda found: (folded(found["artist"]), folded(found["title"]))
     exact = names(vars(release)) == names(album)
     if title_only:
-        same = distinctive(album["title"]) and normalized(release.title) == normalized(album["title"])
+        compared = lambda title: normalized(title) or folded(title)
+        same = (not album["artist"] or distinctive(album["title"])) \
+            and compared(release.title) == compared(album["title"])
         return (1.0, exact) if same else None
     artist, title = likeness(album["artist"], release.artist), likeness(album["title"], release.title)
     return ((artist + title) / 2, exact) if artist >= LIKE and title >= LIKE else None
@@ -249,11 +251,15 @@ def look_up(album, side, skip=frozenset()):
     """What the sources find of a cover of `album` ({"artist", "title", "mbid"}, as editions.album_of()
     gives it) sharper than its own, whose smaller side is `side` px: the largest image of its artist and
     title of every source, else, by its title alone when that title is distinctive, kept when its
-    smaller side, once shrunk, is above `side`; the releases of the candidate keys in `skip` left out."""
-    if not album.get("artist") or not album.get("title"):
+    smaller side, once shrunk, is above `side`; the releases of the candidate keys in `skip` left out.
+    Without an artist, any title is searched alone."""
+    if not album.get("title"):
         return Found()
-    found, unreachable = _round(album, False, skip)
-    title_only = not found and distinctive(album["title"])
+    if not album.get("artist"):
+        found, unreachable, title_only = [], [], True
+    else:
+        found, unreachable = _round(album, False, skip)
+        title_only = not found and distinctive(album["title"])
     if title_only:
         found, missed = _round(album, True, skip)
         unreachable += [s for s in missed if s not in unreachable]

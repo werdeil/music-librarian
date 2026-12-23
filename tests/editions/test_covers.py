@@ -180,6 +180,19 @@ def test_title_alone_last(web, image):
     assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Dolly Parton Hits"]
 
 
+def test_no_artist_searches_any_title_alone(web, image):
+    asked, answers = web
+    answers["itunes.apple.com/search"] = {"results": [
+        {"collectionType": "Album", "artistName": "B", "collectionName": title,
+         "artworkUrl100": f"https://is1.mzstatic.com/{n}/100x100bb.jpg"}
+        for n, title in enumerate(("Hit", "Hits"))]}
+    answers["mzstatic.com/1/100000x100000-999.jpg"] = Answer(200, data=image(800, 800))
+    found = covers.look_up({"artist": "", "title": "Hits", "mbid": "some-id"}, 250)
+    assert found.title_only and found.candidate.title == "Hits" and not found.candidate.exact
+    assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Hits"]
+    assert not any("some-id" in url for url, _p in asked)
+
+
 def test_a_source_that_does_not_answer(web, image):
     asked, answers = web
     search_answers(answers, image)
@@ -202,7 +215,7 @@ def test_the_mbid_names_its_release_group(web, image):
 
 
 def test_no_metadata_asks_nothing(web):
-    assert covers.look_up({"artist": "", "title": "X"}, 250) == covers.Found()
+    assert covers.look_up({"artist": "X", "title": ""}, 250) == covers.Found()
     assert not web[0]
 
 

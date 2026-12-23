@@ -114,11 +114,29 @@ def test_looked_up_under_the_names_typed(d, settled, looked_up):
     assert 'name="artist" value="Alias"' in page and "<details class=\"advanced cover-other-names" not in page
 
 
+def test_a_blank_artist_stays_blank(d, settled, looked_up):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data={"csrf": d.token, "folder": "A/Small", "artist": " ", "title": "Small"})
+    assert looked_up == [("", "Small", 200)]
+    assert page.get_data(as_text=True).count('name="artist" value=""') == 2
+
+
+def test_a_compilation_is_searched_as_various_artists(tmp_path, make_track, serve, settled):
+    root, cover = tmp_path / "Music", jpeg(tmp_path, 200)
+    make_track(root / "Compilations/Hits/01 One.flac", title="One", artist="U2", album="Hits", track=1,
+               compilation=True, cover=cover)
+    scan.run(root, tmp_path / "state", Log())
+    d = serve(root, tmp_path / "state", tmp_path / "Inbox")
+    page = settled(lambda: d.client.get("/reviews/covers", headers=EN)).get_data(as_text=True)
+    assert 'name="artist" value="Various Artists"' in page and 'name="title" value="Hits"' in page
+
+
 def test_another_name_than_the_tags_drops_the_musicbrainz_id(tmp_path, make_track):
     make_track(tmp_path / "A/01 T.flac", title="T", artist="A", album="Small", track=1,
                extra={"musicbrainz_albumid": "some-id"})
     asked = lambda **typed: covers.album_asked(tmp_path / "A", typed)["mbid"]
-    assert asked() == asked(artist="A", title="Small") == asked(artist="", title="") == "some-id"
+    assert asked() == asked(artist="A", title="Small") == asked(title="") == "some-id"
     assert asked(title="Other") == asked(artist="Alias") == ""
 
 
