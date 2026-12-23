@@ -2,16 +2,37 @@
 {% from "_macros.html" import icon %}
 {% set heading = t.cover_title if item and item.opened else t.work_covers %}
 {% block title %}{{ heading }} · music-librarian{% endblock %}
-{% macro answer(action, item, label, primary=false, image=none, autofocus=false, skip=()) %}
+{% macro answer(action, item, label, primary=false, image=none, autofocus=false, skip=(), asked=none) %}
 <form method="post" action="{{ url_for(action) }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="folder" value="{{ item.album.folder }}">
     <input type="hidden" name="from" value="{{ item.start }}">
     {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
     {% if image %}<input type="hidden" name="image" value="{{ image }}">{% endif %}
+    {% if asked %}
+    <input type="hidden" name="artist" value="{{ asked.artist }}">
+    <input type="hidden" name="title" value="{{ asked.title }}">
+    {% endif %}
     {% for key in skip %}<input type="hidden" name="skip" value="{{ key }}">{% endfor %}
     <button type="submit"{% if primary %} class="primary"{% endif %}{% if autofocus %} autofocus{% endif %}>{{ label }}</button>
 </form>
+{%- endmacro %}
+{% macro names_form(item, names, label) %}
+<form method="post" action="{{ url_for('look_up_cover') }}" class="cover-names">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="folder" value="{{ item.album.folder }}">
+    <input type="hidden" name="from" value="{{ item.start }}">
+    {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
+    <label>{{ t.field_artist }}<input name="artist" value="{{ names.artist or '' }}"></label>
+    <label>{{ t.field_album }}<input name="title" value="{{ names.title or '' }}"></label>
+    <button type="submit">{{ label }}</button>
+</form>
+{%- endmacro %}
+{% macro other_names(item, asked=none) %}
+<details class="advanced cover-other-names">
+    <summary>{{ t.cover_other_names }}</summary>
+    {{ names_form(item, asked or item.album, t.cover_lookup) }}
+</details>
 {%- endmacro %}
 {% macro upload_form(item) %}
 <form method="post" action="{{ url_for('upload_cover') }}" enctype="multipart/form-data">
@@ -100,9 +121,10 @@
             </figure>
             <div class="actions">
                 {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}
-                {{ answer('look_up_cover', item, t.cover_another, skip=skipped + [c.key]) }}
+                {{ answer('look_up_cover', item, t.cover_another, skip=skipped + [c.key], asked=asked) }}
                 {{ upload_form(item) }}
             </div>
+            {{ other_names(item, asked) }}
         </div>
         {% else %}
         <div class="review-choice{% if found is not defined %} suggested{% endif %}">
@@ -115,10 +137,16 @@
             <p class="muted">{{ t.cover_lookup_note }}</p>
             {% endif %}
             {% if ctx.requests %}
+            {% if found is defined %}
+            {{ names_form(item, asked, t.cover_lookup_again) }}
+            <div class="actions">{{ upload_form(item) }}</div>
+            {% else %}
             <div class="actions">
-                {{ answer('look_up_cover', item, t.cover_lookup if found is not defined else t.cover_lookup_again, primary=found is not defined) }}
+                {{ answer('look_up_cover', item, t.cover_lookup, primary=true) }}
                 {{ upload_form(item) }}
             </div>
+            {{ other_names(item) }}
+            {% endif %}
             {% endif %}
         </div>
         {% endif %}

@@ -743,6 +743,7 @@ FR = {
     "cover_check": "à vérifier",
     "cover_title_only": "par son seul titre",
     "cover_lookup": "Chercher en ligne",
+    "cover_other_names": "Chercher sous un autre nom",
     "cover_lookup_again": "Chercher encore",
     "cover_lookup_note": "Cherchez-en une sur MusicBrainz, iTunes et Deezer, ou choisissez un fichier.",
     "cover_none_found": "Rien trouvé pour cet album.",

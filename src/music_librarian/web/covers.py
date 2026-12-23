@@ -135,10 +135,15 @@ def best_side(state_dir: Path, folder: Path):
     return max((n for n in map(artwork.side, measures) if n), default=None)
 
 
-def album_asked(folder: Path):
-    """The album as the providers take it, from its tracks' tags."""
-    return album_of([tags.read_snapshot(p) for p in sorted(folder.iterdir())
-                     if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)])
+def album_asked(folder: Path, typed=None):
+    """The album as the providers take it, from its tracks' tags, with the artist and title of `typed`
+    where they are not blank: another name than the tags' drops the MusicBrainz id."""
+    snapshots = [tags.read_snapshot(p) for p in sorted(folder.iterdir())
+                 if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)]
+    held, asked = album_of(snapshots), album_of(snapshots, typed)
+    if (asked["artist"], asked["title"]) != (held["artist"], held["title"]):
+        asked["mbid"] = ""
+    return asked
 
 
 def register(app, ctx, index, later):
@@ -186,11 +191,12 @@ def register(app, ctx, index, later):
         rel, album = asked_album()
         skipped = request.form.getlist("skip")
         best = max(album.cover_side or 0, best_side(ctx.state_dir, ctx.root / rel) or 0)
-        found = covers.look_up(album_asked(ctx.root / rel), best, frozenset(skipped))
+        asked = album_asked(ctx.root / rel, {k: request.form.get(k, "") for k in ("artist", "title")})
+        found = covers.look_up(asked, best, frozenset(skipped))
         upload = keep_upload(ctx.state_dir, found.candidate.data) if found.candidate else None
         item, left = review.item(folder=rel)
         item.update(start=request.form.get("from", 0, type=int), opened=bool(request.form.get("opened")))
-        return page(item, left, found=found, upload=upload, skipped=skipped,
+        return page(item, left, found=found, upload=upload, skipped=skipped, asked=asked,
                     unreachable=", ".join(covers.NAMES[s] for s in found.unreachable))
 
     @app.post("/reviews/covers/upload")

@@ -100,6 +100,28 @@ def test_a_candidate_shown_beside_the_cover(d, settled, looked_up):
     assert gone.status_code == 404
 
 
+def test_looked_up_under_the_names_typed(d, settled, looked_up):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    data = {"csrf": d.token, "folder": "A/Small", "artist": "Alias", "title": " "}
+    page = d.client.post("/reviews/covers/look-up", headers=EN, data=data).get_data(as_text=True)
+    assert looked_up == [("Alias", "Small", 200)]
+    another = re.search(r'<form[^>]*>(?:(?!</form>).)*Another one</button>', page, re.S)[0]
+    assert 'name="artist" value="Alias"' in another and 'name="title" value="Small"' in another
+    names = re.search(r'<form[^>]*class="cover-names">.*?</form>', page, re.S)[0]
+    assert 'name="artist" value="Alias"' in names and 'name="skip"' not in names
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data=data | {"skip": "https://cdn/xl"}).get_data(as_text=True)
+    assert 'name="artist" value="Alias"' in page and "<details class=\"advanced cover-other-names" not in page
+
+
+def test_another_name_than_the_tags_drops_the_musicbrainz_id(tmp_path, make_track):
+    make_track(tmp_path / "A/01 T.flac", title="T", artist="A", album="Small", track=1,
+               extra={"musicbrainz_albumid": "some-id"})
+    asked = lambda **typed: covers.album_asked(tmp_path / "A", typed)["mbid"]
+    assert asked() == asked(artist="A", title="Small") == asked(artist="", title="") == "some-id"
+    assert asked(title="Other") == asked(artist="Alias") == ""
+
+
 def test_another_one_skips_the_candidates_shown(d, settled, looked_up):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     page = d.client.post("/reviews/covers/look-up", headers=EN,
@@ -122,7 +144,7 @@ def test_opened_from_the_album_page(d, settled, looked_up):
     assert not re.search(r"Question \d", page) and "/reviews/covers/later" not in page
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "C/Big", "opened": "1"}).get_data(as_text=True)
-    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 4
+    assert looked_up == [("C", "Big", 800)] and page.count('name="opened" value="1"') == 5
     name = re.search(r'name="image" value="([0-9a-f]{32}\.jpg)"', page)[1]
     taken = d.client.post("/reviews/covers/take",
                           data={"csrf": d.token, "folder": "C/Big", "image": name, "opened": "1"})
