@@ -145,6 +145,14 @@ def test_every_source_asked_the_largest_kept(web, image):
     assert "https://cdn-images.dzcdn.net/big.jpg" not in urls
 
 
+def test_told_as_the_sources_answer(web):
+    told = []
+    covers.look_up(ALBUM, 250, told=lambda *state: told.append(state))
+    assert [(alone, asked, len(waiting)) for alone, asked, waiting in told] == \
+        [(alone, 3, left) for alone in (False, True) for left in (3, 2, 1, 0)]
+    assert web[0]
+
+
 def test_a_release_skipped_gives_the_next_largest(web, image):
     search_answers(web[1], image)
     first = covers.look_up(ALBUM, 250).candidate

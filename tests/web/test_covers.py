@@ -42,7 +42,7 @@ def looked_up(monkeypatch, tmp_path):
     that one is skipped; with what was skipped, when anything was."""
     asked, image = [], jpeg(tmp_path, 1200)
 
-    def look_up(album, side, skip=frozenset()):
+    def look_up(album, side, skip=frozenset(), _told=None):
         asked.append((album["artist"], album["title"], side, *([sorted(skip)] if skip else [])))
         if skip:
             return online.Found()
@@ -108,12 +108,30 @@ def test_looked_up_under_the_names_typed(d, settled, looked_up):
     data = {"csrf": d.token, "folder": "A/Small", "artist": "Alias", "title": " "}
     page = d.client.post("/reviews/covers/look-up", headers=EN, data=data).get_data(as_text=True)
     assert looked_up == [("Alias", "Small", 200)]
-    asked = re.search(r'<form[^>]*id="cover-look-up">.*?</form>', page, re.S)[0]
+    asked = re.search(r'<form[^>]*id="cover-look-up"[^>]*>.*?</form>', page, re.S)[0]
     assert 'name="artist" value="Alias"' in asked and 'name="title" value="Small"' in asked
     assert page.count('form="cover-look-up"') == 1 and 'cover-names" open' not in page
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data=data | {"skip": "https://cdn/xl"}).get_data(as_text=True)
     assert 'name="artist" value="Alias"' in page and 'cover-names" open' in page
+
+
+def test_the_progress_of_a_lookup(d, settled, monkeypatch):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    progress = lambda: d.client.application.test_client().get("/reviews/covers/look-up?folder=A/Small").json
+    seen = []
+
+    def look_up(_album, _side, _skip, told):
+        told(False, 3, ("itunes", "deezer"))
+        seen.append(progress())
+        raise RuntimeError
+    monkeypatch.setattr(online, "look_up", look_up)
+    assert progress() == {}
+    with pytest.raises(RuntimeError):
+        d.client.application.testing = True
+        d.client.post("/reviews/covers/look-up", data={"csrf": d.token, "folder": "A/Small"})
+    assert seen == [{"title_only": False, "total": 3, "done": 1, "waiting": "iTunes, Deezer"}]
+    assert progress() == {}
 
 
 def test_a_blank_artist_stays_blank(d, settled, looked_up):
@@ -149,7 +167,8 @@ def test_another_one_skips_the_candidates_shown(d, settled, looked_up):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "A/Small"}).get_data(as_text=True)
-    assert re.search(r'id="cover-look-up">(?:(?!</form>).)*name="skip" value="https://cdn/xl"', page, re.S)
+    asked = re.search(r'<form[^>]*id="cover-look-up"[^>]*>.*?</form>', page, re.S)[0]
+    assert 'name="skip" value="https://cdn/xl"' in asked
     assert '<button type="submit" form="cover-look-up">Another one</button>' in page
     skipped = ["https://cdn/a", "https://cdn/xl"]
     page = d.client.post("/reviews/covers/look-up", headers=EN,

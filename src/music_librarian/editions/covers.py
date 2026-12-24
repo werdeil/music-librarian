@@ -6,6 +6,7 @@ import difflib
 import logging
 import re
 import tempfile
+import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -268,35 +269,46 @@ def _candidate(source, album, title_only, skip):
     return None
 
 
-def _round(album, title_only, skip):
+def _round(album, title_only, skip, told):
+    asked = sources()
+    waiting, lock = list(asked), threading.Lock()
+
     def ask(source):
+        answer = answered(source)
+        with lock:
+            waiting.remove(source)
+            told(title_only, len(asked), tuple(waiting))
+        return answer
+
+    def answered(source):
         try:
             return _candidate(source, album, title_only, skip)
         except ProviderUnavailable as exc:
             log.warning("covers: %s unreachable (%s)", source, exc)
             return source
-    asked = sources()
+    told(title_only, len(asked), asked)
     with ThreadPoolExecutor(len(asked)) as pool:
         answers = list(pool.map(ask, asked))
     return [a for a in answers if isinstance(a, Candidate)], [a for a in answers if isinstance(a, str)]
 
 
-def look_up(album, side, skip=frozenset()):
+def look_up(album, side, skip=frozenset(), told=lambda title_only, asked, waiting: None):
     """What the sources find of a cover of `album` ({"artist", "title", "mbid", "discogs"}, as
     editions.album_of() gives it) sharper than its own, whose smaller side is `side` px: the largest
     image of its artist and title of every source, else, by its title alone when that title is
     distinctive, kept when its smaller side, once shrunk, is above `side`; the releases of the candidate
-    keys in `skip` left out.
-    Without an artist, any title is searched alone."""
+    keys in `skip` left out. Without an artist, any title is searched alone. `told` is called as the
+    sources answer, from their threads: whether the title is searched alone, the number of sources asked,
+    those still to answer."""
     if not album.get("title"):
         return Found()
     if not album.get("artist"):
         found, unreachable, title_only = [], [], True
     else:
-        found, unreachable = _round(album, False, skip)
+        found, unreachable = _round(album, False, skip, told)
         title_only = not found and distinctive(album["title"])
     if title_only:
-        found, missed = _round(album, True, skip)
+        found, missed = _round(album, True, skip, told)
         unreachable += [s for s in missed if s not in unreachable]
     best = max(found, key=lambda c: (c.side, c.exact), default=None)
     if best is not None and best.side > side:

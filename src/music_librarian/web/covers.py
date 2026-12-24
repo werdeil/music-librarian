@@ -9,7 +9,7 @@ import os
 import threading
 from pathlib import Path
 
-from flask import abort, redirect, render_template, request, url_for
+from flask import abort, jsonify, redirect, render_template, request, url_for
 
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
@@ -165,6 +165,7 @@ def register(app, ctx, index, later):
     """Add the cover review to the app; return its CoverReview, `later` the reviews.Postponed the
     albums put off are kept in."""
     review = CoverReview(ctx, index, later)
+    running = {}   # {album folder: what cover_look_up_progress() gives of its lookup}
 
     def page(item, left, **shown):
         try:
@@ -198,6 +199,12 @@ def register(app, ctx, index, later):
             abort(404)
         return page(item, left)
 
+    @app.get("/reviews/covers/look-up")
+    def cover_look_up_progress():
+        """How far the lookup running for the album `folder` is, {} without one: {"title_only", "total" and
+        "done" sources, "waiting": the names of those still to answer}."""
+        return jsonify(running.get(request.args.get("folder", ""), {}))
+
     @app.post("/reviews/covers/look-up")
     def look_up_cover():
         """The review's page of the album posted, with the sharper cover the sources found, kept with
@@ -209,7 +216,14 @@ def register(app, ctx, index, later):
         best = max(album.cover_side or 0, best_side(ctx.state_dir, ctx.root / rel) or 0)
         typed = {k: request.form[k] for k in ("artist", "title") if k in request.form}
         asked = album_asked(ctx.root / rel, typed)
-        found = covers.look_up(asked, best, frozenset(skipped))
+
+        def told(title_only, total, waiting):
+            running[rel] = dict(title_only=title_only, total=total, done=total - len(waiting),
+                                waiting=", ".join(covers.NAMES[s] for s in waiting))
+        try:
+            found = covers.look_up(asked, best, frozenset(skipped), told)
+        finally:
+            running.pop(rel, None)
         upload = keep_upload(ctx.state_dir, found.candidate.data) if found.candidate else None
         item, left = review.item(folder=rel)
         item.update(start=request.form.get("from", 0, type=int), opened=bool(request.form.get("opened")))

@@ -13,7 +13,8 @@
 </form>
 {%- endmacro %}
 {% macro look_up_form(item, names, skip=(), open=false) %}
-<form method="post" action="{{ url_for('look_up_cover') }}" id="cover-look-up">
+<form method="post" action="{{ url_for('look_up_cover') }}" id="cover-look-up"
+      data-progress="{{ url_for('cover_look_up_progress', folder=item.album.folder) }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="folder" value="{{ item.album.folder }}">
     <input type="hidden" name="from" value="{{ item.start }}">
@@ -26,6 +27,13 @@
             <label>{{ t.field_album }}<input name="title" value="{{ names.title }}"></label>
         </div>
     </details>
+    <div class="cover-progress" data-running hidden>
+        <div class="progress-row"><span class="spinner" aria-hidden="true"></span>
+            <span data-step data-names="{{ t.lookup_running }}" data-title="{{ t.cover_running_title }}">{{ t.lookup_running }}</span>
+            <progress class="building" max="1" value="0" aria-label="{{ t.lookup_running }}"></progress></div>
+        <p class="muted" data-waiting="{{ t.cover_waiting }}"></p>
+    </div>
+    <p class="warning" role="alert" data-failed hidden>{{ t.cover_lookup_failed }}</p>
 </form>
 {%- endmacro %}
 {% macro upload_form(item) %}

@@ -2115,6 +2115,15 @@ form.inline {
     padding: 0 0.8rem 0.8rem;
 }
 
+.cover-progress {
+    margin-top: 0.6rem;
+}
+
+.cover-progress .muted {
+    margin-top: 0.3rem;
+    font-size: var(--fs-sm);
+}
+
 .cover-names label {
     display: flex;
     flex-direction: column;
