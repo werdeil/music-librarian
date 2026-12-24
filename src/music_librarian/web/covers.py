@@ -9,12 +9,13 @@ import os
 import threading
 from pathlib import Path
 
-from flask import abort, redirect, render_template, request, url_for
+from flask import abort, jsonify, redirect, render_template, request, url_for
 
 from music_librarian.core import runs
 from music_librarian.core.files import AUDIO_EXT, is_junk
 from music_librarian.editions import album_of, covers
-from music_librarian.media import artwork, tags
+from music_librarian.media import artwork, metadata_cache, tags
+from music_librarian.media.metadata_cache import MetadataCache
 from music_librarian.web import history, library, thumbs
 from music_librarian.web.common import asked_at, question_list, refused, submit
 from music_librarian.web.passes import DONE, keep_upload, upload_path
@@ -116,7 +117,8 @@ class CoverReview:
             album = left[i] if i is not None else None
         if album is None:
             return None, len(left)
-        return dict(album=album, number=number, total=len(left), start=start, opened=folder is not None,
+        return dict(album=album, names=names_held(self.ctx.state_dir, self.ctx.root / album.folder, album),
+                    number=number, total=len(left), start=start, opened=folder is not None,
                     shown=shown_size(self.ctx.root / album.folder)), len(left)
 
 
@@ -135,16 +137,35 @@ def best_side(state_dir: Path, folder: Path):
     return max((n for n in map(artwork.side, measures) if n), default=None)
 
 
-def album_asked(folder: Path):
-    """The album as the providers take it, from its tracks' tags."""
-    return album_of([tags.read_snapshot(p) for p in sorted(folder.iterdir())
-                     if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)])
+def album_asked(folder: Path, typed=None):
+    """The album as the providers take it, from its tracks' tags, with the artist and title of `typed`:
+    a blank artist stands for none, a blank title for the tags'. Another name than the tags' drops the
+    MusicBrainz and Discogs ids."""
+    snapshots = [tags.read_snapshot(p) for p in sorted(folder.iterdir())
+                 if p.is_file() and p.suffix.lower() in AUDIO_EXT and not is_junk(p)]
+    held, asked = album_of(snapshots), album_of(snapshots, typed)
+    if typed and not typed.get("artist", asked["artist"]).strip():
+        asked["artist"] = ""
+    if (asked["artist"], asked["title"]) != (held["artist"], held["title"]):
+        asked["mbid"] = asked["discogs"] = ""
+    return asked
+
+
+def names_held(state_dir: Path, folder: Path, album):
+    """{"artist", "title"} a lookup of the library's `album` searches, from the metadata cache."""
+    snapshots = []
+    if (state_dir / metadata_cache.FILE).exists():
+        with MetadataCache(state_dir) as cache:
+            snapshots = [snap for _path, snap in cache.in_folder(folder) if snap is not None]
+    held = album_of(snapshots) if snapshots else {"artist": album.artist, "title": album.title}
+    return {"artist": held["artist"], "title": held["title"]}
 
 
 def register(app, ctx, index, later):
     """Add the cover review to the app; return its CoverReview, `later` the reviews.Postponed the
     albums put off are kept in."""
     review = CoverReview(ctx, index, later)
+    running = {}   # {album folder: what cover_look_up_progress() gives of its lookup}
 
     def page(item, left, **shown):
         try:
@@ -152,6 +173,7 @@ def register(app, ctx, index, later):
         except ValueError:
             done = None
         return render_template("review_covers.html", item=item, left=left, done=done, names=covers.NAMES,
+                               sources=", ".join(covers.NAMES[s] for s in covers.sources()),
                                kept=len(review.answers.kept()), **shown)
 
     def asked_album():
@@ -177,6 +199,12 @@ def register(app, ctx, index, later):
             abort(404)
         return page(item, left)
 
+    @app.get("/reviews/covers/look-up")
+    def cover_look_up_progress():
+        """How far the lookup running for the album `folder` is, {} without one: {"title_only", "total" and
+        "done" sources, "waiting": the names of those still to answer}."""
+        return jsonify(running.get(request.args.get("folder", ""), {}))
+
     @app.post("/reviews/covers/look-up")
     def look_up_cover():
         """The review's page of the album posted, with the sharper cover the sources found, kept with
@@ -186,11 +214,20 @@ def register(app, ctx, index, later):
         rel, album = asked_album()
         skipped = request.form.getlist("skip")
         best = max(album.cover_side or 0, best_side(ctx.state_dir, ctx.root / rel) or 0)
-        found = covers.look_up(album_asked(ctx.root / rel), best, frozenset(skipped))
+        typed = {k: request.form[k] for k in ("artist", "title") if k in request.form}
+        asked = album_asked(ctx.root / rel, typed)
+
+        def told(title_only, total, waiting):
+            running[rel] = dict(title_only=title_only, total=total, done=total - len(waiting),
+                                waiting=", ".join(covers.NAMES[s] for s in waiting))
+        try:
+            found = covers.look_up(asked, best, frozenset(skipped), told)
+        finally:
+            running.pop(rel, None)
         upload = keep_upload(ctx.state_dir, found.candidate.data) if found.candidate else None
         item, left = review.item(folder=rel)
         item.update(start=request.form.get("from", 0, type=int), opened=bool(request.form.get("opened")))
-        return page(item, left, found=found, upload=upload, skipped=skipped,
+        return page(item, left, found=found, upload=upload, skipped=skipped, asked=asked,
                     unreachable=", ".join(covers.NAMES[s] for s in found.unreachable))
 
     @app.post("/reviews/covers/upload")

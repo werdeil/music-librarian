@@ -2,10 +2,86 @@
 (function () {
     "use strict";
 
-    document.querySelectorAll("[data-autosubmit]").forEach(function (input) {
-        input.addEventListener("change", function () {
-            input.form.submit();
-        });
+    document.addEventListener("change", function (event) {
+        if (event.target.matches("[data-autosubmit]")) {
+            event.target.form.submit();
+        }
+    });
+}());
+
+// A cover looked up while its page stays usable: how many sources have answered is asked twice a second, then
+// the album's cards are replaced by those of the page the lookup answers with. Without script, the form is sent.
+(function () {
+    "use strict";
+
+    function follow(form, box) {
+        var step = box.querySelector("[data-step]");
+        var bar = box.querySelector("progress");
+        var waiting = box.querySelector("[data-waiting]");
+        var timer = null;
+        var over = false;
+
+        function ask() {
+            fetch(form.dataset.progress)
+                .then(function (response) { return response.ok ? response.json() : {}; })
+                .then(function (state) {
+                    if (state.total && !over) {
+                        step.textContent = state.title_only ? step.dataset.title : step.dataset.names;
+                        bar.max = state.total;
+                        bar.value = state.done;
+                        waiting.textContent = state.waiting
+                            ? waiting.dataset.waiting.replace("{names}", state.waiting) : "";
+                    }
+                })
+                .catch(function () {})
+                .then(function () {
+                    if (!over) {
+                        timer = window.setTimeout(ask, 500);
+                    }
+                });
+        }
+
+        step.textContent = step.dataset.names;
+        waiting.textContent = "";
+        bar.value = 0;
+        box.hidden = false;
+        ask();
+        return function () {
+            over = true;
+            window.clearTimeout(timer);
+            box.hidden = true;
+        };
+    }
+
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (form.id !== "cover-look-up") {
+            return;
+        }
+        event.preventDefault();
+        var button = document.querySelector("button[form=cover-look-up]");
+        if (button.disabled) {
+            return;
+        }
+        var failed = form.querySelector("[data-failed]");
+        var data = new FormData(form);
+        var stop = follow(form, form.querySelector("[data-running]"));
+        button.disabled = true;
+        failed.hidden = true;
+        fetch(form.action, { method: "POST", body: data })
+            .then(function (response) { return response.ok ? response.text() : Promise.reject(); })
+            .then(function (html) {
+                var cards = new window.DOMParser().parseFromString(html, "text/html").querySelector(".cover-compare");
+                stop();
+                document.querySelector(".cover-compare").replaceWith(cards);
+                var next = cards.querySelector("[autofocus]") || cards.querySelector("button[form=cover-look-up]");
+                next.focus({ preventScroll: true });
+            })
+            .catch(function () {
+                stop();
+                button.disabled = false;
+                failed.hidden = false;
+            });
     });
 }());
 

@@ -9,7 +9,7 @@ import pytest
 import requests
 
 from music_librarian.deezer import client
-from music_librarian.editions import common, covers, itunes, musicbrainz
+from music_librarian.editions import common, covers, discogs, itunes, musicbrainz
 from music_librarian.editions.covers import Release, likeness, matching, normalized
 from music_librarian.media import artwork
 
@@ -19,6 +19,7 @@ ALBUM = {"artist": "Dolly Parton", "title": "Coat of Many Colors", "mbid": ""}
 class Answer:
     def __init__(self, status, payload=None, data=b""):
         self.status_code, self.payload, self.data, self.headers = status, payload, data, {}
+        self.url = ""
 
     def json(self):
         return self.payload
@@ -43,6 +44,7 @@ def web(monkeypatch):
     """The URLs asked, each answered by the first of `answers` ({url part: Answer or JSON}) that
     matches, 404 without one."""
     asked, answers = [], {}
+    monkeypatch.setattr(covers, "LATE", frozenset())   # no source left running behind a test
 
     def answer(url, params=None):
         asked.append((url, params))
@@ -50,11 +52,13 @@ def web(monkeypatch):
             if part in url and (not callable(found) or found(params)):
                 found = found(params) if callable(found) else found
                 return found if isinstance(found, Answer) else Answer(200, found)
-        return Answer(404, {})
+        missing = Answer(404, {})
+        missing.url = url
+        return missing
     monkeypatch.setattr(requests, "get", lambda url, params=None, **_kw: answer(url, params))
     monkeypatch.setattr(requests.Session, "request",
                         lambda _self, _method, url, params=None, **_kw: answer(url, params))
-    for module in (musicbrainz, itunes, client):
+    for module in (musicbrainz, itunes, discogs, client):
         monkeypatch.setattr(module, "INTERVAL", 0)
     return asked, answers
 
@@ -145,6 +149,64 @@ def test_every_source_asked_the_largest_kept(web, image):
     assert "https://cdn-images.dzcdn.net/big.jpg" not in urls
 
 
+def test_the_archive_original_only_without_its_thumbnail(web, image):
+    asked, answers = web
+    search_answers(answers, image)
+    del answers["itunes.apple.com/search"], answers["api.deezer.com/search/album"]
+    archive = "https://coverartarchive.org/release-group/rg1/front"
+    assert covers.look_up(ALBUM, 250).candidate.url == archive + "-1200"
+    assert archive not in [url for url, _p in asked]
+    del answers["coverartarchive.org/release-group/rg1/front"]
+    answers["rg1/front-1200"] = Answer(404)
+    answers["rg1/front"] = Answer(200, data=image(500, 500))
+    assert covers.look_up(ALBUM, 250).candidate.url == archive
+
+
+def test_a_group_without_a_cover_asked_once(web):
+    asked, answers = web
+    answers["musicbrainz.org/ws/2/release-group"] = {"release-groups": [
+        {"id": "rg1", "title": "Coat of Many Colors", "artist-credit": [{"name": "Dolly Parton"}]}]}
+    assert covers.look_up(ALBUM, 250, told=lambda *_state: None).candidate is None
+    assert {url for url, _p in asked if "coverartarchive" in url} == \
+        {"https://coverartarchive.org/release-group/rg1/front-1200"}
+
+
+@pytest.mark.parametrize("own,side,waited", [(250, 600, False), (250, 400, True), (700, 600, True)])
+def test_a_late_source_waited_for_only_with_nothing_to_show(monkeypatch, image, own, side, waited):
+    release = threading.Event()
+
+    def late(_album, _title_only):
+        assert release.wait(10)
+        return []
+    release_found = Release("Dolly Parton", "Coat of Many Colors (Deluxe)", ("https://x/a",))
+    quick = lambda _album, _title_only: [release_found]
+
+    def down(_album, _title_only):
+        raise common.ProviderUnavailable("down")
+    monkeypatch.setattr(covers, "SEARCHES", {"musicbrainz": late, "itunes": quick, "deezer": down})
+    monkeypatch.setattr(covers, "download", lambda _source, _url, data=image(side, side): data)
+    left = []
+
+    def told(_title_only, _asked, waiting):
+        left.append(waiting)
+        if waited and waiting == ("musicbrainz",):
+            release.set()
+    try:
+        found = covers.look_up(ALBUM, own, told=told)
+        assert (found.candidate.side if found.candidate else found.largest) == side
+        assert left[-1] == (() if waited else ("musicbrainz",))
+    finally:
+        release.set()
+
+
+def test_told_as_the_sources_answer(web):
+    told = []
+    covers.look_up(ALBUM, 250, told=lambda *state: told.append(state))
+    assert [(alone, asked, len(waiting)) for alone, asked, waiting in told] == \
+        [(alone, 3, left) for alone in (False, True) for left in (3, 2, 1, 0)]
+    assert web[0]
+
+
 def test_a_release_skipped_gives_the_next_largest(web, image):
     search_answers(web[1], image)
     first = covers.look_up(ALBUM, 250).candidate
@@ -180,6 +242,68 @@ def test_title_alone_last(web, image):
     assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Dolly Parton Hits"]
 
 
+def test_no_artist_searches_any_title_alone(web, image):
+    asked, answers = web
+    answers["itunes.apple.com/search"] = {"results": [
+        {"collectionType": "Album", "artistName": "B", "collectionName": title,
+         "artworkUrl100": f"https://is1.mzstatic.com/{n}/100x100bb.jpg"}
+        for n, title in enumerate(("Hit", "Hits"))]}
+    answers["mzstatic.com/1/100000x100000-999.jpg"] = Answer(200, data=image(800, 800))
+    found = covers.look_up({"artist": "", "title": "Hits", "mbid": "some-id"}, 250)
+    assert found.title_only and found.candidate.title == "Hits" and not found.candidate.exact
+    assert [p["term"] for url, p in asked if url == itunes.SEARCH] == ["Hits"]
+    assert not any("some-id" in url for url, _p in asked)
+
+
+def discogs_result(number, title, cover="https://i.discogs.com/{}.jpg"):
+    return {"id": number, "title": title, "cover_image": cover.format(number)}
+
+
+def test_discogs_asked_with_its_token_only(web, image, monkeypatch):
+    asked, answers = web
+    answers["api.discogs.com/database/search"] = {"results": [
+        discogs_result(1, "Dolly Parton - Coat Of Many Colors", "https://st.discogs.com/spacer.gif"),
+        discogs_result(2, "Dolly Parton - Jolene"),
+        discogs_result(3, "Dolly Parton (2) - Coat Of Many Colors")]}
+    answers["i.discogs.com/"] = Answer(200, data=image(600, 600))
+    assert covers.look_up(ALBUM, 250).candidate is None
+    assert not any("discogs" in url for url, _p in asked)
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    c = covers.look_up(ALBUM, 250).candidate
+    assert (c.source, c.artist, c.exact, c.width, c.url) == \
+        ("discogs", "Dolly Parton", True, 600, "https://i.discogs.com/3.jpg")
+    assert [p for url, p in asked if url == discogs.SEARCH][0]["artist"] == "Dolly Parton"
+    assert not any("spacer" in url for url, _p in asked)
+
+
+def test_the_discogs_id_names_its_release(web, image, monkeypatch):
+    asked, answers = web
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    answers["api.discogs.com/releases/7"] = {
+        "title": "Coat Of Many Colors", "artists": [{"name": "Dolly Parton (2)"}],
+        "images": [{"type": "secondary", "uri": "https://i.discogs.com/back.jpg"},
+                   {"type": "primary", "uri": "https://i.discogs.com/front.jpg"}]}
+    answers["api.discogs.com/database/search"] = {"results": [
+        discogs_result(8, "Dolly Parton - Coat Of Many Colors"),
+        discogs_result(7, "Dolly Parton - Coat Of Many Colors")]}
+    answers["i.discogs.com/"] = Answer(200, data=image(600, 600))
+    first = covers.look_up(ALBUM | {"discogs": "7"}, 250).candidate
+    assert first.url == "https://i.discogs.com/front.jpg"
+    second = covers.look_up(ALBUM | {"discogs": "7"}, 250, frozenset({first.key})).candidate
+    assert second.url == "https://i.discogs.com/8.jpg"
+    assert not any("7.jpg" in url for url, _p in asked)
+
+
+def test_a_compilation_on_discogs(web, image, monkeypatch):
+    asked, answers = web
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
+    answers["api.discogs.com/database/search"] = {"results": [discogs_result(1, "Various - Hits")]}
+    answers["i.discogs.com/"] = Answer(200, data=image(600, 600))
+    c = covers.look_up({"artist": "Various Artists", "title": "Hits"}, 250).candidate
+    assert (c.source, c.artist, c.exact) == ("discogs", "Various Artists", True)
+    assert all("artist" not in p for url, p in asked if url == discogs.SEARCH)
+
+
 def test_a_source_that_does_not_answer(web, image):
     asked, answers = web
     search_answers(answers, image)
@@ -187,7 +311,7 @@ def test_a_source_that_does_not_answer(web, image):
     del answers["itunes.apple.com/search"]
     found = covers.look_up(ALBUM, 250)
     assert found.unreachable == ["deezer"] and found.candidate.source == "musicbrainz"
-    assert found.candidate.url == "https://coverartarchive.org/release-group/rg1/front"
+    assert found.candidate.url == "https://coverartarchive.org/release-group/rg1/front-1200"
     assert covers.DEEZER_SEARCH in [url for url, _ in asked]
 
 
@@ -197,12 +321,12 @@ def test_the_mbid_names_its_release_group(web, image):
                                                   "artist-credit": [{"name": "Dolly Parton"}]}
     answers["coverartarchive.org/release-group/rg9/front"] = Answer(200, data=image(700, 700))
     found = covers.look_up({**ALBUM, "title": "Coat", "mbid": "m1"}, 250)
-    assert found.candidate.url.endswith("/rg9/front")
+    assert found.candidate.url.endswith("/rg9/front-1200")
     assert [p["inc"] for url, p in asked if url.endswith("/release/m1")] == ["release-groups artist-credits"]
 
 
 def test_no_metadata_asks_nothing(web):
-    assert covers.look_up({"artist": "", "title": "X"}, 250) == covers.Found()
+    assert covers.look_up({"artist": "X", "title": ""}, 250) == covers.Found()
     assert not web[0]
 
 

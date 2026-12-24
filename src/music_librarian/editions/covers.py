@@ -1,33 +1,36 @@
 """A sharper cover of an album looked up online, by hand only, from the dashboard's cover review:
-MusicBrainz (the Cover Art Archive's front of the release group), iTunes and Deezer asked at once,
-the largest image of a release whose artist and title match kept, once shrunk to MAX_SIDE. Nothing
-is written."""
+MusicBrainz (the Cover Art Archive's front of the release group), iTunes, Deezer and, with its token,
+Discogs asked at once, the largest image of a release whose artist and title match kept, once shrunk to
+MAX_SIDE. Nothing is written."""
 import difflib
 import logging
 import re
 import tempfile
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
 
 from music_librarian.deezer.client import Client, DeezerError
-from music_librarian.editions import itunes, musicbrainz
-from music_librarian.editions.common import TIMEOUT, ProviderUnavailable
+from music_librarian.editions import discogs, itunes, musicbrainz
+from music_librarian.editions.common import TIMEOUT, VARIOUS_ARTISTS, ProviderUnavailable, is_various
 from music_librarian.lyrics.common import USER_AGENT
 from music_librarian.media import artwork, tool
 
 log = logging.getLogger(__name__)
 
-SOURCES = ("musicbrainz", "itunes", "deezer")
-NAMES = {"musicbrainz": "MusicBrainz", "itunes": "iTunes", "deezer": "Deezer"}
+SOURCES = ("musicbrainz", "itunes", "deezer", "discogs")
+NAMES = {"musicbrainz": "MusicBrainz", "itunes": "iTunes", "deezer": "Deezer", "discogs": "Discogs"}
 LIKE = 0.88
 MAX_SIDE = 2000
 TRIED = 3   # matching releases of a source whose image is fetched, the likest first
 MAX_IMAGE = 32 * 1024 ** 2
-CAA = "https://coverartarchive.org/release-group/{}/front"
+CAA = "https://coverartarchive.org/release-group/{}/"
+# the 1200 px thumbnail before the original, a scan that can weigh tens of MB
+CAA_SIZES = ("front-1200", "front")
+LATE = frozenset({"musicbrainz", "discogs"})   # waited for only while the others give nothing to show
 DEEZER_SEARCH = "https://api.deezer.com/search/album"
 # artworkUrl100's size swapped for the original, then for the largest sizes the store renders
 ITUNES_SIZES = ("100000x100000-999", "1200x1200bb", "600x600bb")
@@ -36,6 +39,13 @@ NOISE = frozenset("ep single album remaster remastered deluxe edition version bo
 _BRACKETS = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 _NOT_WORD = re.compile(r"[\W_]+")
 _NUMBER = re.compile(r"\d+")
+# Discogs numbers its homonyms, "Prince (2)", and stars a name credited otherwise, "Prince*"
+_DISCOGS_MARK = re.compile(r"(\s\(\d+\)|\*)+$")
+
+
+def sources():
+    """The sources a lookup asks: Discogs only with its token."""
+    return tuple(s for s in SOURCES if s != "discogs" or discogs.token())
 
 
 def _bare(text):
@@ -107,11 +117,13 @@ class Found:
 
 def matching(album, release, title_only):
     """(how alike, exact) of a release to `album`, None when it is not taken: artist and title alike
-    enough, or by title alone, a distinctive title the same once normalized."""
+    enough, or by title alone, the same once normalized, and distinctive unless `album` has no artist."""
     names = lambda found: (folded(found["artist"]), folded(found["title"]))
     exact = names(vars(release)) == names(album)
     if title_only:
-        same = distinctive(album["title"]) and normalized(release.title) == normalized(album["title"])
+        compared = lambda title: normalized(title) or folded(title)
+        same = (not album["artist"] or distinctive(album["title"])) \
+            and compared(release.title) == compared(album["title"])
         return (1.0, exact) if same else None
     artist, title = likeness(album["artist"], release.artist), likeness(album["title"], release.title)
     return ((artist + title) / 2, exact) if artist >= LIKE and title >= LIKE else None
@@ -131,7 +143,12 @@ def _musicbrainz(album, title_only):
     found += searched.get("release-groups") or []
     credited = lambda g: "".join(c.get("name", "") + c.get("joinphrase", "")
                                  for c in g.get("artist-credit") or [])
-    return [Release(credited(g), g.get("title") or "", (CAA.format(g["id"]),)) for g in found if g.get("id")]
+    groups = {}
+    for group in found:
+        if group.get("id"):
+            groups.setdefault(group["id"], group)
+    return [Release(credited(g), g.get("title") or "", tuple(CAA.format(i) + size for size in CAA_SIZES))
+            for i, g in groups.items()]
 
 
 def itunes_urls(artwork_url):
@@ -167,16 +184,49 @@ def _deezer(album, title_only):
             for a in answer.get("data") or []]
 
 
-SEARCHES = {"musicbrainz": _musicbrainz, "itunes": _itunes, "deezer": _deezer}
+def _discogs_release(artist, title, url):
+    artist = _DISCOGS_MARK.sub("", artist.strip())
+    # a release without an image names a spacer.gif
+    urls = (url,) if url and not url.endswith(".gif") else ()
+    return Release(VARIOUS_ARTISTS if is_various(artist) else artist, title, urls)
+
+
+def _discogs(album, title_only):
+    found, held = [], "" if title_only else str(album.get("discogs") or "")
+    release = discogs.read_release(held) if held else None
+    if release:
+        images = sorted(release.get("images") or [], key=lambda i: i.get("type") != "primary")
+        credited = " & ".join(_DISCOGS_MARK.sub("", a.get("name") or "")
+                              for a in release.get("artists") or [])
+        found.append(_discogs_release(credited, release.get("title") or "",
+                                      images[0].get("uri") if images else ""))
+    params = {"release_title": album["title"]}
+    if not title_only and not is_various(album["artist"]):
+        params["artist"] = album["artist"]
+    for result in discogs.search(params):
+        if not release or str(result.get("id")) != held:
+            artist, _, title = (result.get("title") or "").partition(" - ")
+            found.append(_discogs_release(artist, title, result.get("cover_image")))
+    return found
+
+
+SEARCHES = {"musicbrainz": _musicbrainz, "itunes": _itunes, "deezer": _deezer, "discogs": _discogs}
+
+
+class NoCover(Exception):
+    """The Cover Art Archive holds no cover of a release group, of any size."""
 
 
 def download(source, url):
-    """The image `url` holds, None when it holds none or cannot be fetched."""
+    """The image `url` holds, None when it holds none or cannot be fetched. Raises NoCover."""
     try:
         if source == "deezer":
             r = Client("").get(url, cookie=False, stream=True)
         else:
             r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, stream=True)
+        # an image missing at archive.org, where it redirects, is another matter: its other size may exist
+        if source == "musicbrainz" and r.status_code == 404 and r.url == url:
+            raise NoCover(url)
         if r.status_code != 200:
             return None
         data = b""
@@ -221,7 +271,10 @@ def _candidate(source, album, title_only, skip):
     scored.sort(key=lambda pair: (not pair[0][1], -pair[0][0]))
     for (_, exact), release in scored[:TRIED]:
         for url in release.urls:
-            data = download(source, url)
+            try:
+                data = download(source, url)
+            except NoCover:
+                break
             if data is None:
                 continue
             try:
@@ -233,29 +286,52 @@ def _candidate(source, album, title_only, skip):
     return None
 
 
-def _round(album, title_only, skip):
-    def ask(source):
-        try:
-            return _candidate(source, album, title_only, skip)
-        except ProviderUnavailable as exc:
-            log.warning("covers: %s unreachable (%s)", source, exc)
-            return source
-    with ThreadPoolExecutor(len(SOURCES)) as pool:
-        answers = list(pool.map(ask, SOURCES))
-    return [a for a in answers if isinstance(a, Candidate)], [a for a in answers if isinstance(a, str)]
+def _round(album, side, title_only, skip, told):
+    """(the Candidates, the sources that did not answer) of one search of every source, ended once
+    those of LATE alone are to answer and a cover is above `side`, and not a small one."""
+    asked, found, unreachable = sources(), {}, []
+    waiting = list(asked)
+    told(title_only, len(asked), asked)
+    pool = ThreadPoolExecutor(len(asked))
+    try:
+        answers = {pool.submit(_candidate, source, album, title_only, skip): source for source in asked}
+        for answer in as_completed(answers):
+            source = answers[answer]
+            waiting.remove(source)
+            told(title_only, len(asked), tuple(waiting))
+            try:
+                candidate = answer.result()
+            except ProviderUnavailable as exc:
+                log.warning("covers: %s unreachable (%s)", source, exc)
+                unreachable.append(source)
+            else:
+                if candidate:
+                    found[source] = candidate
+            largest = max((c.side for c in found.values()), default=0)
+            if LATE.issuperset(waiting) and largest > side and largest >= artwork.SMALL:
+                break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return [found[s] for s in asked if s in found], [s for s in asked if s in unreachable]
 
 
-def look_up(album, side, skip=frozenset()):
-    """What the sources find of a cover of `album` ({"artist", "title", "mbid"}, as editions.album_of()
-    gives it) sharper than its own, whose smaller side is `side` px: the largest image of its artist and
-    title of every source, else, by its title alone when that title is distinctive, kept when its
-    smaller side, once shrunk, is above `side`; the releases of the candidate keys in `skip` left out."""
-    if not album.get("artist") or not album.get("title"):
+def look_up(album, side, skip=frozenset(), told=lambda title_only, asked, waiting: None):
+    """What the sources find of a cover of `album` ({"artist", "title", "mbid", "discogs"}, as
+    editions.album_of() gives it) sharper than its own, whose smaller side is `side` px: the largest
+    image of its artist and title, the sources of LATE left out when the others have one, else, by its
+    title alone when that title is distinctive, kept when its smaller side, once shrunk, is above `side`;
+    the releases of the candidate keys in `skip` left out. Without an artist, any title is searched
+    alone. `told` is called as the sources answer: whether the title is searched alone, the number of
+    sources asked, those still to answer."""
+    if not album.get("title"):
         return Found()
-    found, unreachable = _round(album, False, skip)
-    title_only = not found and distinctive(album["title"])
+    if not album.get("artist"):
+        found, unreachable, title_only = [], [], True
+    else:
+        found, unreachable = _round(album, side, False, skip, told)
+        title_only = not found and distinctive(album["title"])
     if title_only:
-        found, missed = _round(album, True, skip)
+        found, missed = _round(album, side, True, skip, told)
         unreachable += [s for s in missed if s not in unreachable]
     best = max(found, key=lambda c: (c.side, c.exact), default=None)
     if best is not None and best.side > side:

@@ -2105,6 +2105,33 @@ form.inline {
     color: var(--ok);
 }
 
+.cover-names {
+    margin: 0;
+}
+
+.cover-names > div {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0 0.8rem 0.8rem;
+}
+
+.cover-progress {
+    margin-top: 0.6rem;
+}
+
+.cover-progress .muted {
+    margin-top: 0.3rem;
+    font-size: var(--fs-sm);
+}
+
+.cover-names label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
 .kept-covers {
     display: grid;
     gap: 0.6rem;

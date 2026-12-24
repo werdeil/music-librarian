@@ -2,15 +2,38 @@
 {% from "_macros.html" import icon %}
 {% set heading = t.cover_title if item and item.opened else t.work_covers %}
 {% block title %}{{ heading }} · music-librarian{% endblock %}
-{% macro answer(action, item, label, primary=false, image=none, autofocus=false, skip=()) %}
+{% macro answer(action, item, label, primary=false, image=none, autofocus=false) %}
 <form method="post" action="{{ url_for(action) }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="folder" value="{{ item.album.folder }}">
     <input type="hidden" name="from" value="{{ item.start }}">
     {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
     {% if image %}<input type="hidden" name="image" value="{{ image }}">{% endif %}
-    {% for key in skip %}<input type="hidden" name="skip" value="{{ key }}">{% endfor %}
     <button type="submit"{% if primary %} class="primary"{% endif %}{% if autofocus %} autofocus{% endif %}>{{ label }}</button>
+</form>
+{%- endmacro %}
+{% macro look_up_form(item, names, skip=(), open=false) %}
+<form method="post" action="{{ url_for('look_up_cover') }}" id="cover-look-up"
+      data-progress="{{ url_for('cover_look_up_progress', folder=item.album.folder) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="folder" value="{{ item.album.folder }}">
+    <input type="hidden" name="from" value="{{ item.start }}">
+    {% if item.opened %}<input type="hidden" name="opened" value="1">{% endif %}
+    {% for key in skip %}<input type="hidden" name="skip" value="{{ key }}">{% endfor %}
+    <details class="advanced cover-names"{% if open %} open{% endif %}>
+        <summary>{{ t.cover_names }}</summary>
+        <div>
+            <label>{{ t.field_artist }}<input name="artist" value="{{ names.artist }}"></label>
+            <label>{{ t.field_album }}<input name="title" value="{{ names.title }}"></label>
+        </div>
+    </details>
+    <div class="cover-progress" data-running hidden>
+        <div class="progress-row"><span class="spinner" aria-hidden="true"></span>
+            <span data-step data-names="{{ t.lookup_running }}" data-title="{{ t.cover_running_title }}">{{ t.lookup_running }}</span>
+            <progress class="building" max="1" value="0" aria-label="{{ t.lookup_running }}"></progress></div>
+        <p class="muted" data-waiting="{{ t.cover_waiting }}"></p>
+    </div>
+    <p class="warning" role="alert" data-failed hidden>{{ t.cover_lookup_failed }}</p>
 </form>
 {%- endmacro %}
 {% macro upload_form(item) %}
@@ -98,9 +121,10 @@
                     <span class="muted">{{ c.artist }} – {{ c.title }} · <a href="{{ c.url }}" target="_blank" rel="noopener">{{ names[c.source] }}</a>{% if found.title_only %} · {{ t.cover_title_only }}{% endif %}</span>
                 </figcaption>
             </figure>
+            {{ look_up_form(item, asked, skip=skipped + [c.key]) }}
             <div class="actions">
                 {{ answer('take_cover', item, t.cover_take, primary=true, image=upload, autofocus=true) }}
-                {{ answer('look_up_cover', item, t.cover_another, skip=skipped + [c.key]) }}
+                <button type="submit" form="cover-look-up">{{ t.cover_another }}</button>
                 {{ upload_form(item) }}
             </div>
         </div>
@@ -112,11 +136,12 @@
             {% elif found is defined %}
             <p class="muted">{{ t.cover_no_other if skipped else t.cover_not_sharper.format(n=found.largest) if found.largest else t.cover_none_found }}{% if unreachable %} {{ t.cover_unreachable.format(names=unreachable) }}{% endif %}</p>
             {% else %}
-            <p class="muted">{{ t.cover_lookup_note }}</p>
+            <p class="muted">{{ t.cover_lookup_note.format(names=sources) }}</p>
             {% endif %}
             {% if ctx.requests %}
+            {{ look_up_form(item, asked or item.names, open=found is defined) }}
             <div class="actions">
-                {{ answer('look_up_cover', item, t.cover_lookup if found is not defined else t.cover_lookup_again, primary=found is not defined) }}
+                <button type="submit" form="cover-look-up"{% if found is not defined %} class="primary"{% endif %}>{{ t.cover_lookup if found is not defined else t.cover_lookup_again }}</button>
                 {{ upload_form(item) }}
             </div>
             {% endif %}

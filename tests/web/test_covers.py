@@ -42,7 +42,7 @@ def looked_up(monkeypatch, tmp_path):
     that one is skipped; with what was skipped, when anything was."""
     asked, image = [], jpeg(tmp_path, 1200)
 
-    def look_up(album, side, skip=frozenset()):
+    def look_up(album, side, skip=frozenset(), _told=None):
         asked.append((album["artist"], album["title"], side, *([sorted(skip)] if skip else [])))
         if skip:
             return online.Found()
@@ -79,11 +79,14 @@ def test_one_threshold_for_every_small_cover():
 
 
 @pytest.mark.usefixtures("offline")
-def test_the_smallest_first_nothing_looked_up(d, settled):
+def test_the_smallest_first_nothing_looked_up(d, settled, monkeypatch):
     page = settled(lambda: d.client.get("/reviews/covers", headers=EN)).get_data(as_text=True)
     assert "Question 1 of 2" in page and "A – Small" in page and "200 × 200" in page
     assert 'action="/reviews/covers/look-up"' in page and 'action="/reviews/covers/take"' not in page
+    assert "(MusicBrainz, iTunes, Deezer)" in page
+    monkeypatch.setenv("DISCOGS_TOKEN", "t0k")
     page = d.client.get("/reviews/covers?from=1", headers=EN).get_data(as_text=True)
+    assert "(MusicBrainz, iTunes, Deezer, Discogs)" in page
     assert "Question 2 of 2" in page and "B – Mid" in page
 
 
@@ -100,12 +103,73 @@ def test_a_candidate_shown_beside_the_cover(d, settled, looked_up):
     assert gone.status_code == 404
 
 
+def test_looked_up_under_the_names_typed(d, settled, looked_up):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    data = {"csrf": d.token, "folder": "A/Small", "artist": "Alias", "title": " "}
+    page = d.client.post("/reviews/covers/look-up", headers=EN, data=data).get_data(as_text=True)
+    assert looked_up == [("Alias", "Small", 200)]
+    asked = re.search(r'<form[^>]*id="cover-look-up"[^>]*>.*?</form>', page, re.S)[0]
+    assert 'name="artist" value="Alias"' in asked and 'name="title" value="Small"' in asked
+    assert page.count('form="cover-look-up"') == 1 and 'cover-names" open' not in page
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data=data | {"skip": "https://cdn/xl"}).get_data(as_text=True)
+    assert 'name="artist" value="Alias"' in page and 'cover-names" open' in page
+
+
+def test_the_progress_of_a_lookup(d, settled, monkeypatch):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    progress = lambda: d.client.application.test_client().get("/reviews/covers/look-up?folder=A/Small").json
+    seen = []
+
+    def look_up(_album, _side, _skip, told):
+        told(False, 3, ("itunes", "deezer"))
+        seen.append(progress())
+        raise RuntimeError
+    monkeypatch.setattr(online, "look_up", look_up)
+    assert progress() == {}
+    with pytest.raises(RuntimeError):
+        d.client.application.testing = True
+        d.client.post("/reviews/covers/look-up", data={"csrf": d.token, "folder": "A/Small"})
+    assert seen == [{"title_only": False, "total": 3, "done": 1, "waiting": "iTunes, Deezer"}]
+    assert progress() == {}
+
+
+def test_a_blank_artist_stays_blank(d, settled, looked_up):
+    settled(lambda: d.client.get("/reviews/covers", headers=EN))
+    page = d.client.post("/reviews/covers/look-up", headers=EN,
+                         data={"csrf": d.token, "folder": "A/Small", "artist": " ", "title": "Small"})
+    assert looked_up == [("", "Small", 200)]
+    assert page.get_data(as_text=True).count('name="artist" value=""') == 1
+
+
+def test_a_compilation_is_searched_as_various_artists(tmp_path, make_track, serve, settled):
+    root, cover = tmp_path / "Music", jpeg(tmp_path, 200)
+    make_track(root / "Compilations/Hits/01 One.flac", title="One", artist="U2", album="Hits", track=1,
+               compilation=True, cover=cover)
+    scan.run(root, tmp_path / "state", Log())
+    d = serve(root, tmp_path / "state", tmp_path / "Inbox")
+    page = settled(lambda: d.client.get("/reviews/covers", headers=EN)).get_data(as_text=True)
+    assert 'name="artist" value="Various Artists"' in page and 'name="title" value="Hits"' in page
+
+
+def test_another_name_than_the_tags_drops_the_ids(tmp_path, make_track):
+    make_track(tmp_path / "A/01 T.flac", title="T", artist="A", album="Small", track=1,
+               extra={"musicbrainz_albumid": "some-id", "discogs_release_id": "7"})
+
+    def asked(**typed):
+        album = covers.album_asked(tmp_path / "A", typed)
+        return album["mbid"], album["discogs"]
+    assert asked() == asked(artist="A", title="Small") == asked(title="") == ("some-id", "7")
+    assert asked(title="Other") == asked(artist="Alias") == ("", "")
+
+
 def test_another_one_skips_the_candidates_shown(d, settled, looked_up):
     settled(lambda: d.client.get("/reviews/covers", headers=EN))
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "A/Small"}).get_data(as_text=True)
-    another = r'name="skip" value="https://cdn/xl">\s*<button type="submit">Another one</button>'
-    assert re.search(another, page)
+    asked = re.search(r'<form[^>]*id="cover-look-up"[^>]*>.*?</form>', page, re.S)[0]
+    assert 'name="skip" value="https://cdn/xl"' in asked
+    assert '<button type="submit" form="cover-look-up">Another one</button>' in page
     skipped = ["https://cdn/a", "https://cdn/xl"]
     page = d.client.post("/reviews/covers/look-up", headers=EN,
                          data={"csrf": d.token, "folder": "A/Small", "skip": skipped})
