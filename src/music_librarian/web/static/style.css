@@ -3122,6 +3122,40 @@ table.tracks .lyrics-row input[type="checkbox"] {
     animation: sweep 1.2s ease-in-out infinite;
 }
 
+.pull-refresh {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 8px);
+    left: calc(50% - 20px);
+    z-index: 100;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--base-bg);
+    color: var(--text-muted);
+    opacity: var(--pulled, 0);
+    transform: translateY(calc((var(--pulled, 0) - 1) * 40px)) rotate(calc(var(--pulled, 0) * 270deg));
+    pointer-events: none;
+}
+
+.pull-refresh::before {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+}
+
+.pull-refresh.ready {
+    color: var(--accent-color);
+}
+
+.pull-refresh.refreshing::before {
+    animation: spin 0.9s linear infinite;
+}
+
 .leaving {
     cursor: progress;
 }
@@ -3187,6 +3221,7 @@ table.tracks .lyrics-row input[type="checkbox"] {
         animation: none;
     }
 
+    .pull-refresh.refreshing::before,
     .leaving button.loading-from::before,
     .leaving button.loading-from::after {
         animation: none;

@@ -379,6 +379,24 @@
     });
 }());
 
+// Whether a form's field no longer holds what the page was served with.
+(function () {
+    "use strict";
+
+    window.fieldChanged = function (el) {
+        if (el.type === "file") {
+            return el.files.length > 0;
+        }
+        if (el.type === "checkbox" || el.type === "radio") {
+            return el.checked !== el.defaultChecked;
+        }
+        if (el.tagName === "SELECT") {
+            return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; });
+        }
+        return el.type !== "hidden" && "defaultValue" in el && el.value !== el.defaultValue;
+    };
+}());
+
 // Leaving an album's page with changes neither applied nor discarded asks first: a field changed, an image
 // picked, or a preview shown. The browser words the question; sending the form or discarding asks nothing.
 (function () {
@@ -390,25 +408,13 @@
     }
     var leaving = false;
 
-    function changed(el) {
-        if (el.type === "file") {
-            return el.files.length > 0;
-        }
-        if (el.type === "checkbox" || el.type === "radio") {
-            return el.checked !== el.defaultChecked;
-        }
-        if (el.tagName === "SELECT") {
-            return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; });
-        }
-        return el.type !== "hidden" && "defaultValue" in el && el.value !== el.defaultValue;
-    }
-
     form.addEventListener("submit", function () { leaving = true; });
     document.querySelectorAll("[data-discards]").forEach(function (link) {
         link.addEventListener("click", function () { leaving = true; });
     });
     window.addEventListener("beforeunload", function (event) {
-        if (!leaving && (form.hasAttribute("data-unsaved") || Array.prototype.some.call(form.elements, changed))) {
+        if (!leaving && (form.hasAttribute("data-unsaved")
+                || Array.prototype.some.call(form.elements, window.fieldChanged))) {
             event.preventDefault();
             event.returnValue = "";
         }
@@ -1491,6 +1497,80 @@
         }
     });
     window.addEventListener("pageshow", stayed);
+}());
+
+// iOS gives an app on its home screen no way to reload: pulling the page down from its top does. As iOS
+// ignores beforeunload, changes not sent are asked about here.
+(function () {
+    "use strict";
+
+    var PULL_PX = 110;
+    var mark = document.querySelector("[data-pull-refresh]");
+    if (!mark || !window.navigator.standalone) {
+        return;
+    }
+    var start = null;
+    var pulled = 0;
+
+    function scrolledInside(el) {
+        for (; el && el !== document.body; el = el.parentElement) {
+            if (el.scrollTop > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function show(distance) {
+        pulled = distance;
+        mark.hidden = distance <= 0;
+        mark.style.setProperty("--pulled", Math.min(distance / PULL_PX, 1));
+        mark.classList.toggle("ready", distance >= PULL_PX);
+    }
+
+    function unsaved() {
+        return document.querySelector("[data-unsaved]") !== null
+            || Array.prototype.some.call(document.querySelectorAll("main form[method=post]"), function (form) {
+                return !form.closest("dialog") && Array.prototype.some.call(form.elements, window.fieldChanged);
+            });
+    }
+
+    function reset() {
+        start = null;
+        show(0);
+    }
+
+    document.addEventListener("touchstart", function (event) {
+        reset();
+        if (event.touches.length === 1 && window.scrollY <= 0
+                && !event.target.closest("dialog, input, textarea, select") && !scrolledInside(event.target)) {
+            start = {x: event.touches[0].clientX, y: event.touches[0].clientY};
+        }
+    }, {passive: true});
+    document.addEventListener("touchmove", function (event) {
+        if (!start) {
+            return;
+        }
+        var down = event.touches[0].clientY - start.y;
+        var across = Math.abs(event.touches[0].clientX - start.x);
+        if (event.touches.length > 1 || (pulled <= 0 && across > Math.abs(down))) {
+            reset();
+        } else {
+            show(down);
+        }
+    }, {passive: true});
+    document.addEventListener("touchend", function () {
+        var asked = start && pulled >= PULL_PX;
+        start = null;
+        if (asked && (!unsaved() || window.confirm(mark.dataset.pullRefresh))) {
+            mark.classList.add("refreshing");
+            window.showLoading();
+            window.location.reload();
+        } else {
+            show(0);
+        }
+    });
+    document.addEventListener("touchcancel", reset);
 }());
 
 // On a wide screen, an album's cover as tall as the lines beside it, 120 px at least; on a phone, as the style

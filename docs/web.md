@@ -90,7 +90,7 @@ With `LYRION_PERSIST_DB`, the orphan play counts of `persist.db`, opened read on
 
 ## Access and security
 
-No authentication: a trusted home network only, never the Internet; a VPN for remote access. Each form carries the page's token, and the dashboard answers only to an IP address, a name without a dot, a local suffix (`.local`, `.lan`, `.home`, `.home.arpa`, `.internal`) or a name of `MUSIC_LIBRARIAN_WEB_HOSTS`, against DNS rebinding (`web/security.py`). The Content Security Policy allows no inline script or style. It installs as an app over HTTPS or on `localhost` only.
+No authentication: a trusted home network only, never the Internet; a VPN for remote access. Each form carries the page's token, and the dashboard answers only to an IP address, a name without a dot, a local suffix (`.local`, `.lan`, `.home`, `.home.arpa`, `.internal`) or a name of `MUSIC_LIBRARIAN_WEB_HOSTS`, against DNS rebinding (`web/security.py`). The Content Security Policy allows no inline script or style. It installs as an app over HTTPS or on `localhost` only. On iOS, where an installed app has no way to reload a page, pulling it down from its top does, and asks first when a field changed is not sent (iOS ignores `beforeunload`).
 
 Routes other programs use: `/health` (the compose healthcheck), `/manifest.webmanifest`, and `/deezer/ext/…` for the Chrome extension, 404 until its key is made, then only from its origin with `Authorization: Bearer <key>`.
 
