@@ -28,7 +28,9 @@ LIKE = 0.88
 MAX_SIDE = 2000
 TRIED = 3   # matching releases of a source whose image is fetched, the likest first
 MAX_IMAGE = 32 * 1024 ** 2
-CAA = "https://coverartarchive.org/release-group/{}/front"
+CAA = "https://coverartarchive.org/release-group/{}/"
+# the 1200 px thumbnail before the original, a scan that can weigh tens of MB
+CAA_SIZES = ("front-1200", "front")
 DEEZER_SEARCH = "https://api.deezer.com/search/album"
 # artworkUrl100's size swapped for the original, then for the largest sizes the store renders
 ITUNES_SIZES = ("100000x100000-999", "1200x1200bb", "600x600bb")
@@ -141,7 +143,12 @@ def _musicbrainz(album, title_only):
     found += searched.get("release-groups") or []
     credited = lambda g: "".join(c.get("name", "") + c.get("joinphrase", "")
                                  for c in g.get("artist-credit") or [])
-    return [Release(credited(g), g.get("title") or "", (CAA.format(g["id"]),)) for g in found if g.get("id")]
+    groups = {}
+    for group in found:
+        if group.get("id"):
+            groups.setdefault(group["id"], group)
+    return [Release(credited(g), g.get("title") or "", tuple(CAA.format(i) + size for size in CAA_SIZES))
+            for i, g in groups.items()]
 
 
 def itunes_urls(artwork_url):

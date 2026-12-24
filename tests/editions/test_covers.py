@@ -145,6 +145,19 @@ def test_every_source_asked_the_largest_kept(web, image):
     assert "https://cdn-images.dzcdn.net/big.jpg" not in urls
 
 
+def test_the_archive_original_only_without_its_thumbnail(web, image):
+    asked, answers = web
+    search_answers(answers, image)
+    del answers["itunes.apple.com/search"], answers["api.deezer.com/search/album"]
+    archive = "https://coverartarchive.org/release-group/rg1/front"
+    assert covers.look_up(ALBUM, 250).candidate.url == archive + "-1200"
+    assert archive not in [url for url, _p in asked]
+    del answers["coverartarchive.org/release-group/rg1/front"]
+    answers["rg1/front-1200"] = Answer(404)
+    answers["rg1/front"] = Answer(200, data=image(500, 500))
+    assert covers.look_up(ALBUM, 250).candidate.url == archive
+
+
 def test_told_as_the_sources_answer(web):
     told = []
     covers.look_up(ALBUM, 250, told=lambda *state: told.append(state))
@@ -257,7 +270,7 @@ def test_a_source_that_does_not_answer(web, image):
     del answers["itunes.apple.com/search"]
     found = covers.look_up(ALBUM, 250)
     assert found.unreachable == ["deezer"] and found.candidate.source == "musicbrainz"
-    assert found.candidate.url == "https://coverartarchive.org/release-group/rg1/front"
+    assert found.candidate.url == "https://coverartarchive.org/release-group/rg1/front-1200"
     assert covers.DEEZER_SEARCH in [url for url, _ in asked]
 
 
@@ -267,7 +280,7 @@ def test_the_mbid_names_its_release_group(web, image):
                                                   "artist-credit": [{"name": "Dolly Parton"}]}
     answers["coverartarchive.org/release-group/rg9/front"] = Answer(200, data=image(700, 700))
     found = covers.look_up({**ALBUM, "title": "Coat", "mbid": "m1"}, 250)
-    assert found.candidate.url.endswith("/rg9/front")
+    assert found.candidate.url.endswith("/rg9/front-1200")
     assert [p["inc"] for url, p in asked if url.endswith("/release/m1")] == ["release-groups artist-credits"]
 
 
