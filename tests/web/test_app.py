@@ -645,6 +645,11 @@ def test_numbers_grouped_as_the_language_writes_them(client):
             assert render_template_string("{{ num(12345678) }}") == shown
 
 
+def test_every_page_asks_before_a_pull_drops_what_is_not_saved(client):
+    page = client.get("/", headers={"Accept-Language": "en"}).get_data(as_text=True)
+    assert 'data-pull-refresh="Some changes are not saved. Refresh the page anyway?"' in page
+
+
 def test_manifest_makes_the_dashboard_installable(client):
     page = client.get("/", headers=EN).get_data(as_text=True)
     assert '<link rel="manifest" href="/manifest.webmanifest">' in page

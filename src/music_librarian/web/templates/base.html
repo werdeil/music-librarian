@@ -15,6 +15,7 @@
 </head>
 <body>
     <div class="page-loading"><span class="visually-hidden" role="status" data-loading="{{ t.loading }}"></span></div>
+    <div class="pull-refresh" data-pull-refresh="{{ t.refresh_unsaved }}" aria-hidden="true" hidden></div>
     <header class="top">
         <a class="brand" href="{{ url_for('home') }}">
             <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="24" height="24">

@@ -43,6 +43,7 @@ EN = {
     "lib_building": "Library being worked out",
     "lib_updating": "updating · {n} %",
     "loading": "Loading…",
+    "refresh_unsaved": "Some changes are not saved. Refresh the page anyway?",
     "lib_never_scanned": ("The library has not been read yet: reading it keeps its tracks in the "
                           "metadata cache."),
     "lib_scan_cli": "Read it from the container to see it here.",

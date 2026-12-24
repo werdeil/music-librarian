@@ -43,6 +43,7 @@ FR = {
     "lib_building": "Catalogue en cours de calcul",
     "lib_updating": "mise à jour en cours · {n} %",
     "loading": "Chargement…",
+    "refresh_unsaved": "Des modifications ne sont pas enregistrées. Rafraîchir la page quand même ?",
     "lib_never_scanned": ("La bibliothèque n'a pas encore été lue : sa lecture garde ses morceaux dans "
                           "le cache des métadonnées."),
     "lib_scan_cli": "Lisez-la depuis le conteneur pour la voir ici.",
