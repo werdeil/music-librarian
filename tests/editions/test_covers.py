@@ -44,7 +44,7 @@ def web(monkeypatch):
     """The URLs asked, each answered by the first of `answers` ({url part: Answer or JSON}) that
     matches, 404 without one."""
     asked, answers = [], {}
-    monkeypatch.setattr(covers, "ENOUGH", 10 ** 6)   # no source left running behind a test
+    monkeypatch.setattr(covers, "LATE", frozenset())   # no source left running behind a test
 
     def answer(url, params=None):
         asked.append((url, params))
@@ -171,22 +171,19 @@ def test_a_group_without_a_cover_asked_once(web):
         {"https://coverartarchive.org/release-group/rg1/front-1200"}
 
 
-@pytest.mark.parametrize("title,side,waited", [("Coat of Many Colors", 1200, False),
-                                               ("Coat of Many Colors", 1100, True),
-                                               ("Coat of Many Colors (Deluxe)", 1200, True)])
-def test_an_exact_large_cover_waits_for_no_other(monkeypatch, image, title, side, waited):
-    release, asked = threading.Event(), threading.Event()
+@pytest.mark.parametrize("own,side,waited", [(250, 600, False), (250, 400, True), (700, 600, True)])
+def test_a_late_source_waited_for_only_with_nothing_to_show(monkeypatch, image, own, side, waited):
+    release = threading.Event()
 
-    def slow(_album, _title_only):
-        asked.set()
+    def late(_album, _title_only):
         assert release.wait(10)
         return []
+    release_found = Release("Dolly Parton", "Coat of Many Colors (Deluxe)", ("https://x/a",))
+    quick = lambda _album, _title_only: [release_found]
 
-    def quick(_album, _title_only):
-        assert asked.wait(10)
-        return [Release("Dolly Parton", title, ("https://is1.mzstatic.com/a.jpg",))]
-    monkeypatch.setattr(covers, "SEARCHES", {"musicbrainz": slow, "itunes": quick})
-    monkeypatch.setattr(covers, "sources", lambda: ("musicbrainz", "itunes"))
+    def down(_album, _title_only):
+        raise common.ProviderUnavailable("down")
+    monkeypatch.setattr(covers, "SEARCHES", {"musicbrainz": late, "itunes": quick, "deezer": down})
     monkeypatch.setattr(covers, "download", lambda _source, _url, data=image(side, side): data)
     left = []
 
@@ -195,7 +192,8 @@ def test_an_exact_large_cover_waits_for_no_other(monkeypatch, image, title, side
         if waited and waiting == ("musicbrainz",):
             release.set()
     try:
-        assert covers.look_up(ALBUM, 250, told=told).candidate.source == "itunes"
+        found = covers.look_up(ALBUM, own, told=told)
+        assert (found.candidate.side if found.candidate else found.largest) == side
         assert left[-1] == (() if waited else ("musicbrainz",))
     finally:
         release.set()

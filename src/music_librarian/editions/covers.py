@@ -30,7 +30,7 @@ MAX_IMAGE = 32 * 1024 ** 2
 CAA = "https://coverartarchive.org/release-group/{}/"
 # the 1200 px thumbnail before the original, a scan that can weigh tens of MB
 CAA_SIZES = ("front-1200", "front")
-ENOUGH = 1200   # px: an exact cover this large ends a lookup, only iTunes giving larger ones
+LATE = frozenset({"musicbrainz", "discogs"})   # waited for only while the others give nothing to show
 DEEZER_SEARCH = "https://api.deezer.com/search/album"
 # artworkUrl100's size swapped for the original, then for the largest sizes the store renders
 ITUNES_SIZES = ("100000x100000-999", "1200x1200bb", "600x600bb")
@@ -286,9 +286,9 @@ def _candidate(source, album, title_only, skip):
     return None
 
 
-def _round(album, title_only, skip, told):
-    """(the Candidates, the sources that did not answer) of one search of every source, ended before the
-    slower ones answer by an exact cover of ENOUGH px."""
+def _round(album, side, title_only, skip, told):
+    """(the Candidates, the sources that did not answer) of one search of every source, ended once
+    those of LATE alone are to answer and a cover is above `side`, and not a small one."""
     asked, found, unreachable = sources(), {}, []
     waiting = list(asked)
     told(title_only, len(asked), asked)
@@ -304,11 +304,12 @@ def _round(album, title_only, skip, told):
             except ProviderUnavailable as exc:
                 log.warning("covers: %s unreachable (%s)", source, exc)
                 unreachable.append(source)
-                continue
-            if candidate:
-                found[source] = candidate
-                if candidate.exact and candidate.side >= ENOUGH:
-                    break
+            else:
+                if candidate:
+                    found[source] = candidate
+            largest = max((c.side for c in found.values()), default=0)
+            if LATE.issuperset(waiting) and largest > side and largest >= artwork.SMALL:
+                break
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     return [found[s] for s in asked if s in found], [s for s in asked if s in unreachable]
@@ -317,20 +318,20 @@ def _round(album, title_only, skip, told):
 def look_up(album, side, skip=frozenset(), told=lambda title_only, asked, waiting: None):
     """What the sources find of a cover of `album` ({"artist", "title", "mbid", "discogs"}, as
     editions.album_of() gives it) sharper than its own, whose smaller side is `side` px: the largest
-    image of its artist and title of every source, else, by its title alone when that title is
-    distinctive, kept when its smaller side, once shrunk, is above `side`; the releases of the candidate
-    keys in `skip` left out. Without an artist, any title is searched alone. `told` is called as the
-    sources answer: whether the title is searched alone, the number of sources asked,
-    those still to answer."""
+    image of its artist and title, the sources of LATE left out when the others have one, else, by its
+    title alone when that title is distinctive, kept when its smaller side, once shrunk, is above `side`;
+    the releases of the candidate keys in `skip` left out. Without an artist, any title is searched
+    alone. `told` is called as the sources answer: whether the title is searched alone, the number of
+    sources asked, those still to answer."""
     if not album.get("title"):
         return Found()
     if not album.get("artist"):
         found, unreachable, title_only = [], [], True
     else:
-        found, unreachable = _round(album, False, skip, told)
+        found, unreachable = _round(album, side, False, skip, told)
         title_only = not found and distinctive(album["title"])
     if title_only:
-        found, missed = _round(album, True, skip, told)
+        found, missed = _round(album, side, True, skip, told)
         unreachable += [s for s in missed if s not in unreachable]
     best = max(found, key=lambda c: (c.side, c.exact), default=None)
     if best is not None and best.side > side:
