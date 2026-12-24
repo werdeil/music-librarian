@@ -118,22 +118,55 @@ def test_a_release_without_type_takes_the_one_other_editions_give_most(monkeypat
     held = edition(date="2009", exact=True)
     monkeypatch.setattr(editions.discogs, "release", lambda rid: held)
     found, source, _ = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
-    assert source == editions.HELD and [e["releasetype"] for e in found] == ["ep"]
+    assert source == editions.HELD and [e["releasetype"] for e in found] == ["ep", "ep"]
 
 
-def test_an_album_holding_its_discogs_id_is_that_release_alone(monkeypatch):
+def test_an_album_holding_its_discogs_id_is_that_release_then_the_others(monkeypatch):
     asked = []
     held = dict(edition(date="2009", exact=True), releasetype="album")
     monkeypatch.setattr(editions.discogs, "release", lambda rid: asked.append(rid) or held)
-    monkeypatch.setattr(editions, "PROVIDERS", {"musicbrainz": lambda album: asked.append("brainz") or []})
+    original = dict(edition(date="1975", exact=True), releasetype="album", url="u1")
+    same_year = dict(edition(date="2009", country="GB"), releasetype="album", genres=["rock"],
+                     url="u2")
+    monkeypatch.setenv("EDITION_PROVIDERS", "discogs,musicbrainz,itunes")
+    monkeypatch.setattr(editions, "PROVIDERS", {
+        "discogs": lambda album: asked.append("search") or [],
+        "musicbrainz": lambda album: [original, same_year], "itunes": lambda album: []})
     found, source, unreachable = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
-    assert [e["year"] for e in found] == ["2009"] and (source, unreachable) == (editions.HELD, [])
-    assert asked == ["11"]                                    # its type known, nothing else asked
+    assert [(e["year"], e["country"], e["sources"]) for e in found] == [
+        ("2009", "", ["discogs"]), ("1975", "", ["musicbrainz"]), ("2009", "GB", ["musicbrainz"])]
+    assert (source, unreachable) == (editions.HELD, []) and asked == ["11"]
 
     def down(_rid):
         raise DOWN
+    monkeypatch.setitem(editions.PROVIDERS, "itunes", down)
+    found, source, unreachable = editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})
+    assert len(found) == 3 and (source, unreachable) == (editions.HELD, ["itunes"])
+
+    monkeypatch.setattr(editions, "PROVIDERS", {"musicbrainz": lambda album: []})
     monkeypatch.setattr(editions.discogs, "release", down)
     assert editions.look_up({"artist": "A", "title": "B", "tracks": 2, "discogs": "11"})[1] == "none"
+
+
+def test_the_others_are_asked_under_the_discogs_name_too(monkeypatch):
+    held = dict(edition(title="Costes 8", exact=True), artist="DJ C (2)", barcode="3 596971 0")
+    asked = []
+
+    def brainz(album):
+        asked.append((album["artist"], album["title"], album["barcode"], album["various"]))
+        if album["artist"] == "DJ C":
+            return [dict(edition(title=album["title"], date="2005"), releasetype="album", url=album["title"])]
+        return [edition(title="Other")]
+    monkeypatch.setenv("EDITION_PROVIDERS", "musicbrainz")
+    monkeypatch.setattr(editions, "PROVIDERS", {"musicbrainz": brainz})
+    monkeypatch.setattr(editions.discogs, "release", lambda rid: held)
+    found, _, _ = editions.look_up({"artist": "Various Artists", "title": "Costes, Volume 8", "barcode": "",
+                                    "mbid": "", "various": True, "tracks": 2, "discogs": "11"})
+    assert asked == [("Various Artists", "Costes, Volume 8", "", True),
+                     ("DJ C", "Costes 8", "35969710", False),
+                     ("DJ C", "Costes, Volume 8", "", False)]
+    assert [(e["title"], e["releasetype"]) for e in found] == [("Costes 8", "album"),
+                                                               ("Costes, Volume 8", "album")]
 
 
 def of_type(kind, title="B", tracks=2, exact=False):

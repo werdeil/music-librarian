@@ -110,8 +110,9 @@ def look_up(album):
     names of the providers that found some, in order, or why none did: "no metadata", "none" when
     every provider answered without any, "partly unavailable" when the others did, or "unavailable";
     the names of the providers that did not answer, in order). An album holding its Discogs release
-    id is that release alone, its source HELD, while Discogs answers. An edition without a release type
-    takes the one the album's other editions give most, those of the other providers for a release held."""
+    id is that release first, never joined, then the other providers' editions, under its name too, the
+    source HELD, while Discogs answers. An edition without a release type takes
+    the one the album's other editions give most, those of the other providers for a release held."""
     if album.get("discogs") and album["discogs"].isdigit():
         try:
             held = discogs.release(album["discogs"])
@@ -119,10 +120,9 @@ def look_up(album):
             log.warning("editions: discogs unreachable (%s)", exc)
             held = None
         if held:
-            if not held.get("releasetype"):
-                others = [(n, p) for n, p in enabled_providers() if n != "discogs"]
-                held = dict(held, releasetype=common_type(narrowed(_found(others, album)[0], album)))
-            return ranked([dict(held, sources=["discogs"])], album), HELD, []
+            kept, silent = _beside(held, album)
+            held = dict(held, sources=["discogs"], releasetype=held.get("releasetype") or common_type(kept))
+            return ranked([held], album) + _listed(kept, album), HELD, silent
     if not (album.get("mbid") or album.get("barcode") or (album.get("artist") and album.get("title"))):
         return [], "no metadata", []
     providers = enabled_providers()
@@ -132,10 +132,7 @@ def look_up(album):
     unreachable = [name for name, editions in named if editions is None]
     if found:
         answered = tuple(name for name, editions in named if editions)
-        kept = narrowed(found, album)
-        kind = common_type(kept)
-        return ([dict(e, releasetype=e.get("releasetype") or kind) for e in distinct(ranked(kept, album))],
-                answered, unreachable)
+        return _listed(narrowed(found, album), album), answered, unreachable
     if not unreachable:
         return [], "none", []
     return [], "unavailable" if len(unreachable) == len(providers) else "partly unavailable", unreachable
@@ -187,6 +184,40 @@ def common_type(editions):
     """The release type the most `editions` give, "" when none gives one."""
     kinds = Counter(e["releasetype"] for e in editions if e.get("releasetype"))
     return kinds.most_common(1)[0][0] if kinds else ""
+
+
+def _names_of(held, album):
+    """`album` as its Discogs release `held` names it, barcode included, then under its own title."""
+    artist = re.sub(r"\s+\(\d+\)(?= & |$)", "", held.get("artist") or "")   # Discogs numbers homonyms
+    various = is_various(artist)
+    named = dict(album, artist=VARIOUS_ARTISTS if various else artist, mbid="", barcode="", various=various)
+    return [dict(named, title=held.get("title") or "", barcode=re.sub(r"\D", "", held.get("barcode") or "")),
+            named]
+
+
+def _beside(held, album):
+    """(What the providers other than Discogs find of `album`, by its own tags and by its Discogs release
+    `held`, of either title, or all of it when none is; the names of those that did not answer)."""
+    providers = [(n, p) for n, p in enabled_providers() if n != "discogs"]
+    asked = []
+    for named in [album] + _names_of(held, album):
+        names = [(a.get("artist"), a.get("title")) for a in asked]
+        if named.get("barcode") or (named.get("artist"), named.get("title")) not in names:
+            asked.append(named)
+    answers = [_found(providers, a) for a in asked]
+    found = {}
+    for e in (e for editions, _, _ in answers for e in editions):
+        if e["url"] not in found or e["exact"]:
+            found[e["url"]] = e
+    titles = {bare_title(a["title"]) for a in asked if a.get("title")}
+    kept = [e for e in found.values() if e["exact"] or bare_title(e["title"]) in titles]
+    silent = {name for _, named, _ in answers for name, editions in named if editions is None}
+    return kept or list(found.values()), [n for n, _ in providers if n in silent]
+
+
+def _listed(editions, album):
+    kind = common_type(editions)
+    return [dict(e, releasetype=e.get("releasetype") or kind) for e in distinct(ranked(editions, album))]
 
 
 def _ask(name, provider, album):
