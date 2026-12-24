@@ -6,9 +6,8 @@ import difflib
 import logging
 import re
 import tempfile
-import threading
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,6 +30,7 @@ MAX_IMAGE = 32 * 1024 ** 2
 CAA = "https://coverartarchive.org/release-group/{}/"
 # the 1200 px thumbnail before the original, a scan that can weigh tens of MB
 CAA_SIZES = ("front-1200", "front")
+ENOUGH = 1200   # px: an exact cover this large ends a lookup, only iTunes giving larger ones
 DEEZER_SEARCH = "https://api.deezer.com/search/album"
 # artworkUrl100's size swapped for the original, then for the largest sizes the store renders
 ITUNES_SIZES = ("100000x100000-999", "1200x1200bb", "600x600bb")
@@ -213,13 +213,20 @@ def _discogs(album, title_only):
 SEARCHES = {"musicbrainz": _musicbrainz, "itunes": _itunes, "deezer": _deezer, "discogs": _discogs}
 
 
+class NoCover(Exception):
+    """The Cover Art Archive holds no cover of a release group, of any size."""
+
+
 def download(source, url):
-    """The image `url` holds, None when it holds none or cannot be fetched."""
+    """The image `url` holds, None when it holds none or cannot be fetched. Raises NoCover."""
     try:
         if source == "deezer":
             r = Client("").get(url, cookie=False, stream=True)
         else:
             r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, stream=True)
+        # an image missing at archive.org, where it redirects, is another matter: its other size may exist
+        if source == "musicbrainz" and r.status_code == 404 and r.url == url:
+            raise NoCover(url)
         if r.status_code != 200:
             return None
         data = b""
@@ -264,7 +271,10 @@ def _candidate(source, album, title_only, skip):
     scored.sort(key=lambda pair: (not pair[0][1], -pair[0][0]))
     for (_, exact), release in scored[:TRIED]:
         for url in release.urls:
-            data = download(source, url)
+            try:
+                data = download(source, url)
+            except NoCover:
+                break
             if data is None:
                 continue
             try:
@@ -277,26 +287,31 @@ def _candidate(source, album, title_only, skip):
 
 
 def _round(album, title_only, skip, told):
-    asked = sources()
-    waiting, lock = list(asked), threading.Lock()
-
-    def ask(source):
-        answer = answered(source)
-        with lock:
+    """(the Candidates, the sources that did not answer) of one search of every source, ended before the
+    slower ones answer by an exact cover of ENOUGH px."""
+    asked, found, unreachable = sources(), {}, []
+    waiting = list(asked)
+    told(title_only, len(asked), asked)
+    pool = ThreadPoolExecutor(len(asked))
+    try:
+        answers = {pool.submit(_candidate, source, album, title_only, skip): source for source in asked}
+        for answer in as_completed(answers):
+            source = answers[answer]
             waiting.remove(source)
             told(title_only, len(asked), tuple(waiting))
-        return answer
-
-    def answered(source):
-        try:
-            return _candidate(source, album, title_only, skip)
-        except ProviderUnavailable as exc:
-            log.warning("covers: %s unreachable (%s)", source, exc)
-            return source
-    told(title_only, len(asked), asked)
-    with ThreadPoolExecutor(len(asked)) as pool:
-        answers = list(pool.map(ask, asked))
-    return [a for a in answers if isinstance(a, Candidate)], [a for a in answers if isinstance(a, str)]
+            try:
+                candidate = answer.result()
+            except ProviderUnavailable as exc:
+                log.warning("covers: %s unreachable (%s)", source, exc)
+                unreachable.append(source)
+                continue
+            if candidate:
+                found[source] = candidate
+                if candidate.exact and candidate.side >= ENOUGH:
+                    break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return [found[s] for s in asked if s in found], [s for s in asked if s in unreachable]
 
 
 def look_up(album, side, skip=frozenset(), told=lambda title_only, asked, waiting: None):
@@ -305,7 +320,7 @@ def look_up(album, side, skip=frozenset(), told=lambda title_only, asked, waitin
     image of its artist and title of every source, else, by its title alone when that title is
     distinctive, kept when its smaller side, once shrunk, is above `side`; the releases of the candidate
     keys in `skip` left out. Without an artist, any title is searched alone. `told` is called as the
-    sources answer, from their threads: whether the title is searched alone, the number of sources asked,
+    sources answer: whether the title is searched alone, the number of sources asked,
     those still to answer."""
     if not album.get("title"):
         return Found()

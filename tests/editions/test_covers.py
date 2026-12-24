@@ -19,6 +19,7 @@ ALBUM = {"artist": "Dolly Parton", "title": "Coat of Many Colors", "mbid": ""}
 class Answer:
     def __init__(self, status, payload=None, data=b""):
         self.status_code, self.payload, self.data, self.headers = status, payload, data, {}
+        self.url = ""
 
     def json(self):
         return self.payload
@@ -43,6 +44,7 @@ def web(monkeypatch):
     """The URLs asked, each answered by the first of `answers` ({url part: Answer or JSON}) that
     matches, 404 without one."""
     asked, answers = [], {}
+    monkeypatch.setattr(covers, "ENOUGH", 10 ** 6)   # no source left running behind a test
 
     def answer(url, params=None):
         asked.append((url, params))
@@ -50,7 +52,9 @@ def web(monkeypatch):
             if part in url and (not callable(found) or found(params)):
                 found = found(params) if callable(found) else found
                 return found if isinstance(found, Answer) else Answer(200, found)
-        return Answer(404, {})
+        missing = Answer(404, {})
+        missing.url = url
+        return missing
     monkeypatch.setattr(requests, "get", lambda url, params=None, **_kw: answer(url, params))
     monkeypatch.setattr(requests.Session, "request",
                         lambda _self, _method, url, params=None, **_kw: answer(url, params))
@@ -156,6 +160,45 @@ def test_the_archive_original_only_without_its_thumbnail(web, image):
     answers["rg1/front-1200"] = Answer(404)
     answers["rg1/front"] = Answer(200, data=image(500, 500))
     assert covers.look_up(ALBUM, 250).candidate.url == archive
+
+
+def test_a_group_without_a_cover_asked_once(web):
+    asked, answers = web
+    answers["musicbrainz.org/ws/2/release-group"] = {"release-groups": [
+        {"id": "rg1", "title": "Coat of Many Colors", "artist-credit": [{"name": "Dolly Parton"}]}]}
+    assert covers.look_up(ALBUM, 250, told=lambda *_state: None).candidate is None
+    assert {url for url, _p in asked if "coverartarchive" in url} == \
+        {"https://coverartarchive.org/release-group/rg1/front-1200"}
+
+
+@pytest.mark.parametrize("title,side,waited", [("Coat of Many Colors", 1200, False),
+                                               ("Coat of Many Colors", 1100, True),
+                                               ("Coat of Many Colors (Deluxe)", 1200, True)])
+def test_an_exact_large_cover_waits_for_no_other(monkeypatch, image, title, side, waited):
+    release, asked = threading.Event(), threading.Event()
+
+    def slow(_album, _title_only):
+        asked.set()
+        assert release.wait(10)
+        return []
+
+    def quick(_album, _title_only):
+        assert asked.wait(10)
+        return [Release("Dolly Parton", title, ("https://is1.mzstatic.com/a.jpg",))]
+    monkeypatch.setattr(covers, "SEARCHES", {"musicbrainz": slow, "itunes": quick})
+    monkeypatch.setattr(covers, "sources", lambda: ("musicbrainz", "itunes"))
+    monkeypatch.setattr(covers, "download", lambda _source, _url, data=image(side, side): data)
+    left = []
+
+    def told(_title_only, _asked, waiting):
+        left.append(waiting)
+        if waited and waiting == ("musicbrainz",):
+            release.set()
+    try:
+        assert covers.look_up(ALBUM, 250, told=told).candidate.source == "itunes"
+        assert left[-1] == (() if waited else ("musicbrainz",))
+    finally:
+        release.set()
 
 
 def test_told_as_the_sources_answer(web):
