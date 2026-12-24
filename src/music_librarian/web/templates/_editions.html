@@ -29,8 +29,9 @@
 </div>
 {% endmacro %}
 {% if editions %}
-<p class="muted">{{ t.editions_held if held else (t.editions_found_one if shown | length == 1
-                    else t.editions_found).format(n=shown | length, source=source) }}
+{% set listed = shown | length - (1 if held else 0) %}
+<p class="muted">{% if held %}{{ t.editions_held }}{% if listed %} {% endif %}{% endif %}
+    {%- if listed %}{{ (t.editions_found_one if listed == 1 else t.editions_found).format(n=listed, source=source) }}{% endif %}
     {%- if unreachable %} {{ t.editions_skipped.format(names=unreachable) }}{% endif %}</p>
 {{ table(shown) }}
 {% if others %}
