@@ -39,7 +39,7 @@ def register(app, ctx, index):
         tracks = library.tracks_of(folder)
         seen = [[name, *(delete.stamp(folder / name) or (0, 0))] for name, _ in tracks]
         return render_template("delete.html", folder=rel, tracks=tracks, common=library.common(tracks),
-                               seen=json.dumps(seen), days=delete.TRASH_DAYS, query=words(), **shown)
+                               seen=json.dumps(seen), query=words(), **shown)
 
     @app.get("/library/delete")
     def delete_search():

@@ -5,9 +5,8 @@
 <p class="back"><a class="button" href="{{ url_for('home') }}">{{ m.icon('back') }}{{ t.overview }}</a></p>
 <section>
     <h2>{{ m.icon('trash') }}{{ t.delete_title }}</h2>
-    <p class="muted">{{ t.delete_search }}</p>
     <form method="get" class="search">
-        <div class="search-pill">{{ m.icon('search') }}<input type="search" name="q" value="{{ query }}" placeholder="{{ t.delete_hint }}" aria-label="{{ t.delete_search }}" autofocus></div>
+        <div class="search-pill">{{ m.icon('search') }}<input type="search" name="q" value="{{ query }}" placeholder="{{ t.delete_hint }}" aria-label="{{ t.delete_hint }}" autofocus></div>
         <button type="submit">{{ t.search_button }}</button>
     </form>
     {% if building %}
