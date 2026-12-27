@@ -342,7 +342,7 @@
         </table>
         </div>
         {% if ctx.requests %}
-        <div class="actions"><a class="button danger" href="{{ url_for('delete_page', folder=folder, **place) }}">{{ m.icon('trash') }}{{ t.delete_open }}</a></div>
+        <p class="delete-open"><a href="{{ url_for('delete_page', folder=folder, **place) }}">{{ t.delete_open }}</a></p>
         {% endif %}
     </section>
 

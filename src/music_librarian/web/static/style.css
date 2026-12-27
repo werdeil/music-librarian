@@ -483,6 +483,17 @@ progress.building::-moz-progress-bar {
     color: var(--warning);
 }
 
+.delete-open {
+    margin: 1rem 0 0;
+    text-align: right;
+    font-size: var(--fs-xs);
+}
+
+.delete-open a:not(:hover) {
+    color: var(--text-faint);
+    text-decoration: none;
+}
+
 .delete-tracks,
 .delete-list {
     list-style: none;
@@ -1296,8 +1307,7 @@ a.button.primary:hover {
     filter: brightness(1.05);
 }
 
-button.danger,
-a.button.danger {
+button.danger {
     border-color: var(--text-error);
     color: var(--text-error);
 }
