@@ -76,8 +76,8 @@ def add_arguments(ap):
     ap.add_argument("--no-wait-scan", action="store_true",
                     help="do not wait for the end of Lyrion's scans, --lyrion-url set or not")
     ap.add_argument("--lyrion-rescan", action="store_true", default=enabled(os.environ.get("LYRION_RESCAN")),
-                    help="ask Lyrion for a scan once a pass moved audio files into the library, "
-                         "needs --lyrion-url (default: $LYRION_RESCAN)")
+                    help="ask Lyrion for a scan once a pass moved audio files into the library or "
+                         "deleted some, needs --lyrion-url (default: $LYRION_RESCAN)")
 
 
 def enabled(value):

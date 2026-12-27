@@ -266,7 +266,7 @@ def test_the_orphans_card_applies_the_answers(d):
     text = page(d, "/reviews")
     card = text[text.index("Orphan play counts</h2>"):].split("</section>")[0]
     assert 'name="command" value="playcounts"' in card and 'name="backfill" value="1"' in card
-    assert "Apply the answers…" in card and "Apply the answers…" in page(d, "/lyrion")
+    assert "Apply the answers" in card and "Apply the answers" in page(d, "/lyrion")
     orphan = page(d, f"/lyrion/orphans/{d.key(OLD)}")
     assert 'href="/lyrion">' in orphan and "Orphan play counts</a>" in orphan
 

@@ -12,6 +12,7 @@ src/music_librarian/
 ├── scan.py          scan: the whole library's metadata read into the cache
 ├── tag.py           tag: tag fields rewritten, then the tracks filed again
 ├── cover.py         cover: an image put as an album's folder.jpg, then embedded into its tracks
+├── delete.py        delete: tracks moved to the state folder's trash, with the folders left empty
 ├── repeats.py       the fields holding a value twice, kept once; those holding values that differ, reported
 ├── dates.py         the edition's year, alone, the one date a track holds
 ├── foreign.py       the tags other tools leave, removed: MusicBrainz's, AcoustID's, iTunes'
@@ -116,6 +117,7 @@ src/music_librarian/
 | by hand, or the dashboard's Reviews page | `split --review`, `dedupe --review` | asks about the credits and names the library cannot settle |
 | by hand, or an album's page of the dashboard | `tag PATH --set FIELD=VALUE` | rewrites tag fields of tracks, then files them where their new tags put them; the dashboard edits the lyrics and removes the ReplayGain through it too |
 | by hand, or an album's page of the dashboard | `cover FOLDER IMAGE` | puts an image as the album's `folder.jpg`, then embeds it into its tracks |
+| by hand, or the dashboard's **Run a pass** | `delete PATH` | moves tracks to the trash in the state folder, and removes the folders left empty |
 | by hand, or the dashboard's Lyrion page | `playcounts`, `playcounts --review` | gives Lyrion's orphan play counts back to the library's tracks, asking about those no journal settles |
 | by hand | `undo JOURNAL` | replays a pass backwards, moves and tag changes alike |
 | by hand, the dashboard's Inbox or the Chrome extension | `deezer ID\|URL` | downloads into a hidden folder of the Inbox, then moves each album into it, for the next `import` |
@@ -189,6 +191,13 @@ A dry run reads only the metadata cache and the library's folders, never the net
 2. **Move the album's `folder.jpg` out** with `--apply`, whatever the case of its name, to `covers/` in the state folder, then move the image in from there as `folder.jpg`, both moves journaled, so `undo` brings the previous one back.
 3. **Embed it into the tracks** whose embedded cover differs, as `enrich.covers` does. These writes are not journaled: after an undo, the next `enrich` embeds the previous `folder.jpg` again.
 
+### delete: tracks taken out of the library
+
+1. **List what goes**: the tracks, refused when they changed since the dashboard showed them (size and time); the side files (`SIDE_EXT`) of a folder left without any track, only when it holds nothing of another kind; the folders this empties. A path holding the whole library is refused.
+2. **Confirm** with `--apply`: the number of tracks typed back, or `--yes`. The dashboard confirms on its own pages, before it queues the pass.
+3. **Move the files** to `trash/<date>-<id>/` in the state folder, under their path in the library, each move journaled, so `undo` brings them back; junk files are deleted. The play counts stay in Lyrion under the old path: an undo finds them again, otherwise they are orphans for `playcounts`.
+4. **Empty the trash**: once a day, `watch` (its `Trash` job) deletes for good what went there over 30 days ago (`TRASH_DAYS`), under the lock. Undoing such a pass is then `REFUSED`, file by file.
+
 ### playcounts: Lyrion's orphan play counts
 
 1. **Read the orphans** in `persist.db`, opened read-only: the entries of either table with plays, skips or a rating, for a file of the library that is gone.
@@ -217,7 +226,7 @@ Each pass is kept in the state folder, whichever way it was started: one row in 
 ## Conventions
 
 - Every command is a dry run without `--apply`, but `watch`, which applies the passes it runs: its own, and the dashboard's once their dry run is applied.
-- `organize`, `import`, `enrich`, `split`, `dedupe`, `playcounts`, `deezer` and `physical` each parse their arguments in `main(argv)` into an `Options` dataclass, then do the work in `run(opts, log)`. Commands call each other through these functions, never by building an argument list: `watch` builds the options of each pass once, at startup.
+- `organize`, `import`, `enrich`, `split`, `dedupe`, `playcounts`, `deezer`, `physical` and `delete` each parse their arguments in `main(argv)` into an `Options` dataclass, then do the work in `run(opts, log)`. Commands call each other through these functions, never by building an argument list: `watch` builds the options of each pass once, at startup.
 - Only one `--apply` pass runs at a time, through a lock in the state folder that `run` takes. The lock is not reentrant: `import` files through `organize_pass`, the unlocked function under `organize.run`, while it holds the lock itself, and `import` and `enrich` call `split_pass` and `dedupe_pass` the same way. `deezer` takes no lock: it writes only to a hidden folder of the Inbox, then moves into it.
 - A stop request (SIGTERM from `docker stop`, or Ctrl-C) lets the current file operation finish, then stops. A second Ctrl-C stops at once.
 - Exit codes: 0 OK, 2 something was skipped or failed, 3 another pass holds the lock, 4 stopped before the end, 5 the Lyrion carry-over failed; `deezer` also gives 1 when it could not download at all.

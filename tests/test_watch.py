@@ -12,6 +12,7 @@ from music_librarian import enrich, importer, organize, watch
 from music_librarian.organize import Report
 from music_librarian.core import runs
 from music_librarian.core.lock import EXIT_LOCKED, EXIT_STOPPED, STOP, stop_pass
+from music_librarian.core.log import Log
 from music_librarian.core.state import state_path
 from music_librarian.integrations import lyrion
 
@@ -346,3 +347,12 @@ def test_apply_accepted_but_hidden():
     ap = importer.parser("watch", "Watch the Inbox.", dry_run=False)
     assert "--apply" not in ap.format_help()
     assert ap.parse_args(["--inbox", "i", "--root", "r", "--apply"]).apply
+
+
+def test_trash_emptied_once_a_day(tmp_path, monkeypatch):
+    done, answers = [], [False, True]
+    monkeypatch.setattr(watch.delete, "empty_trash", lambda state, _log: done.append(state) or answers.pop(0))
+    trash = watch.Trash(tmp_path)
+    for _ in range(3):   # tried again after a lock, then left for the day
+        trash.tick(Log())
+    assert done == [tmp_path, tmp_path]

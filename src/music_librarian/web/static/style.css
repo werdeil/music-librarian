@@ -483,6 +483,24 @@ progress.building::-moz-progress-bar {
     color: var(--warning);
 }
 
+.delete-tracks,
+.delete-list {
+    list-style: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+}
+
+.delete-tracks label {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.35rem 0;
+}
+
+.delete-tracks input {
+    flex: none;
+}
+
 .table-wrap {
     overflow-x: auto;
     margin: -4px;
@@ -1276,6 +1294,11 @@ button.primary {
 button.primary:hover,
 a.button.primary:hover {
     filter: brightness(1.05);
+}
+
+button.danger {
+    border-color: var(--text-error);
+    color: var(--text-error);
 }
 
 button:disabled:not(.joint) {

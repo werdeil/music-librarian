@@ -4,7 +4,7 @@
 
 Keeps a music library filed the way Apple Music does, and imports new music into it from a drop folder. Made for ALAC `.m4a` libraries with some MP3, it runs as a single container that watches the drop folder, files what lands there, and enriches the tags with ReplayGain, cover art and lyrics. It can also split the composer and artist credits that hold several names into the `;`-separated form Lyrion understands, and unify the names of one artist spelled several ways.
 
-Every command run by hand is a dry run unless `--apply` is passed, and every move is journaled so a run can be undone. `watch`, the container's process, applies the passes it runs, as the dashboard's own come after a dry run.
+Every command run by hand is a dry run unless `--apply` is passed, and every move is journaled so a run can be undone (a deletion for 30 days). `watch`, the container's process, applies the passes it runs, as the dashboard's own come after a dry run.
 
 ## What it does
 
@@ -17,9 +17,10 @@ Every command run by hand is a dry run unless `--apply` is passed, and every mov
 - **`watch`** is the container's long-running process, which applies every pass it runs (`--apply` is accepted and changes nothing): it imports whatever lands in the Inbox once the copy has settled (and runs the import once a day, at startup then each new day, to purge `_done/`), and can run `organize --since` nightly (`--organize-at`) and `enrich --rescan` weekly (`--enrich-at "sun 03:00"`), so the metadata cache is read again in full once a week, and `physical` weekly (`--physical-at`).
 - **`tag PATH… --set FIELD=VALUE`** rewrites tag fields of tracks or of every track of a folder (title, artist, album artist, album, track and disc numbers and totals, disc name, grouping, year, genre, composer, compilation flag, release type (`album`, `ep`, `single`… as Lyrion groups an artist's releases), comment, Discogs release id; an empty value removes the field; `replaygain=`, which takes no value, removes the ReplayGain tags, measured again by the next `enrich`), then files them where their new tags put them, the tag changes and the moves in one journal. The dry run lists both; a genre takes the validated list's spelling. `tag PATH… --disc-names` copies the grouping, the only one of the two Apple Music shows, into the disc name Lyrion shows at the head of each disc, on the albums of several discs that each hold a grouping of their own (`Jupiter` and `Mars` on *Stadium Arcadium*), for the tracks without a disc name; the other albums with a grouping are listed as `KEPT`.
 - **`cover FOLDER IMAGE`** puts an image as an album's `folder.jpg`, converted to JPEG with ffmpeg when in another format, the previous one kept in the state folder, then embeds it into the album's tracks, or with `--no-embed` leaves that to the next `enrich`. The dry run says what it replaces and how many tracks it would embed it into; `undo` puts the previous `folder.jpg` back.
+- **`delete PATH…`** takes tracks, or every track of a folder, out of the library, with the folders this leaves empty: a folder without any track left gives its cover, lyrics and notes files too, and stays if it holds anything else. `--apply` asks to type the number of tracks back before it deletes them (`--yes` not to be asked). What is deleted waits 30 days in the state folder (`trash/`), where `undo` takes it back from; `watch` then deletes it for good.
 - **`undo JOURNAL`** replays a run's journal in reverse, moves and tag changes alike.
 - **The dashboard**, served by `watch --listen` (on port 8080 with the compose file), in English or French. Served over HTTPS, it installs as an app on a phone or a computer ([docs/web.md](docs/web.md#access-and-security)); details in [docs/web.md](docs/web.md).
-  - **Passes**: those running and the recent ones, their output followed live, and the schedule; any command run as a dry run first, then applied, or an applied pass undone, from its page; a pass running stopped, or one still queued cancelled.
+  - **Passes**: those running and the recent ones, their output followed live, and the schedule; any command run as a dry run first, then applied, or an applied pass undone, from its page; a pass running stopped, or one still queued cancelled; an album searched for and its tracks ticked, to delete them once what goes is shown and confirmed by a box, then a button.
   - **Inbox**: folders or files added from the browser, imported by `watch` as any copy; the failed imports listed with their reason, each put back into the Inbox or set aside.
   - **Library**: its albums or tracks searched field by field (a field empty, filled or holding a value, a year between two others, the tracks without lyrics or embedded cover, a cover under 500 px…), the albums sorted by the size of their cover, the physical albums badged and filtered.
   - **An album's page**: its tags edited in a form, run as `tag`: its tracks' lyrics, each looked up online on demand or marked awaited; its year taken from the editions of the album MusicBrainz, Discogs or iTunes list on demand; its fields holding a value twice or several values marked; a track's ReplayGain deleted, or its `folder.jpg` embedded into its tracks. A click on the cover opens its page, to replace `folder.jpg` with an image in any format or one found online.
@@ -56,6 +57,7 @@ docker compose run --rm music-librarian import
 docker compose run --rm music-librarian enrich
 docker compose run --rm music-librarian scan        # changes nothing in the library
 docker compose run --rm music-librarian tag "/srv/music/Library/Beyonce/4" --set albumartist=Beyoncé
+docker compose run --rm music-librarian delete "Beyonce/4"
 docker compose run --rm music-librarian split
 docker compose run --rm music-librarian split --review   # interactive, writes the decisions only
 docker compose run --rm music-librarian dedupe --review  # interactive, writes the aliases only
@@ -71,11 +73,11 @@ Without Docker: Python 3.12, ffmpeg on `PATH` and `pip install .` (`pip install 
 |---|---|
 | `MUSIC_LIBRARIAN_ROOT` | Library root (`--root`) |
 | `MUSIC_LIBRARIAN_INBOX` | Drop folder, outside the library so a music server does not index it (`--inbox`) |
-| `MUSIC_LIBRARIAN_STATE` | Journals, last run date, lock, metadata cache, run history, the credit split decisions, the artist aliases, the awaited lyrics, the guests kept in the title and the answers about the Discogs releases (`--state-dir`; `/state` in the image, `~/.local/state/music-librarian` otherwise) |
+| `MUSIC_LIBRARIAN_STATE` | Journals, the tracks deleted in the last 30 days, last run date, lock, metadata cache, run history, the credit split decisions, the artist aliases, the awaited lyrics, the guests kept in the title and the answers about the Discogs releases (`--state-dir`; `/state` in the image, `~/.local/state/music-librarian` otherwise) |
 | `LYRION_PERSIST_DB`, `LYRION_MUSIC_ROOT` | Lyrion's `persist.db` and the library root as Lyrion sees it; history carry-over is off without them |
 | `LYRION_URL` | Lyrion's address, e.g. `http://lyrion:9000` (`--lyrion-url`): an applied pass then waits for the end of Lyrion's scan before changing files of the library (not those an import brings from the Inbox) and before the carry-over; no waiting without it, nor with `--no-wait-scan` |
 | `LYRION_USER`, `LYRION_PASSWORD` | Login, when Lyrion asks for one (`--lyrion-user`; the password is read from the environment only) |
-| `LYRION_RESCAN` | `1` asks Lyrion for a scan once an applied pass moved or added tracks (`--lyrion-rescan`, needs `LYRION_URL`), so that Lyrion's AutoRescan plugin can be turned off; tags changed without a move wait for Lyrion's scheduled scan, see [docs/lyrion.md](docs/lyrion.md#asking-lyrion-for-a-scan) |
+| `LYRION_RESCAN` | `1` asks Lyrion for a scan once an applied pass moved, added or deleted tracks (`--lyrion-rescan`, needs `LYRION_URL`), so that Lyrion's AutoRescan plugin can be turned off; tags changed without a move wait for Lyrion's scheduled scan, see [docs/lyrion.md](docs/lyrion.md#asking-lyrion-for-a-scan) |
 | `LYRION_SCAN_POLL`, `LYRION_SCAN_TIMEOUT` | Seconds between two looks at a scan (default `5`, `--scan-poll`) and seconds a scan is waited for (default `900`, `--scan-timeout`) |
 | `LYRICS_PROVIDERS` | Lyrics providers tried in order (default `lrclib,netease`, see below; empty to look up no lyrics) |
 | `MUSIXMATCH_TOKEN`, `LRCLIB_TIMEOUT` | Optional provider settings |
