@@ -628,7 +628,6 @@ FR = {
     "delete_intro": "Cochez les morceaux à supprimer. Ce qui part est montré avant toute suppression, et "
                     "peut être remis pendant {days} jours.",
     "delete_picked": "Supprimer les morceaux cochés…",
-    "delete_all": "Supprimer tout l'album…",
     "delete_none": "Aucun morceau n'est coché.",
     "delete_no_track": "Ce dossier ne contient aucun morceau.",
     "delete_changed": "Un morceau a changé depuis l'affichage de la page : rien n'a été supprimé, "

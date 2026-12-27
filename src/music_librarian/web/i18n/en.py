@@ -618,7 +618,6 @@ EN = {
     "delete_intro": "Tick the tracks to delete. What goes is shown before anything is deleted, and can be "
                     "put back for {days} days.",
     "delete_picked": "Delete the ticked tracks…",
-    "delete_all": "Delete the whole album…",
     "delete_none": "No track is ticked.",
     "delete_no_track": "This folder holds no track.",
     "delete_changed": "A track changed since the page was shown: nothing was deleted, pick them again.",

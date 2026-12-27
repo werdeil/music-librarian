@@ -70,7 +70,7 @@ The page reads the tracks from the files. Its fields, the tracks' and their lyri
 
 ## Deleting tracks
 
-From an album's page, the tracks to delete are ticked on a page of their own, or the whole album taken (`web/deletion.py`). The next page lists every file and folder that goes, as `delete` plans it, and nothing is queued without both its box and its button, which the server checks too. The form carries each track's size and time: one changed since is refused, before the pass is queued and again as it runs. The pass is `delete` ([architecture.md](architecture.md#delete-tracks-taken-out-of-the-library)); it is not among the passes run from the overview.
+From an album's page, the tracks to delete are ticked on a page of their own (`web/deletion.py`). The next page lists every file and folder that goes, as `delete` plans it, and nothing is queued without both its box and its button, which the server checks too. The form carries each track's size and time: one changed since is refused, before the pass is queued and again as it runs. The pass is `delete` ([architecture.md](architecture.md#delete-tracks-taken-out-of-the-library)); it is not among the passes run from the overview.
 
 ## Renaming an artist
 

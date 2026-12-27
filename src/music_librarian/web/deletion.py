@@ -24,8 +24,7 @@ def register(app, ctx):
         try:
             seen = [(str(name), int(size), int(mtime)) for name, size, mtime
                     in json.loads(request.form.get("seen", ""))]
-            if request.form.get("all") != "1":
-                seen = [seen[i] for i in sorted({int(i) for i in request.form.getlist("track")})]
+            seen = [seen[i] for i in sorted({int(i) for i in request.form.getlist("track")})]
         except (ValueError, TypeError, IndexError):
             abort(400)
         if any("/" in name or not delete.is_track(folder / name) for name, *_ in seen):

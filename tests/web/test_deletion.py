@@ -39,15 +39,15 @@ def test_nothing_queued_until_confirmed_twice(dashboard, lib):
     assert "Delete this track?" in page and ONE in page and "Best Thing" not in page
     assert "removed too" not in page and dashboard.requests.pending() == []
     seen = seen_of(page)
-    page = post(dashboard, seen, all="1", apply="1").get_data(as_text=True)
+    page = post(dashboard, seen, track="0", apply="1").get_data(as_text=True)
     assert "Tick the box to confirm." in page and dashboard.requests.pending() == []
-    post(dashboard, seen, all="1", confirm="1")
+    post(dashboard, seen, track="0", confirm="1")
     assert dashboard.requests.pending() == [] and (lib / ONE).exists()
 
 
 def test_track_deleted_then_undone_from_the_album_page(dashboard, lib, settled):
     seen = seen_of(post(dashboard, seen_of(picking(dashboard)), track="0").get_data(as_text=True))
-    followed = post(dashboard, seen, all="1", confirm="1", apply="1").location
+    followed = post(dashboard, seen, track="0", confirm="1", apply="1").location
     assert followed.startswith("/library/album?folder=Beyonce/4&request=")
     dashboard.requests.tick(Log())
     assert not (lib / ONE).exists() and (lib / "Beyonce/4/folder.jpg").exists()
@@ -60,9 +60,9 @@ def test_track_deleted_then_undone_from_the_album_page(dashboard, lib, settled):
 
 
 def test_whole_album_deleted_with_its_folder(dashboard, lib, settled):
-    page = post(dashboard, seen_of(picking(dashboard)), all="1").get_data(as_text=True)
+    page = post(dashboard, seen_of(picking(dashboard)), track=["0", "1"]).get_data(as_text=True)
     assert "Delete these 2 tracks?" in page and "Beyonce/4/folder.jpg" in page and "removed too" in page
-    followed = post(dashboard, seen_of(page), all="1", confirm="1", apply="1").location
+    followed = post(dashboard, seen_of(page), track=["0", "1"], confirm="1", apply="1").location
     assert followed.startswith("/requests/")
     dashboard.requests.tick(Log())
     assert not (lib / "Beyonce").exists()
@@ -81,14 +81,14 @@ def test_none_ticked(dashboard):
 def test_track_changed_since_shown_refused(dashboard, lib):
     seen = seen_of(picking(dashboard))
     os.utime(lib / ONE, (1, 1))
-    answer = post(dashboard, seen, all="1", confirm="1", apply="1")
+    answer = post(dashboard, seen, track="0", confirm="1", apply="1")
     assert answer.status_code == 409 and "A track changed since" in answer.get_data(as_text=True)
     assert dashboard.requests.pending() == []
 
 
 @pytest.mark.parametrize("seen", ["", "[1]", '[["../../x.m4a", 1, 1]]', '[["folder.jpg", 1, 1]]'])
 def test_forged_form_refused(dashboard, seen):
-    assert post(dashboard, seen, all="1").status_code == 400
+    assert post(dashboard, seen, track="0").status_code == 400
 
 
 def test_not_among_the_passes_run_from_the_home_page(dashboard):
