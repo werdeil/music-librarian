@@ -7,6 +7,7 @@ import re
 import pytest
 
 from music_librarian.core.log import Log
+from music_librarian.integrations import lyrion
 
 EN = {"Accept-Language": "en"}
 URL = "/library/album/delete"
@@ -93,3 +94,12 @@ def test_forged_form_refused(dashboard, seen):
 def test_not_among_the_passes_run_from_the_home_page(dashboard):
     answer = dashboard.client.post("/passes", data={"csrf": dashboard.token, "command": "delete"})
     assert answer.status_code == 403
+
+
+def test_watch_asks_lyrion_for_a_scan_after_a_deletion(lib, tmp_path, serve, lyrion_db, server):
+    db = lyrion.Lyrion(lyrion_db, "/music", lib, tmp_path / "backups", lyrion.Scan(server.url), rescans=True)
+    d = serve(lib, tmp_path / "state", tmp_path / "Inbox", db)
+    post(d, seen_of(picking(d)), track="0", confirm="1", apply="1")
+    d.requests.tick(Log())
+    lyrion.rescan(db, Log(), keep=True)   # as watch's loop does after its jobs
+    assert not (lib / ONE).exists() and server.started == 1

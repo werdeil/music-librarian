@@ -53,7 +53,7 @@ Lyrion's AutoRescan plugin starts a scan whenever files change, in the middle of
 
 | Variable | Option | Meaning |
 |---|---|---|
-| `LYRION_RESCAN` | `--lyrion-rescan` | `1` asks Lyrion for a scan once an applied pass moved audio files into the library; needs `LYRION_URL` |
+| `LYRION_RESCAN` | `--lyrion-rescan` | `1` asks Lyrion for a scan once an applied pass moved audio files into the library, or deleted some; needs `LYRION_URL` |
 
 - **What calls for a scan**: an applied `import`, `organize`, `tag` or `undo` that moved or added audio files in the library, the carry-over done or not. Tags changed without a move (`enrich`, `split`, `dedupe`, `tag --no-refile`) wait for Lyrion's scheduled scan.
 - **When**: once the whole pass ended, the enrichment of an import included, so that Lyrion reads the files as the pass left them. In `watch`, once per round of its jobs, however many passes moved files, those queued from the dashboard included.

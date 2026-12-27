@@ -169,3 +169,11 @@ def test_trash_emptied_after_its_days(lib, run, capsys):
     assert delete.empty_trash(run.state, Log()) and not batch.exists()
     assert "TRASH    emptied of 1 deletion older than 30 days" in capsys.readouterr().out
     assert undo(run, lib) == 2
+
+
+def test_lyrion_asked_for_a_scan_once_tracks_are_deleted(run, lyrion_db, server):
+    args = ["--yes", "--lyrion-db", str(lyrion_db), "--lyrion-root", "/music", "--lyrion-url", server.url,
+            "--lyrion-rescan"]
+    assert run(ONE, *args) == 0 and server.started == 0
+    assert run("Beyonce/4/09.m4a", "--apply", *args) == 2 and server.started == 0
+    assert run(ONE, "--apply", *args) == 0 and server.started == 1
