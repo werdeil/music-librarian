@@ -157,7 +157,7 @@ FR = {
     "edit_back_changed": ("Le fichier a changé depuis son enregistrement : sa version d'avant n'a pas "
                           "été remise."),
     "edit_download": "Télécharger",
-    "edit_upload": "Envoyer un fichier…",
+    "edit_upload": "Envoyer un fichier",
     "edit_upload_hint": "Le fichier envoyé prend la place du texte, montré avant d'être enregistré.",
     "edit_not_text": "« {name} » n'est pas du texte UTF-8 : rien n'a été chargé.",
     "edit_sent": "« {name} » est dans le texte ci-dessous, pas encore enregistré\u00a0:",
@@ -623,11 +623,11 @@ FR = {
     "replaygain_click": "Cliquer pour supprimer le ReplayGain de ce morceau",
     "track_unreadable": "Ce morceau est illisible.",
     "cover": "Pochette",
-    "delete_open": "Supprimer des morceaux…",
+    "delete_open": "Supprimer des morceaux",
     "delete_title": "Supprimer des morceaux",
     "delete_intro": "Cochez les morceaux à supprimer. Ce qui part est montré avant toute suppression, et "
                     "peut être remis pendant {days} jours.",
-    "delete_picked": "Supprimer les morceaux cochés…",
+    "delete_picked": "Supprimer les morceaux cochés",
     "delete_none": "Aucun morceau n'est coché.",
     "delete_no_track": "Ce dossier ne contient aucun morceau.",
     "delete_changed": "Un morceau a changé depuis l'affichage de la page : rien n'a été supprimé, "
@@ -789,7 +789,7 @@ FR = {
     "cover_this_album": "Cet album",
     "cover_another": "Une autre",
     "cover_no_other": "Aucune autre pochette trouvée.",
-    "apply_answers": "Appliquer les réponses…",
+    "apply_answers": "Appliquer les réponses",
     "answers_link": "Réponses ({n})",
     "postponed_badge": "plus tard",
     "start_list": "Revoir",
