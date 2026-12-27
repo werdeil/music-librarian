@@ -23,8 +23,8 @@ from music_librarian.lyrics import enabled_providers
 from music_librarian.deezer import config as deezer_config, kept as deezer_kept
 from music_librarian.editions import discogs
 from music_librarian.media import artwork
-from music_librarian.web import (albums, deezer, failed, history, library, playcounts, reviews, security,
-                                 thumbs, uploads)
+from music_librarian.web import (albums, deezer, deletion, failed, history, library, playcounts, reviews,
+                                 security, thumbs, uploads)
 from music_librarian.web.common import (LASTING, compressed, kept_collection, place, server_timing, texts,
                                         validated_genres, when)
 from music_librarian.web.history import duration, shown, stoppable, to_check
@@ -139,6 +139,7 @@ def create_app(ctx: Context, build_now=False, stopped: threading.Event | None = 
     waiting, queues = reviews.register(app, ctx, index, later, orphans_waiting if ctx.lyrion else None)
     history.register(app, ctx)
     albums.register(app, ctx, index, later)
+    deletion.register(app, ctx)
     uploads.register(app, ctx)
     failed.register(app, ctx)
     deezer.register(app, ctx)

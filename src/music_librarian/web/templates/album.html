@@ -341,6 +341,9 @@
             </tbody>
         </table>
         </div>
+        {% if ctx.requests %}
+        <div class="actions"><a class="button danger" href="{{ url_for('delete_page', folder=folder, **place) }}">{{ m.icon('trash') }}{{ t.delete_open }}</a></div>
+        {% endif %}
     </section>
 
     {% if ctx.requests %}

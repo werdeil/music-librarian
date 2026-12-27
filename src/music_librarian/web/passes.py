@@ -12,7 +12,7 @@ import threading
 import time
 from dataclasses import dataclass, field, replace
 
-from music_librarian import (cover, deezer, dedupe, enrich, importer, organize, physical, playcounts,
+from music_librarian import (cover, deezer, dedupe, delete, enrich, importer, organize, physical, playcounts,
                              releasetypes, scan, split, tag)
 from music_librarian.core.lock import STOP, resume
 from music_librarian.core.runs import recorded
@@ -27,7 +27,7 @@ UPLOAD_DAYS = 7
 
 # the options each command takes from the dashboard, kept in the run history: booleans, but undo's
 # journal, tag's edits ([[path, field, value, seen]]) and cover ([folder, upload]), cover's folder and
-# image (an upload), deezer's kind and ids
+# image (an upload), delete's folder and files ([[name, size, mtime]]), deezer's kind and ids
 OPTIONS = {
     "import": (),
     "organize": ("since",),
@@ -39,6 +39,7 @@ OPTIONS = {
     "undo": ("journal",),
     "tag": ("edits", "cover"),
     "cover": ("folder", "image", "no_embed"),
+    "delete": ("folder", "files"),
     "genres": (),
     "releasetypes": (),
     "playcounts": ("no_backfill", "dpsv"),
@@ -56,7 +57,7 @@ OPTION_GROUPS = {
 # the boxes of the forms that make a pass long, and whether ticked or unticked
 LONG_WHEN = {"since": False, "rescan": True, "force": True}
 FORMS = {command: names for command, names in OPTIONS.items()
-         if command not in ("undo", "tag", "cover", "deezer")}
+         if command not in ("undo", "tag", "cover", "delete", "deezer")}
 
 
 def box(name):
@@ -236,6 +237,13 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
             return cover.run(opts, log)
         return kept("cover", put, log, r)
 
+    def run_delete(r, log):
+        folder = root / r.options["folder"]
+        opts = delete.Options(root=root, apply=r.apply, state_dir=state_dir, lyrion=import_opts.lyrion,
+                              targets=[delete.Target(folder / name, (size, mtime))
+                                       for name, size, mtime in r.options["files"]])
+        return kept("delete", lambda: delete.run(opts, log), log, r)
+
     def run_genres(r, log):
         opts = replace(enrich_opts, apply=r.apply)
         return kept("genres", lambda: enrich.tool_pass("genres", [root], opts, log), log, r)
@@ -266,6 +274,6 @@ def passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts=No
 
     return {"import": run_import, "organize": run_organize, "enrich": run_enrich, "scan": run_scan,
             "split": credits_pass("split", split), "dedupe": credits_pass("dedupe", dedupe),
-            "undo": run_undo, "tag": run_tag, "cover": run_cover, "genres": run_genres,
-            "releasetypes": run_releasetypes,
+            "undo": run_undo, "tag": run_tag, "cover": run_cover, "delete": run_delete,
+            "genres": run_genres, "releasetypes": run_releasetypes,
             "playcounts": run_playcounts, "deezer": run_deezer, "physical": run_physical}

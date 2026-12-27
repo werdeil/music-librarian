@@ -19,7 +19,7 @@ ERROR_TAGS = {"ERROR", "FAILED", "CONFLICT"}
 WARNING_TAGS = {"WARNING", "SKIPPED", "REFUSED", "UNKNOWN", "GUARDED", "REVIEW", "MULTIPLE", "STOP", "LOCKED"}
 PROBLEMS = {runs.INTERRUPTED, runs.ISSUES, runs.STOPPED, runs.FAILED}
 HISTORY_PAGE = 50
-ALBUM_PASSES = {"tag", "cover", "lyrics"}
+ALBUM_PASSES = {"tag", "cover", "delete", "lyrics"}
 REVIEW_PASSES = {"split", "dedupe", "genres"}
 READ_ONLY = {"scan"}  # change nothing in the library, so have no dry run to apply
 

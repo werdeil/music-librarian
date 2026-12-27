@@ -36,6 +36,8 @@ loop, between its other jobs, each as a dry run first. It
 answers to an address, a name without a dot or under a local suffix (.local,
 .lan…), and the names of --web-hosts, never to another name (DNS rebinding).
 
+Once a day, what `delete` took out of the library over 30 days ago leaves the trash for good.
+
 The import options (--settle, --no-enrich…) apply to every import; --root,
 --state-dir and the Lyrion ones to organize too.
 On SIGTERM or Ctrl-C, the current pass stops cleanly, then the loop.
@@ -48,7 +50,7 @@ import traceback
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from music_librarian import enrich, importer, organize, physical
+from music_librarian import delete, enrich, importer, organize, physical
 from music_librarian.editions import discogs
 from music_librarian.enrich import genres
 from music_librarian.core.lock import EXIT_LOCKED, STOP, handle_stop_signals, resume
@@ -201,6 +203,17 @@ class Weekly:
             log("")
 
 
+class Trash:
+    """The tracks deleted long ago taken out of the trash, once a day."""
+
+    def __init__(self, state_dir):
+        self.state_dir, self.day = state_dir, None
+
+    def tick(self, log):
+        if self.day != date.today() and safe(lambda: delete.empty_trash(self.state_dir, log), log, "trash"):
+            self.day = date.today()
+
+
 def start_dashboard(args, physical_at, import_opts, requests, log):
     from music_librarian.web import server  # pylint: disable=import-outside-toplevel  # Flask only with --listen
     ctx = server.Context(root=import_opts.root, inbox=import_opts.inbox, state_dir=import_opts.state_dir,
@@ -260,6 +273,7 @@ def main(argv=None):
     physical_at = args.physical_at if discogs.token() else None
     if physical_at:
         jobs.append(Weekly(physical, "physical", physical_at, physical_opts, now().timestamp()))
+    jobs.append(Trash(state_dir))
     runners = passes(import_opts, organize_opts, enrich_opts, import_log, physical_opts)
     requests = Requests(runners, safe)
     if args.listen:
