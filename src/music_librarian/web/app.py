@@ -139,7 +139,7 @@ def create_app(ctx: Context, build_now=False, stopped: threading.Event | None = 
     waiting, queues = reviews.register(app, ctx, index, later, orphans_waiting if ctx.lyrion else None)
     history.register(app, ctx)
     albums.register(app, ctx, index, later)
-    deletion.register(app, ctx)
+    deletion.register(app, ctx, index)
     uploads.register(app, ctx)
     failed.register(app, ctx)
     deezer.register(app, ctx)
@@ -147,6 +147,7 @@ def create_app(ctx: Context, build_now=False, stopped: threading.Event | None = 
     built_in_background = (index.albums, *queues, *orphans)
     credit_queue, genre_queue, type_queue = queues
     shows = {"library_page": (index.albums,), "artist_page": (index.albums,),
+             "delete_search": (index.albums,),
              "missed_lyrics": (index.albums,), "physical_questions": (index.albums,),
              "cover_questions": (index.albums,),
              "reviews_page": (*queues, index.albums),

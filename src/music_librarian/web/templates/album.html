@@ -341,9 +341,6 @@
             </tbody>
         </table>
         </div>
-        {% if ctx.requests %}
-        <p class="delete-open"><a href="{{ url_for('delete_page', folder=folder, **place) }}">{{ t.delete_open }}</a></p>
-        {% endif %}
     </section>
 
     {% if ctx.requests %}

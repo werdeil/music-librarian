@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t.delete_title }} · music-librarian{% endblock %}
+{% block content %}
+<p class="back"><a class="button" href="{{ url_for('home') }}">{{ m.icon('back') }}{{ t.overview }}</a></p>
+<section>
+    <h2>{{ m.icon('trash') }}{{ t.delete_title }}</h2>
+    <p class="muted">{{ t.delete_search }}</p>
+    <form method="get" class="search">
+        <div class="search-pill">{{ m.icon('search') }}<input type="search" name="q" value="{{ query }}" placeholder="{{ t.delete_hint }}" aria-label="{{ t.delete_search }}" autofocus></div>
+        <button type="submit">{{ t.search_button }}</button>
+    </form>
+    {% if building %}
+    {% include "_building.html" %}
+    {% elif albums %}
+    <ul class="albums">
+    {% for album in albums %}
+        {% set href = url_for('delete_page', folder=album.folder, q=query) %}
+        {% include "_album_card.html" %}
+    {% endfor %}
+    </ul>
+    {{ m.pager(t, 'delete_search', page, pages, {'q': query}) }}
+    {% elif query %}
+    <p class="muted">{{ t.no_album }}</p>
+    {% endif %}
+</section>
+{% endblock %}

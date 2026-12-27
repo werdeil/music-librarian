@@ -613,7 +613,10 @@ EN = {
     "replaygain_click": "Click to delete this track's ReplayGain",
     "track_unreadable": "This track cannot be read.",
     "cover": "Cover",
-    "delete_open": "Delete tracks",
+    "delete_card": "pick an album, then its tracks",
+    "delete_search": "Search for the album to delete tracks from.",
+    "delete_hint": "Album to delete…",
+    "delete_back": "Back to the search",
     "delete_title": "Delete tracks",
     "delete_intro": "Tick the tracks to delete. What goes is shown before anything is deleted, and can be "
                     "put back for {days} days.",

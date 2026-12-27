@@ -623,7 +623,10 @@ FR = {
     "replaygain_click": "Cliquer pour supprimer le ReplayGain de ce morceau",
     "track_unreadable": "Ce morceau est illisible.",
     "cover": "Pochette",
-    "delete_open": "Supprimer des morceaux",
+    "delete_card": "choisir un album, puis ses morceaux",
+    "delete_search": "Cherchez l'album dont il faut supprimer des morceaux.",
+    "delete_hint": "Album à supprimer…",
+    "delete_back": "Retour à la recherche",
     "delete_title": "Supprimer des morceaux",
     "delete_intro": "Cochez les morceaux à supprimer. Ce qui part est montré avant toute suppression, et "
                     "peut être remis pendant {days} jours.",

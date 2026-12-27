@@ -117,7 +117,7 @@ src/music_librarian/
 | by hand, or the dashboard's Reviews page | `split --review`, `dedupe --review` | asks about the credits and names the library cannot settle |
 | by hand, or an album's page of the dashboard | `tag PATH --set FIELD=VALUE` | rewrites tag fields of tracks, then files them where their new tags put them; the dashboard edits the lyrics and removes the ReplayGain through it too |
 | by hand, or an album's page of the dashboard | `cover FOLDER IMAGE` | puts an image as the album's `folder.jpg`, then embeds it into its tracks |
-| by hand, or an album's page of the dashboard | `delete PATH` | moves tracks to the trash in the state folder, and removes the folders left empty |
+| by hand, or the dashboard's **Run a pass** | `delete PATH` | moves tracks to the trash in the state folder, and removes the folders left empty |
 | by hand, or the dashboard's Lyrion page | `playcounts`, `playcounts --review` | gives Lyrion's orphan play counts back to the library's tracks, asking about those no journal settles |
 | by hand | `undo JOURNAL` | replays a pass backwards, moves and tag changes alike |
 | by hand, the dashboard's Inbox or the Chrome extension | `deezer ID\|URL` | downloads into a hidden folder of the Inbox, then moves each album into it, for the next `import` |
