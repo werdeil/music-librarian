@@ -632,7 +632,6 @@ EN = {
     "delete_confirm_many": "Yes, I want to delete these {n} tracks",
     "delete_button_one": "Delete the track",
     "delete_button_many": "Delete the {n} tracks",
-    "delete_cancel": "Keep everything",
     "cover_change": "Change the cover",
     "cover_not_an_image": "This file is not a readable image.",
     "cover_too_large": "Image too large: {mb} MB at most.",

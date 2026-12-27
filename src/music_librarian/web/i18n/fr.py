@@ -643,7 +643,6 @@ FR = {
     "delete_confirm_many": "Oui, je veux supprimer ces {n} morceaux",
     "delete_button_one": "Supprimer le morceau",
     "delete_button_many": "Supprimer les {n} morceaux",
-    "delete_cancel": "Tout garder",
     "cover_change": "Changer la pochette",
     "cover_not_an_image": "Ce fichier n'est pas une image lisible.",
     "cover_too_large": "Image trop lourde : {mb} Mo au plus.",

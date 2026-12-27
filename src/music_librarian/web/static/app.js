@@ -1672,3 +1672,18 @@
     new window.ResizeObserver(fit).observe(text);
     phone.addEventListener("change", fit);
 }());
+
+// A button that waits for its box to be ticked; without script, the box is required all the same.
+(function () {
+    "use strict";
+
+    document.querySelectorAll("[data-unlocks]").forEach(function (box) {
+        var button = document.getElementById(box.dataset.unlocks);
+        function follow() {
+            button.disabled = !box.checked;
+        }
+        box.addEventListener("change", follow);
+        window.addEventListener("pageshow", follow);
+        follow();
+    });
+}());

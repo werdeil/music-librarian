@@ -60,6 +60,7 @@ def test_way_back_to_the_search_kept(dashboard):
 def test_nothing_queued_until_confirmed_twice(dashboard, lib):
     page = post(dashboard, seen_of(picking(dashboard)), track="0").get_data(as_text=True)
     assert "Delete this track?" in page and ONE in page and "Best Thing" not in page
+    assert 'data-unlocks="delete-button"' in page and 'id="delete-button"' in page
     assert "removed too" not in page and dashboard.requests.pending() == []
     seen = seen_of(page)
     page = post(dashboard, seen, track="0", apply="1").get_data(as_text=True)
