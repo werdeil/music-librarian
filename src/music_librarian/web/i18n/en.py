@@ -625,8 +625,7 @@ EN = {
     "delete_question_many": "Delete these {n} tracks?",
     "delete_sides": "With no track left, these files go too:",
     "delete_folders": "Left empty, removed too:",
-    "delete_undo": "Undoing the pass puts everything back for {days} days; after that it is deleted for "
-                   "good.",
+    "delete_undo": "Can be undone for {days} days",
     "delete_unconfirmed": "Tick the box to confirm.",
     "delete_confirm_one": "Yes, I want to delete this track",
     "delete_confirm_many": "Yes, I want to delete these {n} tracks",

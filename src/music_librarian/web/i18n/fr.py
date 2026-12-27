@@ -636,8 +636,7 @@ FR = {
     "delete_question_many": "Supprimer ces {n} morceaux ?",
     "delete_sides": "Sans morceau restant, ces fichiers partent aussi :",
     "delete_folders": "Laissés vides, supprimés aussi :",
-    "delete_undo": "Annuler le passage remet tout en place pendant {days} jours ; ensuite, la "
-                   "suppression est définitive.",
+    "delete_undo": "Annulable pendant {days} jours",
     "delete_unconfirmed": "Cochez la case pour confirmer.",
     "delete_confirm_one": "Oui, je veux supprimer ce morceau",
     "delete_confirm_many": "Oui, je veux supprimer ces {n} morceaux",
