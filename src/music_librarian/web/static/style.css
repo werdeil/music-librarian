@@ -501,6 +501,11 @@ progress.building::-moz-progress-bar {
     flex: none;
 }
 
+.download-options {
+    padding-top: 1rem;
+    border-top: 1px solid var(--card-border);
+}
+
 .table-wrap {
     overflow-x: auto;
     margin: -4px;

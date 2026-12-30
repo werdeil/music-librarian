@@ -18,7 +18,7 @@
                 <span>{{ values.title | join('; ') if values and values.title else file }}</span></label></li>
         {% endfor %}
         </ul>
-        <div class="actions">
+        <div class="actions download-options">
             <label><input type="checkbox" name="convert" value="1"{% if not kept_as_is %} checked{% endif %}> {{ t.download_convert }}</label>
         </div>
         <div class="actions">
