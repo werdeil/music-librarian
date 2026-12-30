@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t.download_title }} · music-librarian{% endblock %}
+{% block content %}
+<p class="back"><a class="button" href="{{ url_for('download_page', folder=download.rel, **place) }}">{{ m.icon('back') }}{{ t.download_back }}</a></p>
+<section>
+    <h2>{{ m.icon('import') }}{{ t.download_title }}</h2>
+    {% if download.error %}
+    <p class="warning">{{ t.download_failed.format(error=download.error) }}</p>
+    {% elif download.file %}
+    <p>{{ download.file.name }} <span class="muted">· {{ t.download_size.format(size=num(size)) }}</span></p>
+    <div class="actions">
+        <a class="button primary" href="{{ url_for('download_sent', key=key) }}" download>{{ m.icon('import') }}{{ t.download_button }}</a>
+    </div>
+    {% else %}
+    {{ m.build_progress(t.download_running, download.percent, live=true) }}
+    <span hidden data-reload-when-built="{{ url_for('download_state', key=key) }}"></span>
+    {% endif %}
+</section>
+{% endblock %}

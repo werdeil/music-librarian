@@ -23,10 +23,10 @@
         <input type="hidden" name="folder" value="{{ folder }}">
         <input type="hidden" name="seen" value="{{ seen }}">
         {% for _ in planned.tracks %}<input type="hidden" name="track" value="{{ loop.index0 }}">{% endfor %}
-        <input type="hidden" name="q" value="{{ query }}">
+        {{ m.place_fields(place) }}
         <p><label><input type="checkbox" name="confirm" value="1" required data-unlocks="delete-button"> {{ (t.delete_confirm_one if n == 1 else t.delete_confirm_many).format(n=n) }}</label></p>
         <div class="actions">
-            <a class="button" href="{{ url_for('delete_search', q=query or none) }}">{{ m.icon('cancel') }}{{ t.cancel_button }}</a>
+            <a class="button" href="{{ url_for('album_page', folder=folder, **place) }}">{{ m.icon('cancel') }}{{ t.cancel_button }}</a>
             <button type="submit" class="danger" id="delete-button" name="apply" value="1">{{ m.icon('trash') }}{{ (t.delete_button_one if n == 1 else t.delete_button_many).format(n=n) }}</button>
         </div>
     </form>

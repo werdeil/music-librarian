@@ -483,21 +483,21 @@ progress.building::-moz-progress-bar {
     color: var(--warning);
 }
 
-.delete-tracks,
+.track-picks,
 .delete-list {
     list-style: none;
     padding: 0;
     overflow-wrap: anywhere;
 }
 
-.delete-tracks label {
+.track-picks label {
     display: flex;
     gap: 0.6rem;
     align-items: baseline;
     padding: 0.35rem 0;
 }
 
-.delete-tracks input {
+.track-picks input {
     flex: none;
 }
 
@@ -1599,7 +1599,67 @@ h2.title {
 }
 
 .album-head > div {
+    flex: 1;
     min-width: 0;
+}
+
+.more {
+    position: relative;
+    flex: none;
+    margin: -0.3rem -0.3rem 0 0;
+}
+
+.more summary {
+    padding: 0.4rem;
+    line-height: 0;
+    list-style: none;
+    color: var(--text-muted);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.more summary::-webkit-details-marker {
+    display: none;
+}
+
+.more summary:hover,
+.more[open] summary {
+    color: var(--text-bright);
+    background: var(--track);
+}
+
+.more summary .icon {
+    width: 1.3rem;
+    height: 1.3rem;
+    margin: 0;
+    stroke-width: 3;
+}
+
+.more-list {
+    position: absolute;
+    top: calc(100% + 0.3rem);
+    right: 0;
+    z-index: 5;
+    min-width: 11rem;
+    padding: 0.3rem;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+}
+
+.more-list a {
+    display: block;
+    padding: 0.55rem 0.6rem;
+    color: var(--text);
+    text-decoration: none;
+    border-radius: 5px;
+}
+
+.more-list a:hover,
+.more-list a:focus-visible {
+    color: var(--text-bright);
+    background: var(--track);
 }
 
 @media (min-width: 641px) {

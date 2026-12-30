@@ -77,13 +77,6 @@
                         {% endif %}
                     </form>
                 {% endfor %}
-                    <form method="get" action="{{ url_for('delete_search') }}" class="pass-card">
-                        <button type="submit">
-                            {{ m.icon('trash', "pass-icon") }}
-                            <span class="pass-title">{{ t.delete_title }}</span>
-                            <span class="pass-sub">{{ t.delete_card }}</span>
-                        </button>
-                    </form>
                 </div>
                 <form method="dialog">
                     <button class="dialog-close" title="{{ t.close }}" aria-label="{{ t.close }}">{{ m.icon('cancel') }}</button>

@@ -57,7 +57,8 @@ src/music_librarian/
 ├── media/           tags.py (genres, lyrics and covers in the tags), metadata_cache.py (each file's
 │                    tags kept between passes), fields.py (every field tag and undo rewrite, in each
 │                    format), credit_tags.py (album artist, artist, composer), artwork.py (image
-│                    sizes, JPEG conversion), convert.py (FLAC → ALAC and its checks), atoms.py (where moov sits in
+│                    sizes, JPEG conversion), convert.py (FLAC → ALAC and its checks),
+│                    export.py (a track as MP3, for a download), atoms.py (where moov sits in
 │                    an MP4 file), faststart.py (moov moved ahead of mdat in existing MP4 files),
 │                    tool.py (ffmpeg and ffprobe killed past a time limit)
 ├── deezer/          deezer: albums and playlists downloaded into the Inbox, see deezer.md

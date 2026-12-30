@@ -70,7 +70,11 @@ The page reads the tracks from the files. Its fields, the tracks' and their lyri
 
 ## Deleting tracks
 
-**Run a pass** leads to a search of the albums, the one way in: deleting is rare, so an album's page does not offer it. The tracks of the album picked are then ticked on a page of their own (`web/deletion.py`). The next page lists every file and folder that goes, as `delete` plans it, and nothing is queued without both its box and its button, which the server checks too. The form carries each track's size and time: one changed since is refused, before the pass is queued and again as it runs. The pass is `delete` ([architecture.md](architecture.md#delete-tracks-taken-out-of-the-library)), never queued by the form of the other passes (`FORMS`).
+The menu of an album's page is the one way in, as for a download: both are rare, so neither gets a button of its own. The album's tracks are then ticked on a page of their own (`web/deletion.py`). The next page lists every file and folder that goes, as `delete` plans it, and nothing is queued without both its box and its button, which the server checks too. The form carries each track's size and time: one changed since is refused, before the pass is queued and again as it runs. The pass is `delete` ([architecture.md](architecture.md#delete-tracks-taken-out-of-the-library)), never queued by the form of the other passes (`FORMS`).
+
+## Downloading tracks
+
+From the same menu, the album's tracks are ticked, all at first, to be sent as they are or as MP3 at 320 kb/s (`web/download.py`). Only a lossless track is converted (`media/export.py`): an AAC or MP3 one is given as it is, never encoded again. The library is only read: the file, a zip for several tracks, is prepared in the background in `state/downloads/`, one download at a time, and deleted after an hour or as the dashboard starts.
 
 ## Renaming an artist
 
@@ -100,4 +104,4 @@ Routes other programs use: `/health` (the compose healthcheck), `/manifest.webma
 
 ## Code
 
-`web/` holds one module per area: `app.py`, `security.py`, `history.py`, `albums.py`, `artists.py`, `library.py`, `query.py`, `reviews.py`, `editor.py`, `physical.py`, `covers.py`, `deletion.py`, `playcounts.py`, `uploads.py`, `deezer.py`, `passes.py`, `common.py`, `server.py` (waitress in a thread of `watch`), with `i18n/`, `templates/` and `static/`. The scripts are plain JavaScript, linted by eslint; the icons are symbols of `static/icons.svg`, always beside a label. Flask is only imported with `--listen`.
+`web/` holds one module per area: `app.py`, `security.py`, `history.py`, `albums.py`, `artists.py`, `library.py`, `query.py`, `reviews.py`, `editor.py`, `physical.py`, `covers.py`, `deletion.py`, `download.py`, `playcounts.py`, `uploads.py`, `deezer.py`, `passes.py`, `common.py`, `server.py` (waitress in a thread of `watch`), with `i18n/`, `templates/` and `static/`. The scripts are plain JavaScript, linted by eslint; the icons are symbols of `static/icons.svg`, always beside a label. Flask is only imported with `--listen`.
