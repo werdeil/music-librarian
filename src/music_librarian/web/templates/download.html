@@ -19,8 +19,7 @@
         {% endfor %}
         </ul>
         <div class="actions">
-            <label><input type="radio" name="format" value="mp3" checked> MP3 320</label>
-            <label><input type="radio" name="format" value="original"> {{ t.download_original }}</label>
+            <label><input type="checkbox" name="convert" value="1"{% if not kept_as_is %} checked{% endif %}> {{ t.download_convert }}</label>
         </div>
         <div class="actions">
             <button type="submit" class="primary">{{ m.icon('import') }}{{ t.download_button }}</button>

@@ -616,7 +616,7 @@ EN = {
     "more_actions": "More actions",
     "delete_action": "Delete",
     "download_title": "Download tracks",
-    "download_original": "Original",
+    "download_convert": "Convert to MP3 320",
     "download_button": "Download",
     "download_back": "Back to the tracks",
     "download_running": "Preparing",

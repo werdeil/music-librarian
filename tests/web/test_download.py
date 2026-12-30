@@ -24,12 +24,12 @@ def d(lib, tmp_path):
     token = re.search(r'name="csrf" value="([^"]+)"',
                       client.get(f"{URL}?folder=Beyonce/4", headers=EN).get_data(as_text=True))[1]
 
-    def ask(tracks, kind="mp3", folder="Beyonce/4"):
+    def ask(tracks, convert=True, folder="Beyonce/4"):
         return client.post(URL, headers=EN, data={"csrf": token, "folder": folder, "track": tracks,
-                                                  "format": kind})
+                                                  **({"convert": "1"} if convert else {})})
 
-    def ready(tracks, kind="mp3", folder="Beyonce/4"):
-        page = ask(tracks, kind, folder).location
+    def ready(tracks, convert=True, folder="Beyonce/4"):
+        page = ask(tracks, convert, folder).location
         deadline = time.monotonic() + 30
         while not client.get(f"{page}/state").json["ready"] and time.monotonic() < deadline:
             time.sleep(0.02)
@@ -54,7 +54,7 @@ def test_album_as_mp3(d, lib):
 
 
 def test_one_original_track_sent_as_it_is(d, lib):
-    sent = d.client.get(f"{d.ready(TRACKS[:1], 'original')}/file")
+    sent = d.client.get(f"{d.ready(TRACKS[:1], convert=False)}/file")
     assert sent.data == (lib / "Beyonce/4" / TRACKS[0]).read_bytes()
 
 
@@ -84,9 +84,15 @@ def test_download_dropped_once_kept_long_enough(d, monkeypatch):
 def test_nothing_outside_the_album_is_taken(d):
     assert d.ask([]).status_code == 400
     assert d.ask(["../../Compilations/Hits/01 One.flac", "folder.jpg"]).status_code == 400
-    assert d.ask(TRACKS, "ogg").status_code == 400
     assert d.ask(TRACKS, folder="../state").status_code == 404
     assert d.client.get(f"{URL}?folder=nowhere").status_code == 404
+
+
+def test_choice_to_convert_kept_when_no_track_is_ticked(d):
+    box = 'name="convert" value="1"'
+    assert f"{box} checked" in d.ask([]).get_data(as_text=True)
+    page = d.ask([], convert=False).get_data(as_text=True)
+    assert box in page and f"{box} checked" not in page
 
 
 def test_no_room_refused(d, monkeypatch):

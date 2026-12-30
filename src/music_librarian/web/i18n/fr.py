@@ -626,7 +626,7 @@ FR = {
     "more_actions": "Plus d'actions",
     "delete_action": "Supprimer",
     "download_title": "Télécharger des morceaux",
-    "download_original": "Original",
+    "download_convert": "Convertir en MP3 320",
     "download_button": "Télécharger",
     "download_back": "Retour aux morceaux",
     "download_running": "Préparation",

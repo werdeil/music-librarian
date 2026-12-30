@@ -16,7 +16,6 @@ from music_librarian.web.common import place, refused
 
 FOLDER = "downloads"
 KEEP_SECONDS = 3600
-FORMATS = ("mp3", "original")
 
 
 @dataclass
@@ -121,19 +120,19 @@ def register(app, ctx, stopped):
 
     @app.post("/library/album/download")
     def download_tracks():
-        rel, kind = request.form.get("folder", ""), request.form.get("format")
+        rel, convert = request.form.get("folder", ""), request.form.get("convert") == "1"
         folder = library.album_folder(ctx.root, rel)
         if folder is None:
             return refused("album_gone", 404)
         asked = set(request.form.getlist("track"))
         found = [p for p in sorted(folder.iterdir()) if p.name in asked and p.is_file()
                  and p.suffix.lower() in AUDIO_EXT and not is_junk(p)]
-        if not found or kind not in FORMATS:
-            return choice(rel, folder, none_picked=True), 400
+        if not found:
+            return choice(rel, folder, none_picked=True, kept_as_is=not convert), 400
         free = shutil.disk_usage(ctx.state_dir).free
         if sum(p.stat().st_size for p in found) > free:
             return refused("upload_no_room", 507, free=free // 1024 ** 2)
-        key = downloads.start(folder, rel, [p.name for p in found], kind == "mp3")
+        key = downloads.start(folder, rel, [p.name for p in found], convert)
         return redirect(url_for("download_ready", key=key, **place()))
 
     @app.get("/library/download/<key>")
