@@ -1,16 +1,16 @@
-"""The deletion of an album's tracks: the album is searched for, its tracks ticked, then what goes is
-shown and has to be confirmed twice, a box and a button, before the pass is queued."""
+"""The deletion of an album's tracks: its tracks are ticked, then what goes is shown and
+has to be confirmed twice, a box and a button, before the pass is queued."""
 import json
 
 from flask import abort, render_template, request
 
 from music_librarian import delete
 from music_librarian.core.files import relative
-from music_librarian.web import library, query
-from music_librarian.web.common import paged, refused, submit
+from music_librarian.web import library
+from music_librarian.web.common import refused, submit
 
 
-def register(app, ctx, index):
+def register(app, ctx):
     """Add the pages that delete an album's tracks to the app."""
 
     def asked_folder():
@@ -18,10 +18,6 @@ def register(app, ctx, index):
         if ctx.requests is None:
             abort(403)
         return rel, library.album_folder(ctx.root, rel)
-
-    def words():
-        """What the album was searched for with, which every page carries on for the way back."""
-        return request.values.get("q", "").strip()
 
     def picked(folder):
         """[[file name, size, mtime]] of the tracks the form ticks, as its page showed them."""
@@ -39,18 +35,7 @@ def register(app, ctx, index):
         tracks = library.tracks_of(folder)
         seen = [[name, *(delete.stamp(folder / name) or (0, 0))] for name, _ in tracks]
         return render_template("delete.html", folder=rel, tracks=tracks, common=library.common(tracks),
-                               seen=json.dumps(seen), query=words(), **shown)
-
-    @app.get("/library/delete")
-    def delete_search():
-        if ctx.requests is None:
-            abort(403)
-        asked, catalog = words(), index.catalog()
-        if catalog is None:
-            return render_template("delete_search.html", query=asked, building=True)
-        found = library.find(catalog, asked, query.Search(), "artist", "albums").albums if asked else []
-        albums, page, pages = paged(found, library.PAGE)
-        return render_template("delete_search.html", query=asked, albums=albums, page=page, pages=pages)
+                               seen=json.dumps(seen), **shown)
 
     @app.get("/library/album/delete")
     def delete_page():
@@ -78,4 +63,4 @@ def register(app, ctx, index):
                           None if folder in planned.folders else rel)
         return render_template("delete_confirm.html", folder=rel, seen=json.dumps(seen), planned=planned,
                                shown=lambda path: relative(path, ctx.root), unconfirmed=apply,
-                               days=delete.TRASH_DAYS, query=words())
+                               days=delete.TRASH_DAYS)

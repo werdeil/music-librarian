@@ -265,12 +265,12 @@
     });
 }());
 
-// The panel of the passes closes on a click outside it or on Escape.
+// The panel of the passes and an album's menu close on a click outside it or on Escape.
 (function () {
     "use strict";
 
     function open() {
-        return document.querySelector("#activity details[open]");
+        return document.querySelector("#activity details[open], details[data-menu][open]");
     }
 
     document.addEventListener("click", function (event) {

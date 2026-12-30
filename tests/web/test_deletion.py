@@ -8,7 +8,6 @@ import pytest
 
 from music_librarian.core.log import Log
 from music_librarian.integrations import lyrion
-from music_librarian.web import library
 
 EN = {"Accept-Language": "en"}
 URL = "/library/album/delete"
@@ -27,34 +26,21 @@ def post(d, seen, **form):
     return d.client.post(URL, headers=EN, data={"csrf": d.token, "folder": "Beyonce/4", "seen": seen, **form})
 
 
-def searching(d, words=""):
-    return d.client.get("/library/delete", query_string={"q": words}, headers=EN).get_data(as_text=True)
-
-
-def test_album_searched_for_from_the_passes(dashboard, settled):
+def test_offered_by_the_menu_of_the_album(dashboard, settled):
     home = settled(lambda: dashboard.client.get("/", headers=EN)).get_data(as_text=True)
-    assert 'action="/library/delete"' in home
-    page = dashboard.client.get("/library/album?folder=Beyonce/4", headers=EN).get_data(as_text=True)
-    assert "/library/delete" not in page and URL not in page
-    assert URL not in searching(dashboard) and "No album matches" in searching(dashboard, "nobody")
-    page = searching(dashboard, "beyonce")
-    assert f'href="{URL}?folder=Beyonce/4&amp;q=beyonce"' in page and "Hits" not in page
+    assert "Delete" not in home
+    page = dashboard.client.get("/library/album?folder=Beyonce/4&list=mixed&at=2", headers=EN)
+    assert f'href="{URL}?folder=Beyonce/4&amp;list=mixed&amp;at=2"' in page.get_data(as_text=True)
 
 
-def test_album_list_still_built(dashboard, monkeypatch):
-    monkeypatch.setattr(library.Index, "catalog", lambda self: None)
-    page = searching(dashboard, "beyonce")
-    assert "No album matches" not in page and "<progress" in page
-
-
-def test_way_back_to_the_search_kept(dashboard):
-    back = 'href="/library/delete?q=beyonce"'
-    page = dashboard.client.get(URL, query_string={"folder": "Beyonce/4", "q": "beyonce"},
+def test_way_back_to_the_album_kept(dashboard):
+    back = 'href="/library/album?folder=Beyonce/4&amp;list=mixed&amp;at=2"'
+    page = dashboard.client.get(URL, query_string={"folder": "Beyonce/4", "list": "mixed", "at": 2},
                                 headers=EN).get_data(as_text=True)
     assert back in page and [name for name, *_ in json.loads(seen_of(page))] == \
         ["01 Run the World.m4a", "02 Best Thing.m4a"]
-    page = post(dashboard, seen_of(page), track="0", q="beyonce").get_data(as_text=True)
-    assert back in page and 'name="q" value="beyonce"' in page
+    page = post(dashboard, seen_of(page), track="0", list="mixed", at="2").get_data(as_text=True)
+    assert back in page and 'name="list" value="mixed"' in page
 
 
 def test_nothing_queued_until_confirmed_twice(dashboard, lib):

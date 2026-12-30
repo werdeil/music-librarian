@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t.download_title }} · music-librarian{% endblock %}
+{% block content %}
+<p class="back"><a class="button" href="{{ url_for('album_page', folder=folder, **place) }}">{{ m.icon('back') }}{{ t.back_to_album }}</a></p>
+<section>
+    <h2>{{ m.icon('import') }}{{ t.download_title }}</h2>
+    <p>{{ common.album or folder }} <span class="muted">· <code>{{ folder }}</code></span></p>
+    {% if none_picked %}<p class="warning">{{ t.delete_none }}</p>{% endif %}
+    {% if tracks %}
+    <form method="post" action="{{ url_for('download_tracks') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="folder" value="{{ folder }}">
+        {{ m.place_fields(place) }}
+        <ul class="track-picks">
+        {% for file, values in tracks %}
+            <li><label><input type="checkbox" name="track" value="{{ file }}"{% if not none_picked %} checked{% endif %}>
+                <span>{{ values.title | join('; ') if values and values.title else file }}</span></label></li>
+        {% endfor %}
+        </ul>
+        <div class="actions download-options">
+            <label><input type="checkbox" name="convert" value="1"{% if not kept_as_is %} checked{% endif %}> {{ t.download_convert }}</label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="primary">{{ m.icon('import') }}{{ t.download_button }}</button>
+        </div>
+    </form>
+    {% else %}
+    <p class="muted">{{ t.delete_no_track }}</p>
+    {% endif %}
+</section>
+{% endblock %}

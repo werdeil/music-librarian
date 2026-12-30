@@ -2,7 +2,7 @@
 {% import "_macros.html" as m %}
 {% block title %}{{ t.delete_title }} · music-librarian{% endblock %}
 {% block content %}
-<p class="back"><a class="button" href="{{ url_for('delete_search', q=query or none) }}">{{ m.icon('back') }}{{ t.delete_back }}</a></p>
+<p class="back"><a class="button" href="{{ url_for('album_page', folder=folder, **place) }}">{{ m.icon('back') }}{{ t.back_to_album }}</a></p>
 <section>
     <h2>{{ m.icon('trash') }}{{ t.delete_title }}</h2>
     <p>{{ common.album or folder }} <span class="muted">· <code>{{ folder }}</code></span></p>
@@ -13,8 +13,8 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="folder" value="{{ folder }}">
         <input type="hidden" name="seen" value="{{ seen }}">
-        <input type="hidden" name="q" value="{{ query }}">
-        <ul class="delete-tracks">
+        {{ m.place_fields(place) }}
+        <ul class="track-picks">
         {% for file, values in tracks %}
             <li><label><input type="checkbox" name="track" value="{{ loop.index0 }}">
                 <span>{{ values.title | join('; ') if values and values.title else file }}</span></label></li>
