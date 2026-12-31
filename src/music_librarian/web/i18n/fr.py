@@ -273,7 +273,7 @@ FR = {
     "deezer_placeholder": "https://www.deezer.com/fr/album/302127",
     "upload_js": {"selected": "Fichiers : {n} · {size} Mo",
                   "folder_one": "{name} : 1 fichier", "folder_many": "{name} : {n} fichiers",
-                  "skipped": "Ignorés, ni musique, ni pochette, ni paroles : {n}",
+                  "skipped": "Ignorés : {names}", "skipped_more": "Ignorés : {names} et {n} autres",
                   "sending": "Envoi {done} / {total} : {name}",
                   "failed": "Envoi interrompu, rien n'a été ajouté : {reason}",
                   "unanswered": "le dashboard n'a pas répondu", "too_large": "{name} dépasse {gb} Go",

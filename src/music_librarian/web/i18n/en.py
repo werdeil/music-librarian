@@ -268,7 +268,7 @@ EN = {
     "deezer_placeholder": "https://www.deezer.com/album/302127",
     "upload_js": {"selected": "Files: {n} · {size} MB",
                   "folder_one": "{name}: 1 file", "folder_many": "{name}: {n} files",
-                  "skipped": "Skipped, neither music, cover nor lyrics: {n}",
+                  "skipped": "Skipped: {names}", "skipped_more": "Skipped: {names} and {n} others",
                   "sending": "Sending {done} / {total}: {name}",
                   "failed": "Sending stopped, nothing was added: {reason}",
                   "unanswered": "the dashboard did not answer", "too_large": "{name} is over {gb} GB",

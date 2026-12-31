@@ -1235,7 +1235,7 @@
     var close = dialog.querySelector("[data-upload-close]");
     var MB = 1024 * 1024;
     var chosen = [];
-    var skipped = 0;
+    var skipped = [];
     var sending = false;
     var stopping = false;
     var finished = false;
@@ -1249,17 +1249,29 @@
         return n.toLocaleString(document.documentElement.lang);
     }
 
+    function fileName(path) {
+        return path.slice(path.lastIndexOf("/") + 1);
+    }
+
+    function hidden(path) {
+        return junk.indexOf(fileName(path)) >= 0 ||
+            path.split("/").some(function (part) { return part.charAt(0) === "."; });
+    }
+
     function taken(path) {
-        var parts = path.split("/");
-        var name = parts[parts.length - 1];
+        var name = fileName(path);
         var dot = name.lastIndexOf(".");
-        return parts.every(function (part) { return part && part.charAt(0) !== "."; }) &&
-            junk.indexOf(name) < 0 && dot > 0 && extensions.indexOf(name.slice(dot).toLowerCase()) >= 0;
+        return path.split("/").every(Boolean) && dot > 0 && extensions.indexOf(name.slice(dot).toLowerCase()) >= 0;
     }
 
     function add(file, path) {
+        if (hidden(path)) {
+            return;
+        }
         if (!taken(path)) {
-            skipped += 1;
+            if (skipped.indexOf(path) < 0) {
+                skipped.push(path);
+            }
         } else if (!chosen.some(function (c) { return c.path === path; })) {
             chosen.push({ file: file, path: path });
         }
@@ -1292,8 +1304,10 @@
         if (chosen.length) {
             parts.push(format(texts.selected, { n: number(chosen.length), size: number(Math.max(1, Math.round(total() / MB))) }));
         }
-        if (skipped) {
-            parts.push(format(texts.skipped, { n: number(skipped) }));
+        if (skipped.length) {
+            var named = skipped.length > 3 ? 2 : skipped.length;
+            parts.push(format(skipped.length > named ? texts.skipped_more : texts.skipped,
+                { names: skipped.slice(0, named).map(fileName).join(", "), n: number(skipped.length - named) }));
         }
         summary.textContent = parts.join(" · ");
         send.disabled = !chosen.length || sending || finished;
@@ -1326,7 +1340,7 @@
 
     function reset() {
         chosen = [];
-        skipped = 0;
+        skipped = [];
         stopping = false;
         finished = false;
         progress.hidden = true;
