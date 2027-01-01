@@ -108,6 +108,13 @@ def test_a_file_without_the_token(d, ctx):
     assert not any(p.is_file() for p in ctx.inbox.rglob("*"))
 
 
+def test_a_page_from_before_a_restart_is_refused(d, ctx):
+    restarted = web.create_app(ctx).test_client()
+    response = restarted.post("/inbox/uploads", data={"csrf": d.token, "size": 0}, headers=EN)
+    assert response.status_code == 403
+    assert not any(ctx.inbox.iterdir())
+
+
 def test_a_file_too_large(d, monkeypatch):
     monkeypatch.setattr(uploads, "MAX_FILE", 4)
     batch = d.start().json["id"]

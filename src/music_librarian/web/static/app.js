@@ -1358,11 +1358,12 @@
         return data;
     }
 
-    function reason(text) {
+    function reason(code, text) {
+        var fallback = code === 403 ? texts.expired : format(texts.http_error, { code: code });
         try {
-            return JSON.parse(text).error || texts.unanswered;
+            return JSON.parse(text).error || fallback;
         } catch (e) {
-            return texts.unanswered;
+            return fallback;
         }
     }
 
@@ -1372,7 +1373,7 @@
             .then(function (response) {
                 return response.text().then(function (text) {
                     if (!response.ok) {
-                        return Promise.reject(reason(text));
+                        return Promise.reject(reason(response.status, text));
                     }
                     return text ? JSON.parse(text) : null;
                 });
@@ -1396,7 +1397,7 @@
                 if (xhr.status === 204) {
                     resolve();
                 } else {
-                    reject(reason(xhr.responseText));
+                    reject(reason(xhr.status, xhr.responseText));
                 }
             });
             xhr.addEventListener("error", function () { reject(texts.unanswered); });
